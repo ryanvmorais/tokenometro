@@ -1,0 +1,175 @@
+---
+feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
+status: aprovado
+date: 2026-12-07
+related:
+  - 001-pagina/requirements.md
+  - 001-pagina/design.md
+origin: concepção
+---
+
+# 001 — A página — Tasks
+
+O portão de qualidade de cada etapa é:
+
+```bash
+pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
+```
+
+Cada teste novo é visto falhando uma vez antes do commit, com a sabotagem registrada no PR (como manda o `specs/README.md`). "Igual ao desenho de referência" significa comparado por medida com o código do mockup descrito no `design.md`: com os mesmos dados, a 390 e 1280 px e nos dois temas, até zero diferença. Uma diferença que não dá para tirar só fica se o mantenedor a aceitar, com o motivo registrado.
+
+## Etapa 0 — Preparação
+
+Bloqueada por: nenhuma.
+
+- [ ] `eslint.config.mjs` e `test/lint-dom.test.js`: barrar `localStorage`, `sessionStorage`, `indexedDB` e `document.cookie` em `public/**`. Cada nome tem um caso que reprova e um controle positivo fora de `public/**` que passa. — RNF-01, ADR-9
+- [ ] `eslint.config.mjs`: os arquivos `*.worker.js` de `public/**` passam a usar `globals.worker`, com as mesmas proibições da página. — ADR-4, ADR-9
+- [ ] `package.json` e `scripts/copiar-dependencias.mjs`: instalar `@fontsource-variable/chivo` e `@fontsource-variable/chivo-mono` em versão exata, já fora da espera de 7 dias. Pôr as duas em `DEPENDENCIAS`, só com os `woff2` `latin` e `latin-ext` normais e a licença. Se o script exigir entrada JS, aceitar dependência só de extras, com teste. — ADR-14
+- [ ] `package.json`: instalar `linkedom` em `devDependencies`, com um teste mínimo que monta um documento. — ADR-6
+- [ ] Portão de qualidade.
+
+## Etapa 1 — O o200k_base de ponta a ponta
+
+Bloqueada por: Etapa 0.
+
+Entrega: a página abre, carrega o `o200k_base` sozinha e mostra os dois textos do exemplo do e-mail em tokens, com o mostrador, a comparação e a frase do imposto.
+
+- [ ] `public/js/imposto.js` e `test/imposto.test.js`: `calcularImposto` e `fraseDoImposto`, com os casos de mais, menos, igual, campo vazio e "menos de 1%". — RF-09, ADR-11
+- [ ] `public/js/limite.js` e `test/limite.test.js`: `limitarTexto`, com o corte em 10.000 pontos de código, a conta do que ficou de fora e o emoji na fronteira. — RF-02
+- [ ] `public/js/pedacos.js` e `test/pedacos.test.js`: `pedacosLegiveis`. Testar o texto legível, o caractere partido em vários tokens, espaço, quebra de linha e tabulação, e a junção que refaz o texto. — RF-06, RF-07, ADR-5
+- [ ] `public/js/exemplos.js`: os seis pares do design, como dados. — RF-11, ADR-12
+- [ ] `public/js/adaptadores/openai.js` e `test/adaptadores.test.js`:
+  - `contar` com o `gpt-tokenizer`, devolvendo bytes e fronteiras;
+  - os ids dos doze textos dos exemplos, gravados a partir do `tiktoken`, com o comando num comentário;
+  - a ida e volta dos bytes.
+
+  — RNF-04, ADR-2, RF-14
+
+- [ ] `public/js/catalogo.js` e `test/catalogo.test.js`:
+  - a entrada do `o200k_base`;
+  - endereços só do próprio site;
+  - `bytesDownload` conferido contra o arquivo comprimido no nível do ADR-13.
+
+  — RF-03, RNF-01, ADR-13
+
+- [ ] `public/js/mensagens.js`, `public/js/tokenizador.worker.js` e `test/mensagens.test.js`: o protocolo `carregar` / `carregado` / `erro` / `contar` / `contagem`, testado com um adaptador de mentira. Nenhuma mensagem de erro leva o texto do visitante. — RF-04, ADR-4
+- [ ] `public/js/tela.js` e `test/tela.test.js`:
+  - `desenharTokens`, `desenharMostrador` e `desenharComparacao`, testadas com o linkedom;
+  - a marcação (`<script>`, `<img onerror>`) vira texto, com o controle positivo por `innerHTML`;
+  - o pedaço parcial fica marcado;
+  - o ponteiro e as barras ficam presos à escala, com o valor real no número.
+
+  — RF-06, RF-07, RF-08, ADR-15
+
+- [ ] `public/js/pagina.js`:
+  - o `o200k_base` abre sozinho;
+  - os campos são contados 150 ms depois da última mudança;
+  - o `seq` descarta resposta velha;
+  - o texto digitado durante o carregamento é contado ao fim;
+  - o aviso de limite aparece;
+  - a frase e as contagens ficam em `aria-live`.
+
+  — RF-01, RF-02, RF-04, ADR-10, RNF-03, RNF-06
+
+- [ ] `public/index.html` e `public/css/pagina.css`:
+  - os blocos transpostos do código do mockup: cabeçalho, faixa, campos com os tokens, "Como funciona" e rodapé;
+  - as variáveis dos dois temas por `prefers-color-scheme`;
+  - o `@font-face` de Chivo e Chivo Mono;
+  - a CSP em `<meta>`;
+  - o rodapé mostra só "Código no GitHub", até o deploy escrever o hash.
+
+  — RF-01, RF-15, RNF-02, RNF-06, ADR-8, ADR-14
+
+- [ ] `test/paginas.test.js`: o `index.html` tem a CSP do design e nenhum endereço externo. O controle positivo é um HTML montado com uma URL de fora, que reprova. — RNF-01, RNF-02, ADR-8
+- [ ] Os blocos desta etapa iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento, nos estados pronto, carregando, vazio e limite. — RF-01, RF-02, RF-04, RF-06, RF-09, RF-15
+- [ ] Portão de qualidade.
+
+## Etapa 2 — Seletor, exemplos e tabela com os dois da OpenAI
+
+Bloqueada por: Etapa 1.
+
+Entrega: o visitante escolhe entre o `o200k_base` e o `cl100k_base`, troca de exemplo e vê a tabela dos carregados.
+
+- [ ] `public/js/catalogo.js` e o teste: a entrada do `cl100k_base`, com o `bytesDownload` conferido. — RF-03, ADR-13
+- [ ] `test/adaptadores.test.js`: os ids de referência do `cl100k_base` para os doze textos. — RNF-04, RF-14
+- [ ] `public/js/tela.js` e o teste: `desenharSeletor`, com a família, os modelos, o estado e o tamanho de cada opção. — RF-03
+- [ ] `public/js/tela.js` e o teste: `desenharTabela`, com PT, EN, PT ÷ EN e imposto, só para os carregados. O controle positivo é o mesmo tokenizador, depois de carregado, aparecendo na tabela. — RF-10, ADR-11, ADR-15
+- [ ] `public/js/pagina.js`:
+  - o worker nasce quando o tokenizador é escolhido;
+  - o carregamento aparece no seletor;
+  - um erro mostra "Tentar de novo" e não usa a contagem de outro tokenizador;
+  - voltar a um tokenizador já carregado não baixa de novo;
+  - todos os carregados contam os dois campos.
+
+  — RF-03, RF-05, RF-10, ADR-4
+
+- [ ] `public/js/pagina.js`: os seis botões de exemplo preenchem os dois campos e marcam `aria-pressed`. — RF-11
+- [ ] `public/index.html` e `public/css/pagina.css`: o seletor, os exemplos e a tabela, transpostos do código do mockup, com a linha própria da barra no celular. — RF-03, RF-10, RF-11
+- [ ] O seletor, os exemplos e a tabela iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento, nos estados pronto e erro. — RF-03, RF-05, RF-10, RF-11
+- [ ] Portão de qualidade.
+
+## Etapa 3 — Os modelos abertos
+
+Bloqueada por: Etapa 2.
+
+Entrega: o Llama 3, o Qwen3 e o Mistral Nemo carregam sob demanda, com o selo do Llama 3. A página principal fica completa.
+
+- [ ] `scripts/baixar-vocabularios.mjs` e `test/vocabularios.test.js`:
+  - a tabela com repositório, commit, arquivo, SHA-256 e licença;
+  - o teste usa um `fetch` injetado e cobre o caso de hash errado, que aborta sem gravar;
+  - rodar de novo com os arquivos certos não muda nada.
+
+  — ADR-7, RF-14
+
+- [ ] `package.json` e `public/vocabularios/`: o script `vocabularios:baixar`, rodado uma vez. Os arquivos ficam versionados, com o `LICENSE` de cada pasta e a política de uso aceitável do Llama 3. — ADR-7, RF-12
+- [ ] `test/vocabularios.test.js`: o SHA-256 de cada arquivo versionado bate com a tabela do script, e a licença está ao lado. — ADR-7
+- [ ] `public/js/adaptadores/huggingface.js` e `test/adaptadores.test.js`:
+  - `contar` com `add_special_tokens: false`;
+  - os bytes de cada token pelo esquema declarado no `tokenizer.json`;
+  - os ids dos doze textos, gravados a partir da biblioteca `tokenizers`;
+  - a ida e volta dos bytes nos três vocabulários.
+
+  — RNF-04, ADR-3, ADR-5, RF-14
+
+- [ ] `public/js/catalogo.js` e o teste:
+  - as três entradas, com o `bytesDownload` conferido;
+  - o selo do Llama 3 com o texto exato "Built with Meta Llama 3";
+  - a licença de cada uma.
+
+  — RF-03, RF-13, ADR-13
+
+- [ ] `public/js/tela.js` e o teste: o selo aparece só junto da opção do Llama 3. — RF-13
+- [ ] `NOTICE`: os vocabulários e as fontes servidos, com as licenças. — RF-12
+- [ ] A memória com os cinco tokenizadores carregados, medida num celular de verdade. Se passar do aceitável, a mitigação dos Riscos do design. — ADR-4
+- [ ] A página inteira igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento, nos estados pronto, carregando, vazio, erro e limite. — RF-01 a RF-11, RF-13, RF-15, RNF-06
+- [ ] Portão de qualidade.
+
+## Etapa 4 — Página de licenças
+
+Bloqueada por: Etapa 3.
+
+Entrega: a página de licenças, ligada pelo cabeçalho e pelo rodapé.
+
+- [ ] O desenho da página de licenças fechado num mockup, a 390 e 1280 px, nos dois temas, antes de qualquer código dela. — RF-12
+- [ ] `public/licencas.html`: uma seção por biblioteca, vocabulário e fonte servidos, com a licença completa; o contrato e a política de uso aceitável do Llama 3; a CSP em `<meta>`. — RF-12, RNF-02, ADR-8
+- [ ] `test/paginas.test.js`:
+  - o `licencas.html` tem a CSP e nenhum endereço externo;
+  - cada entrada do catálogo e cada fonte tem a sua seção.
+
+  — RF-12, RNF-02
+
+- [ ] A página de licenças igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — RF-12
+- [ ] Portão de qualidade.
+
+## Etapa 5 — Conferência final e documentação
+
+Bloqueada por: Etapa 3, Etapa 4.
+
+Entrega: os requisitos não funcionais medidos na página servida e a documentação em dia.
+
+- [ ] Medir, com 10.000 caracteres num campo, o tempo entre a última tecla e a contagem nova, num computador de mesa comum (até 300 ms). — RNF-03
+- [ ] Medir o que a abertura transfere comprimido (até 1,5 MB). Se passar, a saída do ADR-1. — RNF-05, ADR-1
+- [ ] Conferir as duas páginas pelo teclado, com o axe e com um leitor de tela. Os anúncios da contagem e do imposto devem soar ao mudar. — RNF-06
+- [ ] Conferir nas duas versões mais recentes do Chrome, Edge, Firefox e Safari, no computador e num celular de verdade. Conferir também a 360 e 430 px. — RNF-07, RNF-06
+- [ ] `README.md` e `README.en.md`: a seção "O que ele faz". `docs/stack.md`: linkedom, Web Workers e as fontes. `CLAUDE.md`: o estado atual. — RF-11, ADR-6, ADR-14
+- [ ] Portão de qualidade.

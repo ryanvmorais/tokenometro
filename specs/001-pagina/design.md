@@ -1,0 +1,533 @@
+---
+feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
+status: aprovado
+date: 2026-12-07
+related:
+  - 001-pagina/requirements.md
+origin: concepção
+---
+
+# 001 — A página — design
+
+## Visão geral da abordagem
+
+A página é HTML, CSS e módulos ES servidos como estão, sem build. Cada tokenizador roda num Web Worker próprio, que carrega o vocabulário e devolve os bytes de cada token. A página principal junta as duas contagens e calcula o imposto. Depois desenha os tokens, o mostrador e a tabela só com `createElement` e `textContent`. A lógica (imposto, texto legível de cada token, limite de caracteres, protocolo do worker, catálogo) fica em módulos puros, sem DOM nem rede, e os testes importam os mesmos arquivos que o navegador carrega.
+
+Os vocabulários dos modelos abertos ficam versionados em `public/vocabularios/`, baixados uma vez por um script que fixa o endereço num commit do Hugging Face e confere o SHA-256. Os da OpenAI vêm dentro do `gpt-tokenizer`, copiado para `public/vendor/` pelo script que já existe. Nenhum arquivo vem de fora do site: a CSP declarada nas duas páginas só aceita a própria origem.
+
+## Layout de módulos
+
+```text
+public/
+  index.html                    página principal (nasce)
+  licencas.html                 página de licenças, RF-12 (nasce)
+  css/pagina.css                estilos das duas páginas, temas e @font-face (nasce)
+  js/
+    pagina.js                   controlador: eventos, workers, espera de 150 ms, sequência (nasce)
+    tela.js                     funções de desenho, só createElement e textContent (nasce)
+    imposto.js                  calcularImposto e as frases da comparação (nasce)
+    pedacos.js                  pedacosLegiveis: bytes de cada token → blocos legíveis (nasce)
+    limite.js                   limitarTexto: corte em 10.000 caracteres (nasce)
+    catalogo.js                 os cinco tokenizadores (nasce)
+    exemplos.js                 os seis pares de exemplo (nasce)
+    mensagens.js                tratamento puro das mensagens do worker (nasce)
+    tokenizador.worker.js       o worker: carrega um tokenizador e conta (nasce)
+    adaptadores/openai.js       o200k_base e cl100k_base pelo gpt-tokenizer (nasce)
+    adaptadores/huggingface.js  tokenizer.json pela @huggingface/tokenizers (nasce)
+  vocabularios/
+    llama-3/                    tokenizer.json, LICENSE, USE_POLICY.md (nasce, versionado)
+    qwen3/                      tokenizer.json, LICENSE (nasce, versionado)
+    mistral-nemo/               tokenizer.json, LICENSE (nasce, versionado)
+  vendor/                       gerado por pnpm dependencias:copiar (já existe; ganha as fontes)
+scripts/
+  baixar-vocabularios.mjs       baixa e confere os vocabulários (nasce)
+  copiar-dependencias.mjs       ganha as fontes em DEPENDENCIAS (muda)
+test/
+  imposto.test.js, pedacos.test.js, limite.test.js, catalogo.test.js, mensagens.test.js,
+  adaptadores.test.js, tela.test.js, paginas.test.js, vocabularios.test.js (nascem)
+  lint-dom.test.js              ganha os casos de armazenamento (muda)
+```
+
+## Modelo de dados
+
+Tipos em JSDoc, conferidos pelo `tsc`.
+
+- **`Tokenizador`** (entrada do catálogo): `id` (`"o200k_base" | "cl100k_base" | "llama-3" | "qwen3" | "mistral-nemo"`), `nome` (string mostrada), `familia` (`"OpenAI" | "Meta" | "Alibaba" | "Mistral AI"`), `modelos` (string, ex.: `"GPT-4o, GPT-4.1 e GPT-5"`), `adaptador` (`"openai" | "huggingface"`), `arquivos` (caminhos do próprio site que o worker carrega), `bytesDownload` (número, ADR-13), `licenca` (`{ nome, caminho }`), `selo` (string ou `null`; só o Llama 3 tem).
+- **`Contagem`** (resposta do worker): `seq` (número), `campo` (`"pt" | "en"`), `tokenizador` (id), `bytes` (`Uint8Array` com os bytes de todos os tokens em sequência) e `fronteiras` (`Uint32Array` com o fim de cada token em `bytes`). A quantidade de tokens é `fronteiras.length`.
+- **`Pedaco`** (saída de `pedacosLegiveis`): `texto` (string legível), `tokens` (quantos tokens formam o pedaço: 1, ou mais quando um caractere foi partido) e `parcial` (booleano: o pedaço junta tokens que, sozinhos, não formam um caractere).
+- **`Imposto`** (saída de `calcularImposto`): `situacao` (`"mais" | "menos" | "igual" | "incompleto"`), `x` e `y` (inteiros, ADR-11), `razao` (número, PT ÷ EN).
+- **Estado da página** (só em `pagina.js`): o tokenizador escolhido, o estado de cada um (`"livre" | "carregando" | "carregado" | "erro"`), a última `Contagem` de cada campo por tokenizador e o último `seq` enviado por campo.
+
+## Componentes
+
+### Catálogo (`catalogo.js`)
+
+Lista os cinco tokenizadores na ordem do seletor (RF-03). A página e o worker leem dele os arquivos a carregar. Os endereços são sempre relativos ao próprio site (RNF-01, RNF-02).
+
+| id             | Família    | Modelos                 | Fonte do vocabulário                                                      | Licença                   |
+| -------------- | ---------- | ----------------------- | ------------------------------------------------------------------------- | ------------------------- |
+| `o200k_base`   | OpenAI     | GPT-4o, GPT-4.1 e GPT-5 | dentro do `gpt-tokenizer` (`public/vendor/`)                              | MIT                       |
+| `cl100k_base`  | OpenAI     | GPT-4 e GPT-3.5         | dentro do `gpt-tokenizer` (`public/vendor/`)                              | MIT                       |
+| `llama-3`      | Meta       | Llama 3 e 3.1           | `Xenova/llama3-tokenizer`, commit `72bff9e`                               | Llama 3 Community License |
+| `qwen3`        | Alibaba    | Qwen3                   | `Qwen/Qwen3-8B`, commit fixado na tabela do script                        | Apache-2.0                |
+| `mistral-nemo` | Mistral AI | Mistral Nemo            | `mistralai/Mistral-Nemo-Instruct-2407`, commit fixado na tabela do script | Apache-2.0                |
+
+### Adaptadores (`adaptadores/`)
+
+Os dois adaptadores expõem a mesma função, `contar(texto)`, que devolve os bytes de cada token sem tokens especiais (RNF-04).
+
+- **`openai.js`** usa o `gpt-tokenizer` (ADR-2): `encode` para os ids e `decodeNativeGenerator` para os bytes de cada token.
+- **`huggingface.js`** usa a `@huggingface/tokenizers` (ADR-3) com `add_special_tokens: false`. Ela devolve cada token na forma interna do vocabulário, e o adaptador a converte em bytes pelo esquema que o próprio `tokenizer.json` declara (ADR-5).
+
+### Worker (`tokenizador.worker.js` e `mensagens.js`)
+
+Um worker de módulo por tokenizador (ADR-4), criado quando o tokenizador é escolhido pela primeira vez. Ele recebe `carregar` e `contar` e responde `carregado`, `erro` ou `contagem` (seção Interfaces). A lógica do protocolo fica em `mensagens.js`, uma função pura que recebe a mensagem e o adaptador e devolve a resposta. O worker só liga essa função ao `onmessage`. Assim o protocolo é testado sem worker de verdade.
+
+### Controlador (`pagina.js`)
+
+- Liga os campos, o seletor e os exemplos.
+- Abre o worker do `o200k_base` assim que a página carrega (RF-04) e os outros quando escolhidos (RF-05).
+- Espera 150 ms depois da última tecla antes de pedir a contagem (ADR-10). Cada pedido leva um `seq` crescente por campo, e uma resposta com `seq` menor que o último enviado é descartada.
+- Cada campo é contado por todos os tokenizadores já carregados, para manter a tabela atualizada (RF-10).
+- Com as duas contagens do tokenizador escolhido, chama `calcularImposto` e as funções de `tela.js`.
+- Os anúncios para leitor de tela ficam em regiões `aria-live="polite"`: a frase do imposto e a contagem de cada campo (RNF-06).
+
+### Lógica pura
+
+- **`limitarTexto(texto)`** devolve `{ texto, cortados }`: os primeiros 10.000 caracteres e quantos ficaram de fora (RF-02). A conta é em pontos de código, para não partir um emoji no corte. O `maxlength="10000"` do campo impede a digitação além do limite, e a função trata o texto colado.
+- **`pedacosLegiveis(bytes, fronteiras)`** decodifica os bytes como UTF-8, token a token. O token que termina no meio de um caractere se junta aos seguintes até o caractere fechar, num `Pedaco` com `parcial: true` e `tokens` igual ao número de tokens juntados (RF-07). Espaço, quebra de linha e tabulação ficam no texto do pedaço. A tela os mostra como `·`, `↵` e `→`, com o caractere real ao lado para quem copia. Juntar o `texto` de todos os pedaços refaz o texto do campo (RF-06).
+- **`calcularImposto(tokensPt, tokensEn)`** aplica as fórmulas do RF-09 e devolve um `Imposto`. `fraseDoImposto(imposto)` devolve as duas frases da comparação.
+
+### Tela (`tela.js`)
+
+Funções que recebem dados e um elemento e montam os nós: `desenharTokens`, `desenharMostrador`, `desenharComparacao`, `desenharTabela`, `desenharSeletor`. Elas usam só `createElement`, `textContent`, `setAttribute`, `classList` e `replaceChildren`, porque o texto do visitante nunca vira marcação (RF-08). O mostrador é SVG criado com `createElementNS`, com o ângulo calculado pela lógica.
+
+### Script de vocabulários (`scripts/baixar-vocabularios.mjs`)
+
+Tabela com, para cada vocabulário aberto: o repositório, o commit, o arquivo, o SHA-256 e a licença. O script baixa os arquivos (rede só aqui, nunca nos testes), confere o hash e grava em `public/vocabularios/<id>/`, com o `LICENSE` do repositório de origem. Para o Llama 3, grava também a política de uso aceitável. Rodar de novo, com os arquivos já certos, não muda nada. Um hash diferente aborta sem gravar.
+
+### Fontes
+
+Chivo e Chivo Mono servidas pelo próprio site (ADR-14).
+
+### Página de licenças (`licencas.html`)
+
+Mesma folha de estilos, cabeçalho e escala da principal (RF-12). Traz uma seção por biblioteca, vocabulário e fonte servidos, cada uma com o nome, a licença e o texto completo dela:
+
+- bibliotecas: `gpt-tokenizer` e `@huggingface/tokenizers`;
+- vocabulários: os cinco;
+- fontes: Chivo e Chivo Mono.
+
+O Llama 3 tem o contrato completo e a política de uso aceitável. O desenho dela passa por mockup antes da tarefa que a constrói.
+
+### Desenho
+
+O desenho de referência é um mockup a 390 e 1280 px, nos dois temas, com os estados pronto, carregando, vazio, erro e limite. O conceito é um **painel de instrumentos**, e o leiaute é a **faixa**: a abertura é uma faixa grafite de ponta a ponta com o mostrador do imposto.
+
+Foram descartados dois outros conceitos (taxímetro e fita) e dois outros leiautes do painel:
+
+- **cluster:** painel de carro com odômetros;
+- **bancada:** medidor fixo ao lado dos campos.
+
+A faixa ganhou porque dá o maior destaque ao imposto e, com as barras PT × EN, mostra a diferença antes de qualquer número.
+
+A página não usa cookie, então não tem banner de consentimento, e o rodapé diz isso.
+
+**Cores.** O fundo é um cinza sem matiz (croma zero). Neutro, ele não disputa atenção com a única cor forte da página, o laranja do mostrador, das barras e das ações.
+
+| Papel                         | Variável                   | Claro                 | Escuro                |
+| ----------------------------- | -------------------------- | --------------------- | --------------------- |
+| Fundo da página               | `--fundo`                  | `#e5e5e5`             | `#121314`             |
+| Superfície (campos, cartões)  | `--superficie`             | `#fafafa`             | `#1b1c1e`             |
+| Fundo do rodapé               | `--fundo-rodape`           | `#d9d9d9`             | `#0c0d0e`             |
+| Texto                         | `--texto`                  | `#1b1c1e`             | `#ececea`             |
+| Texto de apoio                | `--apoio`                  | `#4f5155`             | `#a5a7ab`             |
+| Linha divisória               | `--linha`                  | `#c4c5c7`             | `#303236`             |
+| Linha forte, marcas de escala | `--linha-forte`            | `#8e9094`             | `#55585d`             |
+| Borda de campo e de opção     | `--borda-campo`            | `#76787c`             | `#7c7f84`             |
+| Ação (botão marcado, rádio)   | `--acao`                   | `#b54400`             | `#ff8a3d`             |
+| Texto sobre a ação            | `--sobre-acao`             | `#ffffff`             | `#121314`             |
+| Link                          | `--link`                   | `#a13c00`             | `#ff9a57`             |
+| Cabeçalho e faixa (grafite)   | `--faixa`, `--instrumento` | `#17181a`             | `#0a0a0b`             |
+| Texto sobre o grafite         | `--sobre-instrumento`      | `#f0f0ee`             | `#f0f0ee`             |
+| Apoio sobre o grafite         | `--instrumento-apoio`      | `#a9abaf`             | `#a9abaf`             |
+| Linha sobre o grafite         | `--instrumento-linha`      | `#34363a`             | `#2c2e32`             |
+| Sinal (laranja do mostrador)  | `--sinal`                  | `#ff6a13`             | `#ff6a13`             |
+| Sinal como texto no grafite   | `--sinal-texto`            | `#ff9a57`             | `#ff9a57`             |
+| Token par / ímpar             | `--tk-a`, `--tk-b`         | `#ffd2b5` / `#d9dadc` | `#5a2a10` / `#2e3034` |
+| Barra da tabela               | `--barra`                  | `#b54400`             | `#ff8a3d`             |
+| Trilho da barra               | `--trilho`                 | `#d9dadc`             | `#2e3034`             |
+
+O tema segue a preferência do sistema (`prefers-color-scheme`), sem botão (RNF-06). No mockup, o tema escuro troca as mesmas variáveis.
+
+**Fontes e escala.** Chivo no texto e Chivo Mono nos números, nos rótulos técnicos e nos tokens. Sete tamanhos, em variáveis. O desktop vale a partir de 900 px de largura do contêiner.
+
+| Papel                    | Variável         | Desktop | Celular | Peso                                       |
+| ------------------------ | ---------------- | ------- | ------- | ------------------------------------------ |
+| Leitura do mostrador     | `--fs-mostrador` | 64 px   | 40 px   | 700, mono                                  |
+| Título da página         | `--fs-titulo`    | 48 px   | 32 px   | 900, entrelinha 1,05, `text-wrap: balance` |
+| Destaque                 | `--fs-destaque`  | 34 px   | 26 px   | 700                                        |
+| Título de bloco e marca  | `--fs-bloco`     | 24 px   | 20 px   | 700 (marca 900)                            |
+| Abertura e nome da opção | `--fs-abertura`  | 18 px   | 18 px   | 400 / 700                                  |
+| Corpo, campos, tokens    | `--fs-corpo`     | 16 px   | 16 px   | 400, entrelinha 1,5                        |
+| Apoio, legendas, selo    | `--fs-apoio`     | 14 px   | 14 px   | 400 / 700                                  |
+
+**Leiaute geral.** Conteúdo com até 1200 px, centrado. Margens laterais de 40 px no desktop e 16 px no celular. O cabeçalho é uma faixa grafite com a marca à esquerda e a navegação à direita: "Como funciona", "Licenças" e "Código". Os alvos têm 44 px de altura. A marca é o ícone (um mostrador pequeno com o arco e o ponteiro em laranja) mais a palavra "Tokenômetro".
+
+**Abertura (faixa).** Fundo `--instrumento`, borda inferior de 4 px em `--sinal`. No desktop, duas colunas iguais com 64 px entre elas e respiro de 64 px em cima e 72 px embaixo. No celular, uma coluna (texto e depois o mostrador), com respiro de 28 px em cima e 36 px embaixo.
+
+- **Coluna do texto:**
+  - sobretítulo em mono 14 px, negrito, caixa alta e espaçamento 0,1 em, em `--sinal-texto`;
+  - título;
+  - abertura em `--instrumento-apoio`, com até 56 caracteres por linha;
+  - comparação: uma linha por idioma, com o rótulo (6,5 em), o trilho de 14 px (`#24262a`) e o número em mono 24/20 px. A barra mais longa ocupa o trilho inteiro e a outra é proporcional. A parte que só a mais longa tem aparece hachurada a 135° em `--sinal`.
+- **Mostrador:**
+  - SVG de 240 × 142 unidades, com até 420 px de largura; centro em (120, 116) e raio 92;
+  - escala de 0% (esquerda) a +100% (direita), em semicírculo, com trilho de traço 6 em `--instrumento-linha` e arco do valor com traço 12 em `--sinal`;
+  - onze marcas a cada 10%, alternadas: nas dezenas pares, longas (12 unidades) em `--sobre-instrumento`; nas ímpares, curtas (6) em `--sinal`;
+  - rótulos "0%", "+50%" e "+100%" em mono 11 unidades;
+  - ponteiro com traço 4, ponta arredondada, saindo de 14 unidades atrás do centro até o raio − 14; eixo de raio 9 em `--sobre-instrumento`, com miolo de raio 3 em `--sinal`;
+  - abaixo do mostrador: a leitura ("+13%") em `--sinal`, a legenda em mono 14 ("a mais em português · o200k_base") e a frase do imposto (até 42 caracteres por linha).
+- **Estados da abertura:**
+  - **vazio:** leitura "Livre", ponteiro parado na horizontal à esquerda, em `--instrumento-apoio`, sem arco de valor;
+  - **carregando:** "Aguarde", com o ponteiro parado da mesma forma;
+  - **erro:** "Falha", com o botão "Tentar de novo" (fundo `--sinal`, texto `#17181a`).
+
+  As barras da comparação ficam vazias nesses três estados.
+
+**Conteúdo principal.** Respiro de 48 px em cima e 64 px embaixo no desktop, de 32 px e 48 px no celular. No desktop, a grade tem duas colunas, com 40 px entre as linhas e 32 px entre as colunas, nesta ordem:
+
+1. o seletor, em largura total;
+2. os exemplos, em largura total;
+3. o campo do português e o do inglês, lado a lado;
+4. a tabela, em largura total;
+5. "Como funciona", em largura total.
+
+No celular, a mesma ordem numa coluna só.
+
+- **Seletor:**
+  - legenda "Tokenizador";
+  - cinco cartões, em cinco colunas no desktop e numa coluna no celular, com 8 px entre eles;
+  - cada cartão tem fundo `--superficie`, borda de 1 px `--borda-campo`, raio de 6 px e respiro de 12 px. O marcado tem borda de 3 px `--texto` e respiro de 10 px;
+  - dentro do cartão: o rádio de 20 px em `--acao`; a família em mono 14 px, negrito e caixa alta; o nome em 18 px negrito; e o apoio "modelos · estado", em que o estado é "carregado", "1,0 MB para baixar", "carregando 1,0 MB…" ou "não carregou";
+  - o selo "Built with Meta Llama 3" fica na linha de baixo do cartão do Llama 3, em 14 px negrito, com borda de 1 px e sem quebra.
+- **Exemplos:**
+  - seis botões: "E-mail", "Prompt", "Código", "Contrato", "Conversa" e "Tutorial";
+  - no celular, grade de três colunas; no desktop, em linha;
+  - cada botão tem 44 px de altura mínima, respiro de 8 por 16 px, borda de 2 px `--texto`, raio de 6 px e texto em 16 px negrito;
+  - o exemplo escolhido fica com `aria-pressed="true"` e fundo `--acao`.
+- **Campos:**
+  - rótulo "Português" ou "Inglês" no tamanho de bloco;
+  - área de texto com 132 px de altura mínima, respiro de 12 px, borda de 2 px `--borda-campo` e raio de 6 px;
+  - contagem em 14 px ("**69 tokens** · 266 caracteres");
+  - aviso de limite em 14 px, com borda de 2 px `--texto` ("Este campo aceita até 10.000 caracteres: 1.240 ficaram de fora.");
+  - caixa dos tokens em mono 16 px, com respiro de 12 px, borda de 1 px `--linha-forte`, raio de 6 px e altura mínima de 88 px. Os blocos quebram linha, com 6 px entre as linhas e 2 px entre os blocos.
+- **Blocos de token:**
+  - borda de 1 px `--borda-campo`, raio de 2 px e respiro lateral de 2 px; fundo alternado entre `--tk-a` e `--tk-b`;
+  - a borda separa os blocos sem depender da cor (RF-06);
+  - o espaço inicial aparece como "·", com opacidade 0,6;
+  - o pedaço parcial (RF-07) tem borda tracejada de 2 px e fundo listrado com as duas cores. Ele mostra o caractere inteiro mais a quantidade de tokens em 14 px negrito ("3 tokens").
+- **Tabela "Tokenizadores carregados":**
+  - no desktop, o título e o apoio ficam na mesma linha; no celular, um embaixo do outro. O apoio diz: "Só os carregados nesta visita, cada um contando o mesmo par de textos. A barra vai de 0 a +50%.";
+  - a tabela tem fundo `--superficie`, borda de 1 px `--linha` e raio de 10 px. O cabeçalho é em mono 14 px, caixa alta;
+  - as células têm respiro de 18 por 24 px no desktop e de 14 por 10 px no celular;
+  - colunas no desktop: tokenizador (nome em mono negrito, mais "família · modelos" em 14 px), PT, EN, PT ÷ EN ("1,13×") e imposto;
+  - a coluna do imposto ocupa 44% da largura. O cabeçalho traz a escala "0 / +25% / +50%". O trilho tem 18 px em `--trilho`, com marcas de 1 px `--linha-forte` a cada 10%; a barra do valor tem 8 px em `--barra`, e o número fica em negrito ao lado;
+  - no celular: sem a coluna PT ÷ EN e sem os modelos (só a família); o número do imposto fica na coluna, e a barra ganha uma linha própria em largura total logo abaixo, escondida do leitor de tela.
+- **Como funciona:**
+  - linha de 2 px `--texto` em cima e respiro de 24 px;
+  - três colunas no desktop, com 40 px entre elas: "O que é um token", "Por que o português gasta mais" e "Seu texto fica com você";
+  - cada coluna é numerada "01", "02" e "03", em mono 14 px negrito na cor de link;
+  - o exemplo de palavra partida é "tr|abal|hando" (3 tokens) contra "working" (1 token) no o200k_base, com o desenho dos blocos de token (RF-15).
+
+**Rodapé (ficha técnica).** Fundo `--fundo-rodape`, linha de 4 px `--texto` em cima e texto em 14 px.
+
+- **Colunas:** três no desktop (1,1 : 1,5 : 0,8), com 56 px entre elas e respiro de 56 px em cima e 36 px embaixo. No celular, uma coluna, com 28 px entre os blocos.
+- **Marca:** o ícone de 30 px e "Tokenômetro" no tamanho de bloco, peso 900. Embaixo, uma frase em `--apoio` sobre o que a página faz.
+- **Dados:** uma lista de definições. Cada rótulo tem 8,5 em de largura, em mono negrito, caixa alta, na cor `--apoio`:
+  - "Contagem: no seu navegador; o texto não sai dele";
+  - "Vocabulários: servidos por este site, fixados por commit";
+  - "Código: Apache-2.0";
+  - "Tokenizadores: cada um com a sua licença", com o link "Licenças" (RF-12).
+- **Outras ferramentas:** um título no mesmo estilo dos rótulos e a lista de links para as outras ferramentas do mesmo autor, cada um com 32 px de altura mínima.
+- **Linha de base:** separada por 1 px `--linha-forte`. À esquerda, "Sem cookies e sem rastreamento: não há nada para aceitar."; à direita, "Código no GitHub · commit" seguido do hash curto do commit publicado. O hash vem de um marcador no HTML, preenchido pelo passo de deploy. Com o marcador vazio, a linha mostra só o link do código.
+
+**Foco e modos.**
+
+- Foco: contorno de 3 px em `--texto`, afastado 2 px. Sobre o grafite, o contorno é `--sobre-instrumento`.
+- Em `forced-colors: active`, os blocos de token, as opções e os botões ganham borda `CanvasText`; o marcado e o pressionado ganham contorno `Highlight`.
+- O ponteiro só anima com `prefers-reduced-motion: no-preference` (transição de 300 ms).
+
+## Interfaces
+
+**Mensagens do worker** (objetos simples, por `postMessage`):
+
+| De → para       | Mensagem                                                  | Quando                                                    |
+| --------------- | --------------------------------------------------------- | --------------------------------------------------------- |
+| página → worker | `{ tipo: "carregar", id }`                                | o worker acabou de nascer                                 |
+| worker → página | `{ tipo: "carregado", id }`                               | o vocabulário foi lido e o tokenizador montado            |
+| worker → página | `{ tipo: "erro", id, motivo }`                            | o download ou a leitura falhou; o worker é encerrado      |
+| página → worker | `{ tipo: "contar", seq, campo, texto }`                   | 150 ms depois da última mudança do campo                  |
+| worker → página | `{ tipo: "contagem", seq, campo, id, bytes, fronteiras }` | resposta ao `contar`; `bytes` e `fronteiras` transferidos |
+
+`motivo` é um texto curto para o console, nunca o texto do visitante.
+
+**Arquivos servidos.** Todas as páginas e arquivos são estáticos e servidos da própria origem:
+
+- `index.html` e `licencas.html`;
+- `css/pagina.css`;
+- `js/**`;
+- `vendor/**`: as bibliotecas e as fontes;
+- `vocabularios/<id>/tokenizer.json`.
+
+**CSP** (`<meta http-equiv="Content-Security-Policy">` nas duas páginas, ADR-8):
+
+```text
+default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self';
+img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
+```
+
+## ADRs
+
+### ADR-1 — Sem build: módulos ES servidos como estão
+
+**Decisão.** As bibliotecas são copiadas de `node_modules` para `public/vendor/`, e o código da página é servido sem empacotador nem transformação.
+**Alternativas.** (a) esbuild; (b) Vite.
+**Porquê.** Medido na concepção: esbuild, Vite e os módulos publicados dão o mesmo total, 1.280 KB em brotli (diferença menor que 1 KB). O build não reduz peso e acrescenta ferramentas (16 pacotes no Vite, 2 no esbuild).
+**Trade-off.** O `o200k_base` chega em uma cascata de 23 módulos. Se a medida no ar acusar a cascata, o esbuild entra só nas dependências.
+
+### ADR-2 — `gpt-tokenizer` para os encodings da OpenAI
+
+**Decisão.** O `o200k_base` e o `cl100k_base` vêm do `gpt-tokenizer` (MIT, sem dependências), pelas entradas `esm/encoding/o200k_base.js` e `esm/encoding/cl100k_base.js`.
+**Alternativas.** (a) `js-tiktoken`; (b) os `tokenizer.json` da OpenAI convertidos, lidos pela `@huggingface/tokenizers`.
+**Porquê.** O `js-tiktoken` não carrega no navegador sem empacotador: um import dele leva a um pacote CommonJS. O caminho pela Hugging Face pesa 2,4 vezes mais (o `o200k_base` com 2,06 MB em brotli, contra 761 KB). Na amostra de 17 textos, o `gpt-tokenizer` deu ids idênticos aos do `tiktoken` de referência.
+**Trade-off.** Uma biblioteca a mais para manter. A amostra de fidelidade é pequena, e o teste de fidelidade (RF-14) a amplia com os exemplos da página.
+
+### ADR-3 — `@huggingface/tokenizers` para os modelos abertos, sem tokens especiais
+
+**Decisão.** O Llama 3, o Qwen3 e o Mistral Nemo são lidos pelo arquivo `dist/tokenizers.min.mjs` da `@huggingface/tokenizers` (Apache-2.0, sem dependências nem `eval`, 10,2 KB em brotli), com `add_special_tokens: false`.
+**Alternativas.** (a) `transformers.js` inteiro; (b) uma implementação própria de BPE.
+**Porquê.** A biblioteca carrega os quatro `tokenizer.json` testados na concepção, com ida e volta do português sem perda, e é a referência que o RNF-04 cita. Sem a opção, o Mistral soma o token de início de texto à contagem.
+**Trade-off.** Ela devolve cada token na forma interna do vocabulário, sem as posições no texto. O texto legível exige a camada do ADR-5.
+
+### ADR-4 — Um Web Worker por tokenizador
+
+**Decisão.** Cada tokenizador carrega e conta num worker de módulo próprio, criado quando o tokenizador é escolhido pela primeira vez.
+**Alternativas.** (a) um worker para todos; (b) a contagem na thread principal.
+**Porquê.** Cada vocabulário aberto ocupou de 90 a 190 MB de memória na concepção, e montar um levou até 1 s, o que travaria a digitação na thread principal (RNF-03). Com um worker por tokenizador, uma falha em um não derruba os outros, dois carregam ao mesmo tempo, e encerrar um worker devolve a memória dele inteira.
+**Trade-off.** Com os cinco carregados, um celular modesto pode passar de 600 MB. A medida no celular está em `tasks.md`, e o risco, em Riscos.
+
+### ADR-5 — O texto legível sai dos bytes de cada token
+
+**Decisão.** Cada adaptador devolve os bytes de cada token. `pedacosLegiveis` decodifica esses bytes como UTF-8 e junta os tokens que partem um caractere.
+**Alternativas.** (a) recortar o texto original pelas posições de cada token; (b) mostrar a forma interna do vocabulário (`Ġ`, `Ã`).
+**Porquê.** Nenhuma das duas bibliotecas devolve posições, e a forma interna é ilegível (RF-07). Os bytes, ao contrário, existem nas duas:
+
+- o `gpt-tokenizer` os devolve por `decodeNativeGenerator`;
+- na `@huggingface/tokenizers`, o adaptador os obtém pelo esquema que o `tokenizer.json` declara: o mapa de bytes do GPT-2 nos vocabulários byte-level, ou `<0xNN>` e `▁` nos vocabulários com byte fallback.
+
+O teste de ida e volta prova o esquema de cada vocabulário: os bytes juntados refazem o texto.
+**Trade-off.** Uma camada própria de conversão para manter, com um esquema por família de vocabulário.
+
+### ADR-6 — DOM simulado nos testes: linkedom
+
+**Decisão.** `linkedom` como `devDependency`, usado só para testar o que `tela.js` constrói. Leiaute, temas e comportamento de verdade são conferidos no navegador.
+**Alternativas.** (a) jsdom; (b) happy-dom; (c) Playwright.
+**Porquê.** Quadro medido na concepção, com as versões que já passaram da espera de 7 dias:
+
+| Critério                            | jsdom 31.0.1 | happy-dom 21.0.4 | linkedom 0.18.15 |
+| ----------------------------------- | ------------ | ---------------- | ---------------- |
+| Pacotes instalados                  | 28           | 9                | 20               |
+| Tamanho instalado                   | 21 MB        | 21 MB            | 7 MB             |
+| Versões no último ano               | 17           | 81               | 3                |
+| Avisos altos ou críticos desde 2024 | 0            | 7                | 0                |
+| Marcação, acento e emoji como texto | passa        | passa            | passa            |
+| Importar e montar o documento       | 747 ms       | 464 ms           | 213 ms           |
+
+O happy-dom sai pelos avisos. Entre os outros dois, a fidelidade no uso da tela empata, e o linkedom ganha em tamanho, tempo e ritmo de versões. O Playwright baixa navegadores e pesa no CI para pouco ganho aqui.
+**Trade-off.** O linkedom é menos fiel à especificação que o jsdom fora da fatia estreita que a tela usa (`createElement`, `textContent`, classes e `aria-*`). O que sai dessa fatia não é provado por ele.
+
+### ADR-7 — Vocabulários abertos versionados, baixados por script com SHA-256
+
+**Decisão.** `scripts/baixar-vocabularios.mjs` baixa cada `tokenizer.json` de um endereço fixado num commit do Hugging Face, confere o SHA-256 e grava em `public/vocabularios/<id>/`, com a licença. Os arquivos são versionados. Um teste confere o hash de cada arquivo versionado contra a tabela do script.
+**Alternativas.** (a) baixar à mão; (b) baixar no deploy, sem versionar; (c) servir direto do Hugging Face.
+**Porquê.** Com o commit fixo e o hash conferido, trocar um vocabulário fica visível no diff e não acontece sem querer. Servir do Hugging Face quebraria o RNF-01 e o RNF-02. Baixar no deploy põe a rede no caminho de cada publicação.
+**Trade-off.** O repositório cresce cerca de 30 MB (os três arquivos: 9,1, 11,4 e 9,3 MB). Cada troca de vocabulário é um commit pesado.
+
+### ADR-8 — CSP declarada numa tag `<meta>`
+
+**Decisão.** As duas páginas declaram a política da seção Interfaces numa `<meta http-equiv="Content-Security-Policy">`. Um teste lê os HTMLs e confere a política e a ausência de qualquer endereço externo.
+**Alternativas.** (a) só o cabeçalho HTTP; (b) as duas coisas desde já.
+**Porquê.** A tag vale em qualquer hospedagem e em qualquer servidor local, e é testável sem servidor.
+**Trade-off.** A tag não aceita `frame-ancestors` nem relatórios: esses só existem como cabeçalho HTTP, que depende do servidor.
+
+### ADR-9 — Armazenamento do navegador barrado no lint
+
+**Decisão.** A regra de `public/**` do ESLint passa a barrar também `localStorage`, `sessionStorage`, `indexedDB` e `document.cookie`, com casos em `test/lint-dom.test.js`.
+**Alternativas.** (a) só revisão de código; (b) só a CSP.
+**Porquê.** O RNF-01 proíbe guardar o texto, e a CSP não barra armazenamento. O lint é a guarda mecânica contra quem mexer na página depois.
+**Trade-off.** Um acesso por nome montado em tempo de execução (`window["local" + "Storage"]`) passa pelo lint. A revisão e o RNF-01 cobrem esse caso.
+
+### ADR-10 — Espera de 150 ms e número de sequência
+
+**Decisão.** A contagem é pedida 150 ms depois da última mudança num campo. Cada pedido leva um `seq` crescente por campo, e uma resposta com `seq` menor que o último enviado é descartada.
+**Alternativas.** (a) contar a cada tecla; (b) cancelar o worker a cada tecla.
+**Porquê.** Contar a cada tecla, num texto de 10.000 caracteres, enfileira trabalho que já nasce velho. Os 150 ms cabem nos 300 ms do RNF-03, com folga para a contagem. O `seq` impede que uma resposta atrasada sobrescreva uma mais nova, sem matar o worker e perder o vocabulário carregado.
+**Trade-off.** A contagem aparece 150 ms depois de o visitante parar, e não durante a digitação.
+
+### ADR-11 — Porcentagens inteiras, em pt-BR
+
+**Decisão.** X e Y (RF-09) são arredondados ao inteiro mais próximo e formatados com `Intl.NumberFormat("pt-BR")`. Com as contagens iguais, a frase é "o mesmo número de tokens". Com as contagens diferentes e X arredondado a 0, a frase diz "menos de 1%". A razão da tabela tem duas casas ("1,13×").
+**Alternativas.** (a) uma casa decimal; (b) só a razão.
+**Porquê.** Inteiros bastam para a decisão do visitante e não sugerem uma precisão que um texto curto não tem.
+**Trade-off.** Diferenças abaixo de 0,5 ponto somem no número; a razão da tabela as mostra.
+
+### ADR-12 — Exemplos num módulo ES
+
+**Decisão.** Os seis pares ficam em `public/js/exemplos.js`, como dados. O rascunho está em "Rascunho dos exemplos", abaixo.
+**Alternativas.** (a) um JSON buscado pela página; (b) os textos no HTML.
+**Porquê.** O módulo é importado pela página e pelos testes de fidelidade, sem `fetch` nem leitura de arquivo.
+**Trade-off.** Mudar um exemplo é mudar código, e o teste de fidelidade muda junto.
+
+### ADR-13 — Tamanho do download gravado no catálogo e conferido por teste
+
+**Decisão.** O seletor mostra o tamanho que o visitante baixa (RF-03), gravado em `bytesDownload`. O número é o arquivo comprimido em brotli de nível 4, o nível que a borda da hospedagem usou na medida da concepção, mostrado em MB com uma casa ("2,3 MB"). Um teste comprime os arquivos reais no mesmo nível e confere o catálogo.
+**Alternativas.** (a) o tamanho bruto; (b) medir no navegador, na hora.
+**Porquê.** O tamanho bruto (9 a 11 MB) assustaria sem motivo. O tamanho real só existe depois do download.
+**Trade-off.** O nível da borda pode mudar. Se mudar, só o nível do teste e os números do catálogo mudam.
+
+### ADR-14 — Chivo e Chivo Mono servidas pelo próprio site
+
+**Decisão.** As fontes vêm de `@fontsource-variable/chivo` e `@fontsource-variable/chivo-mono` (OFL-1.1), na versão exata que tiver passado da espera de 7 dias na instalação. Os arquivos `latin-wght-normal` e `latin-ext-wght-normal` são copiados como extras de `DEPENDENCIAS`. A folha da página declara o próprio `@font-face` com os nomes "Chivo" e "Chivo Mono", peso de 100 a 900, `font-display: swap` e o `unicode-range` do pacote.
+**Alternativas.** (a) Google Fonts; (b) só fontes do sistema.
+**Porquê.** O Google Fonts quebra o RNF-02. As fontes do sistema mudariam o desenho de referência. As fontes variáveis cobrem os pesos 400, 700 e 900 com um arquivo por subconjunto: 33 KB do Chivo e 26 KB do Chivo Mono no subconjunto latino, que já cobre o português.
+**Trade-off.** O mockup carregou as fontes estáticas do Google Fonts, e a página usa as variáveis. A comparação com o desenho de referência pode acusar diferença de traçado, que é aceita com esse motivo ou resolvida antes da tela ficar pronta.
+
+### ADR-15 — Ponteiro e barras presos à escala, número com o valor real
+
+**Decisão.** O ponteiro do mostrador fica entre 0% e +100%; a barra da tabela, entre 0 e +50%. O número ao lado mostra sempre o valor real: +140% com o ponteiro no fim, ou −8% com o ponteiro no zero. Quando o inglês usa mais tokens, a barra hachurada da comparação passa para o inglês.
+**Alternativas.** (a) escala que cresce com o valor; (b) mostrador com lado negativo.
+**Porquê.** Escala fixa deixa dois textos comparáveis à vista. Os valores medidos na concepção ficam dentro dela; os de fora são raros e continuam legíveis no número.
+**Trade-off.** Fora da escala, o desenho para de mostrar a diferença, e só o número a mostra.
+
+## Rascunho dos exemplos
+
+Textos escritos para o projeto, um par por tipo do RF-11. Os do e-mail são os do mockup. O emoji no fim do e-mail mostra o caractere partido em vários tokens (RF-07).
+
+1. **E-mail de trabalho**
+   - PT: "Oi, Marina! Revisei a proposta do cliente e fiz três ajustes no cronograma: a entrega da primeira fase passa para o dia 15, a reunião de alinhamento fica na quinta-feira às 10h e o orçamento revisado segue em anexo. Pode dar uma olhada antes de enviarmos? Obrigado 🧾"
+   - EN: "Hi Marina! I reviewed the client's proposal and made three changes to the schedule: the first phase is now due on the 15th, the alignment meeting is on Thursday at 10 a.m., and the revised budget is attached. Could you take a look before we send it? Thanks 🧾"
+2. **Prompt para IA**
+   - PT: "Você é um assistente que resume reuniões. Leia a transcrição abaixo e devolva: (1) as decisões tomadas, (2) as tarefas com o nome do responsável e o prazo, (3) as dúvidas que ficaram em aberto. Use tópicos curtos, escreva em português e não invente nada que não esteja na transcrição."
+   - EN: "You are an assistant that summarizes meetings. Read the transcript below and return: (1) the decisions made, (2) the tasks with the owner's name and the deadline, (3) the questions left open. Use short bullet points, write in English and do not make up anything that is not in the transcript."
+3. **Código comentado** (o código é o mesmo; mudam os comentários e os nomes)
+
+   ```js
+   // Calcula o preço final com desconto progressivo:
+   // acima de 10 itens, 5% de desconto; acima de 50, 12%.
+   function precoFinal(quantidade, precoUnitario) {
+     const bruto = quantidade * precoUnitario;
+     if (quantidade > 50) return bruto * 0.88;
+     if (quantidade > 10) return bruto * 0.95;
+     return bruto;
+   }
+   ```
+
+   ```js
+   // Computes the final price with a tiered discount:
+   // over 10 items, 5% off; over 50, 12% off.
+   function finalPrice(quantity, unitPrice) {
+     const gross = quantity * unitPrice;
+     if (quantity > 50) return gross * 0.88;
+     if (quantity > 10) return gross * 0.95;
+     return gross;
+   }
+   ```
+
+4. **Cláusula de contrato**
+   - PT: "Cláusula 7ª: Rescisão. Qualquer das partes poderá rescindir este contrato mediante aviso prévio por escrito de 30 (trinta) dias. Os serviços prestados até a data da rescisão serão pagos de forma proporcional, e as obrigações de confidencialidade previstas na Cláusula 5ª permanecerão em vigor por 2 (dois) anos."
+   - EN: "Clause 7: Termination. Either party may terminate this agreement upon 30 (thirty) days' prior written notice. Services rendered up to the termination date shall be paid on a pro rata basis, and the confidentiality obligations set forth in Clause 5 shall remain in force for 2 (two) years."
+5. **Conversa informal**
+   - PT: "kkkk não acredito que você esqueceu o guarda-chuva de novo 😂 tá chovendo muito aqui, quer que eu passe aí pra te dar carona? chego em uns 15 min, só vou terminar de almoçar"
+   - EN: "lol I can't believe you forgot your umbrella again 😂 it's pouring here, want me to swing by and give you a ride? I'll be there in like 15 min, just finishing lunch"
+6. **Trecho de tutorial**
+   - PT: "Para instalar as dependências do projeto, abra o terminal na pasta raiz e rode o comando abaixo. Ele lê o arquivo de configuração, baixa as bibliotecas necessárias e cria a pasta node_modules. Se aparecer um erro de permissão, confira se você está usando a versão do Node indicada no README."
+   - EN: "To install the project's dependencies, open the terminal in the root folder and run the command below. It reads the configuration file, downloads the required libraries and creates the node_modules folder. If you see a permission error, check that you are using the Node version listed in the README."
+
+A página abre com o e-mail escolhido, que é o exemplo do mockup (69 tokens contra 61 no `o200k_base`; 83 contra 62 no `cl100k_base`).
+
+## Impacto no código existente
+
+- **`package.json`:**
+  - `@fontsource-variable/chivo` e `@fontsource-variable/chivo-mono` entram em `dependencies`, com versão exata;
+  - `linkedom` entra em `devDependencies`;
+  - um script novo, `vocabularios:baixar`.
+- **`scripts/copiar-dependencias.mjs`:** as duas fontes entram em `DEPENDENCIAS`, sem entradas JS e só com os arquivos `woff2` e a licença como `extras`. Se o script exigir ao menos uma entrada, essa regra muda junto, com teste.
+- **`eslint.config.mjs` e `test/lint-dom.test.js`:** a regra de `public/**` ganha os quatro nomes de armazenamento (ADR-9). Ela passa a valer também para o worker, que roda num contexto de worker (`globals.worker`).
+- **`NOTICE`:** passa a listar os vocabulários e as fontes servidos, com as licenças.
+- **Documentação:** os `README` (nas duas línguas) ganham "O que ele faz", e o `docs/stack.md` ganha linkedom, Web Workers e as fontes.
+- **Fora do repositório:** o deploy continua precisando de `pnpm dependencias:copiar` antes de publicar.
+
+## Riscos
+
+- **Memória no celular** (ADR-4): com os cinco tokenizadores carregados, um celular modesto pode encerrar a aba. Mitigação: medir no celular durante a implementação. Se passar do aceitável, encerrar o worker do tokenizador menos usado, mantendo a contagem dele na tabela.
+- **Compressão da borda** (ADR-13): não está documentado se a hospedagem comprime arquivos de 9 a 11 MB. Mitigação: medir a resposta da borda. Se não comprimir, servir os vocabulários já comprimidos e ajustar o catálogo.
+- **Abertura perto do limite** (RNF-05): a estimativa é de cerca de 1,1 MB:
+  - o `o200k_base`, com cerca de 1 MB na compressão da borda;
+  - o código, com cerca de 25 KB;
+  - as fontes, com 59 KB;
+  - o CSS e o HTML.
+
+  Mitigação: medir no navegador servido. Se passar de 1,5 MB, a primeira saída é o esbuild só nas dependências (ADR-1).
+
+- **Diferença de traçado das fontes** (ADR-14): pode impedir a comparação com o desenho de referência de chegar a zero. Mitigação: aceitar a diferença com o motivo registrado, ou mudar o mockup antes da tela ficar pronta.
+- **Licença do Llama 3**: servir o vocabulário obriga ao selo junto da opção, ao contrato completo e à política de uso aceitável na página de licenças (RF-12, RF-13). Mitigação: um teste confere o texto exato do selo no catálogo e a presença dos dois arquivos na pasta do vocabulário.
+
+## Estratégia de testes
+
+**Pontos de encaixe.** A interface onde cada teste observa o comportamento:
+
+| Ponto                                                       | Pega                                                                                                                                                                                    | Deixa passar                                   |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `calcularImposto(pt, en)` e `fraseDoImposto`                | as fórmulas; os casos de mais, menos, igual, vazio e "menos de 1%" (RF-09, ADR-11)                                                                                                      | o desenho da frase na tela                     |
+| `pedacosLegiveis(bytes, fronteiras)`                        | o texto legível, o caractere partido, os espaços e os blocos que juntos refazem o texto (RF-06, RF-07)                                                                                  | a cor                                          |
+| `limitarTexto(texto)`                                       | o corte em 10.000 pontos de código e a conta do que ficou de fora (RF-02)                                                                                                               | o aviso na tela                                |
+| `contar` de cada adaptador, com o vocabulário lido do disco | os ids iguais aos da referência, gravados no teste, sem token especial, e a ida e volta dos bytes (RNF-04, ADR-5)                                                                       | o carregamento no navegador                    |
+| a função de `mensagens.js`                                  | o protocolo: carregar, contar, erro e a resposta velha descartada (RF-04, RF-05, ADR-10)                                                                                                | o `postMessage` real                           |
+| o catálogo                                                  | os endereços só do próprio site, o tamanho do download, o selo do Llama 3 e a licença de cada um (RNF-01, RNF-02, RF-13, ADR-13)                                                        | —                                              |
+| as funções de `tela.js` com o linkedom                      | a marcação vira texto, o pedaço parcial fica marcado e a tabela só tem os carregados (RF-07, RF-08, RF-10)                                                                              | o leiaute e o CSS                              |
+| o lint e a leitura dos HTMLs                                | o armazenamento barrado, a CSP e nenhum endereço externo (RNF-01, RNF-02, ADR-8, ADR-9)                                                                                                 | o acesso por nome montado em tempo de execução |
+| os arquivos de `public/vocabularios/`                       | o SHA-256 de cada um contra a tabela do script e a licença ao lado (ADR-7)                                                                                                              | o conteúdo do vocabulário                      |
+| a página servida, no navegador                              | a comparação com o desenho de referência a 390 e 1280 px, nos dois temas e em cada estado; o teclado; o axe; os 300 ms; o 1,5 MB; o celular de verdade (RNF-03, RNF-05, RNF-06, RNF-07) | —                                              |
+
+**Unidade e integração.** Os testes de unidade são os da lógica pura, da tela e das mensagens. Os de integração leem os vocabulários reais do disco:
+
+- os da OpenAI, de `node_modules`;
+- os abertos, de `public/vocabularios/`.
+
+Sem mocks de colaborador interno. O adaptador é passado à função de mensagens como parâmetro, e o teste passa um adaptador de mentira só para o protocolo.
+
+**Referência gravada.** Os ids esperados de cada tokenizador, para os doze textos dos exemplos, são gerados uma vez pela implementação de referência e gravados no teste, com o comando que os gerou num comentário:
+
+- o `tiktoken` para os encodings da OpenAI;
+- a biblioteca `tokenizers` com o mesmo `tokenizer.json` para os abertos.
+
+Nenhum teste chama a referência nem a rede. O script de vocabulários é testado com um `fetch` injetado, inclusive no caso de hash errado, que precisa abortar sem gravar.
+
+**Negativos com controle positivo:**
+
+- **Lint do armazenamento:** cada nome barrado tem um caso que reprova. O controle positivo é um arquivo igual, mas fora de `public/**`, que passa. Ele prova que a reprovação vem da regra, não de um erro de sintaxe.
+- **CSP e endereço externo:** o teste também roda sobre um HTML montado com uma URL de fora e precisa reprová-lo.
+- **Marcação como texto:** o teste confere que nenhum elemento `script` nem `img` nasceu. O controle positivo é a mesma marcação inserida por `innerHTML` no mesmo documento, que cria os elementos. Isso prova que o linkedom interpreta marcação quando pedem.
+- **Tabela só com os carregados:** um tokenizador não carregado não aparece. O controle positivo é o mesmo tokenizador, depois de carregado, que aparece.
+
+**Ver cada guarda falhar.** Cada teste novo é visto falhando uma vez antes do commit, com a sabotagem da linha que ele guarda registrada no PR:
+
+- trocar o sinal da fórmula do imposto;
+- tirar a junção de tokens parciais;
+- cortar em 10.001 caracteres;
+- ligar `add_special_tokens`;
+- deixar passar a resposta com `seq` velho;
+- trocar um byte de um vocabulário;
+- tirar um nome da regra de lint;
+- pôr um endereço externo num HTML.
