@@ -536,6 +536,7 @@ Nenhum teste chama a referência nem a rede. O script de vocabulários é testad
 
 1. **ADR-9.** O lint barra os três armazenamentos pelo nome solto (`localStorage`) e a partir de qualquer objeto (`window.localStorage`, `self.indexedDB`, a desestruturação de `window`), e o `cookie` a partir de qualquer objeto, não só de `document`. Assim também `elemento.ownerDocument.cookie` reprova. A regra fica mais estrita, sem mudar o que a página faz.
 2. **ADR-4, ADR-9.** Os workers com a extensão `.worker.mjs` recebem os mesmos globais e as mesmas proibições dos `.worker.js`, como o resto de `public/**`, que já cobria as duas extensões.
+3. **ADR-9, RNF-01.** O lint barra ainda `caches` (Cache API, presente também no worker) e `cookieStore`, pelas mesmas formas dos outros armazenamentos. Os dois guardam dados no navegador tanto quanto os quatro do ADR, e deixá-los abertos furaria a mesma garantia do RNF-01.
 
 ## Notas de implementação
 

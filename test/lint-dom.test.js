@@ -122,6 +122,8 @@ describe("lint de public/: armazenamento do navegador", () => {
     ["sessionStorage", 'export const f = (janela, t) => janela.sessionStorage.setItem("t", t);'],
     ["indexedDB", 'export const f = (janela) => janela.indexedDB.open("textos");'],
     ["cookie", "export const f = (doc, t) => { doc.cookie = t; };"],
+    ["caches", 'export const f = (janela) => janela.caches.open("textos");'],
+    ["cookieStore", 'export const f = (janela, t) => janela.cookieStore.set("t", t);'],
   ];
 
   for (const [nome, trecho] of PELO_OBJETO) {
@@ -149,6 +151,12 @@ describe("lint de public/: armazenamento do navegador", () => {
     [
       "indexedDB solto",
       'export const f = () => indexedDB.open("textos");',
+      "no-restricted-globals",
+    ],
+    ["caches solto", 'export const f = () => caches.open("textos");', "no-restricted-globals"],
+    [
+      "cookieStore solto",
+      'export const f = (t) => cookieStore.set("t", t);',
       "no-restricted-globals",
     ],
     [
@@ -220,6 +228,8 @@ describe("lint de public/: os workers", () => {
       'export const f = () => self.indexedDB.open("textos");',
       "no-restricted-properties",
     ],
+    // O Cache API também existe no worker, que poderia guardar nele a resposta com o texto.
+    ["caches solto", 'export const f = () => caches.open("textos");', "no-restricted-globals"],
   ];
 
   for (const [rotulo, trecho, regra] of PROIBIDAS_NO_WORKER) {
