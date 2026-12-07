@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: aprovado
+status: em andamento
 date: 2026-12-07
 related: []
 origin: concepção

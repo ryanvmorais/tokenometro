@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: aprovado
+status: em andamento
 date: 2026-12-07
 related:
   - 001-pagina/requirements.md
@@ -22,11 +22,11 @@ Cada teste novo é visto falhando uma vez antes do commit, com a sabotagem regis
 
 Bloqueada por: nenhuma.
 
-- [ ] `eslint.config.mjs` e `test/lint-dom.test.js`: barrar `localStorage`, `sessionStorage`, `indexedDB` e `document.cookie` em `public/**`. Cada nome tem um caso que reprova e um controle positivo fora de `public/**` que passa. — RNF-01, ADR-9
-- [ ] `eslint.config.mjs`: os arquivos `*.worker.js` de `public/**` passam a usar `globals.worker`, com as mesmas proibições da página. — ADR-4, ADR-9
-- [ ] `package.json` e `scripts/copiar-dependencias.mjs`: instalar `@fontsource-variable/chivo` e `@fontsource-variable/chivo-mono` em versão exata, já fora da espera de 7 dias. Pôr as duas em `DEPENDENCIAS`, só com os `woff2` `latin` e `latin-ext` normais e a licença. Se o script exigir entrada JS, aceitar dependência só de extras, com teste. — ADR-14
-- [ ] `package.json`: instalar `linkedom` em `devDependencies`, com um teste mínimo que monta um documento. — ADR-6
-- [ ] Portão de qualidade.
+- [x] `eslint.config.mjs` e `test/lint-dom.test.js`: barrar `localStorage`, `sessionStorage`, `indexedDB` e `document.cookie` em `public/**`. Cada nome tem um caso que reprova e um controle positivo fora de `public/**` que passa. — RNF-01, ADR-9
+- [x] `eslint.config.mjs`: os arquivos `*.worker.js` de `public/**` passam a usar `globals.worker`, com as mesmas proibições da página. — ADR-4, ADR-9
+- [x] `package.json` e `scripts/copiar-dependencias.mjs`: instalar `@fontsource-variable/chivo` e `@fontsource-variable/chivo-mono` em versão exata, já fora da espera de 7 dias. Pôr as duas em `DEPENDENCIAS`, só com os `woff2` `latin` e `latin-ext` normais e a licença. Se o script exigir entrada JS, aceitar dependência só de extras, com teste. — ADR-14
+- [x] `package.json`: instalar `linkedom` em `devDependencies`, com um teste mínimo que monta um documento. — ADR-6
+- [x] Portão de qualidade. — Prettier, ESLint e `tsc` verdes; 142 testes, 142 passaram.
 
 ## Etapa 1 — O o200k_base de ponta a ponta
 
