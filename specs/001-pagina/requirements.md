@@ -1,0 +1,250 @@
+---
+feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
+status: aprovado
+date: 2026-12-07
+related: []
+origin: concepção
+---
+
+# 001 — A página
+
+## Contexto e problema
+
+Quem usa um modelo de IA por API paga por token, e o limite de contexto também é contado em tokens. Os tokenizadores foram treinados com muito mais texto em inglês do que em português, então a mesma ideia escrita em português vira mais tokens: custa mais e cabe menos no contexto. Quase ninguém que usa essas APIs sabe disso, e as ferramentas que mostram tokens são em inglês e olham um texto de cada vez. As que comparam idiomas são de pesquisa e não deixam o visitante testar o próprio texto.
+
+Hoje o repositório tem só a fundação: a cópia das bibliotecas de tokenização para `public/vendor/`, o portão de qualidade e o CI. Não há página.
+
+Esta spec cria a página: o visitante escreve ou cola um texto em português e o mesmo texto em inglês, escolhe um tokenizador e vê os dois textos quebrados em tokens, a contagem de cada um e quanto o português custa a mais. Tudo roda no navegador.
+
+## Objetivos
+
+- Mostrar, token por token, como um tokenizador quebra o mesmo texto em português e em inglês.
+- Dizer em números quanto o português custa a mais, em tokens e em espaço no limite de contexto.
+- Cobrir os tokenizadores da OpenAI e os de modelos abertos de uso comum.
+- Oferecer exemplos prontos, para quem chega sem um texto em mãos.
+- Cumprir as obrigações das licenças dos vocabulários servidos.
+- Garantir que nenhum texto do visitante saia do navegador.
+
+## Não-objetivos
+
+- Preços por modelo, a contagem do Claude e números medidos num corpus de exemplos: ficam para a spec 002.
+- Tradução automática: o visitante escreve os dois textos, porque traduzir mandaria o texto para fora do navegador.
+- Link para compartilhar o texto: poria o texto na URL.
+- Histórico, texto guardado entre visitas e envio de arquivo.
+- Funcionar offline (PWA).
+- Página em inglês: a interface é só em português.
+- Mostrar tokens coloridos de vários tokenizadores ao mesmo tempo: o visitante escolhe um, e os outros aparecem só na tabela-resumo.
+
+## Personas
+
+- **Quem programa com API de IA.** Como pessoa que paga a API por token, quero ver quantos tokens o meu prompt em português gasta a mais do que o mesmo prompt em inglês, para decidir em que idioma escrever e quanto reservar de contexto.
+- **Quem está aprendendo sobre IA.** Como estudante, quero ver um texto quebrado em tokens, com as palavras partidas à mostra, para entender o que é um token e por que o idioma muda a conta.
+
+## Requisitos funcionais
+
+### Entrada de texto
+
+### RF-01 — Mostrar dois campos de texto, um em português e um em inglês
+
+- **Given** a página aberta, com um tokenizador carregado
+  **When** o visitante escreve ou cola um texto no campo em português
+  **Then** a contagem de tokens e de caracteres desse campo se atualiza sem nenhum botão.
+- **Given** o mesmo estado
+  **When** o visitante escreve no campo em inglês
+  **Then** a contagem do campo em inglês se atualiza e a do português não muda.
+- **Given** um campo vazio
+  **When** a página mostra as contagens
+  **Then** o campo vazio aparece com 0 tokens e 0 caracteres.
+
+### RF-02 — Limitar cada campo a 10.000 caracteres
+
+- **Given** um campo com menos de 10.000 caracteres
+  **When** o visitante cola um texto que faria o campo passar de 10.000
+  **Then** o campo fica com os primeiros 10.000 caracteres e a página avisa quantos caracteres ficaram de fora.
+- **Given** um campo com 10.000 caracteres
+  **When** o visitante tenta digitar mais
+  **Then** o campo não aceita o caractere novo e o aviso do limite aparece.
+
+### Tokenizadores
+
+### RF-03 — Oferecer cinco tokenizadores, cada um com os modelos que o usam
+
+- **Given** a página aberta
+  **When** o visitante abre o seletor de tokenizador
+  **Then** vê o200k_base (GPT-4o, GPT-4.1 e GPT-5), cl100k_base (GPT-4 e GPT-3.5), Llama 3, Qwen3 e Mistral Nemo, cada um com os modelos que o usam e o tamanho do download.
+- **Given** um tokenizador carregado
+  **When** o visitante o escolhe
+  **Then** os dois campos são quebrados em tokens por ele.
+
+### RF-04 — Abrir a página com o o200k_base carregado
+
+- **Given** um visitante que acaba de chegar
+  **When** a página abre
+  **Then** o o200k_base começa a carregar sem nenhuma ação, a área de contagem mostra que ele está carregando e, quando termina, os campos passam a ser contados por ele.
+- **Given** o carregamento ainda em curso
+  **When** o visitante escreve num campo
+  **Then** o texto fica no campo e é contado assim que o carregamento termina.
+
+### RF-05 — Carregar os outros tokenizadores só quando escolhidos
+
+- **Given** um tokenizador ainda não carregado
+  **When** o visitante o escolhe no seletor
+  **Then** a página baixa o vocabulário dele, mostra que está carregando e, ao terminar, conta os dois campos com ele.
+- **Given** uma falha no download ou na leitura do vocabulário
+  **When** o carregamento termina com erro
+  **Then** a página diz que o tokenizador não carregou, oferece tentar de novo e não mostra contagem de outro tokenizador como se fosse dele.
+- **Given** um tokenizador já carregado nesta visita
+  **When** o visitante volta a escolhê-lo
+  **Then** a página o usa sem baixar o vocabulário de novo.
+
+### Visualização dos tokens
+
+### RF-06 — Mostrar cada texto quebrado em tokens coloridos
+
+- **Given** um campo com texto e um tokenizador carregado
+  **When** a página mostra os tokens desse campo
+  **Then** cada token aparece como um bloco, na ordem do texto, com cores alternadas e uma separação visível que não depende só da cor.
+- **Given** os blocos de um campo
+  **When** o texto de cada bloco é juntado na ordem
+  **Then** o resultado é o texto do campo, sem perda nem acréscimo.
+
+### RF-07 — Mostrar o texto legível de cada token
+
+- **Given** um token que o tokenizador guarda em forma de bytes (um espaço, um acento, uma letra fora do ASCII)
+  **When** a página mostra esse token
+  **Then** o bloco mostra o texto que ele representa, não a forma interna do vocabulário.
+- **Given** um caractere que o tokenizador parte em mais de um token (um emoji, por exemplo)
+  **When** a página mostra esses tokens
+  **Then** cada pedaço aparece marcado como parte de um caractere, e o caractere inteiro continua legível no conjunto.
+- **Given** um texto com espaços, quebras de linha e tabulações
+  **When** a página mostra os tokens
+  **Then** esses caracteres ficam visíveis no bloco onde estão.
+
+### RF-08 — Tratar o texto do visitante como texto, nunca como marcação
+
+- **Given** um campo com um texto que contém marcação HTML ou um `<script>`
+  **When** a página mostra os tokens desse campo
+  **Then** a marcação aparece como texto, letra por letra, e nada dela é interpretado nem executado.
+
+### Comparação
+
+### RF-09 — Mostrar o imposto do português
+
+- **Given** os dois campos com texto e um tokenizador carregado, com o português usando mais tokens
+  **When** a página mostra a comparação
+  **Then** mostra "o português usa X% mais tokens" e "o mesmo limite de contexto guarda Y% menos texto em português", com X = (tokens PT ÷ tokens EN − 1) × 100 e Y = (1 − tokens EN ÷ tokens PT) × 100.
+- **Given** o português usando menos tokens que o inglês
+  **When** a página mostra a comparação
+  **Then** as duas frases dizem o contrário ("menos tokens", "mais texto"), com os mesmos cálculos.
+- **Given** os dois campos com o mesmo número de tokens
+  **When** a página mostra a comparação
+  **Then** diz que os dois textos usam o mesmo número de tokens.
+- **Given** um dos campos vazio
+  **When** a página mostra a área de comparação
+  **Then** não mostra porcentagem e diz que a comparação precisa dos dois textos.
+
+### RF-10 — Mostrar uma tabela-resumo com os tokenizadores já carregados
+
+- **Given** dois ou mais tokenizadores carregados nesta visita e os dois campos com texto
+  **When** a página mostra a tabela-resumo
+  **Then** cada tokenizador carregado tem uma linha com os tokens em português, os tokens em inglês e o imposto do português.
+- **Given** a tabela visível
+  **When** o visitante muda o texto de um campo
+  **Then** todas as linhas se atualizam.
+- **Given** um tokenizador que não foi carregado
+  **When** a página mostra a tabela
+  **Then** ele não aparece nela.
+
+### Exemplos
+
+### RF-11 — Oferecer seis exemplos prontos em português e inglês
+
+- **Given** a página aberta
+  **When** o visitante vê a lista de exemplos
+  **Then** encontra seis pares: e-mail de trabalho, prompt para IA, código comentado, cláusula de contrato, conversa informal e trecho de tutorial.
+- **Given** qualquer texto nos campos
+  **When** o visitante escolhe um exemplo
+  **Then** o campo em português recebe a versão em português do exemplo, o campo em inglês recebe a versão em inglês, e as contagens se atualizam.
+
+### Licenças
+
+### RF-12 — Publicar uma página de licenças
+
+- **Given** a página principal
+  **When** o visitante segue o link de licenças no rodapé
+  **Then** chega a uma página com a licença de cada biblioteca e de cada vocabulário servidos pelo site, com o contrato completo e a política de uso aceitável de cada vocabulário que os exige.
+
+### RF-13 — Mostrar o selo exigido pela licença do Llama 3
+
+- **Given** a página principal
+  **When** a opção Llama 3 aparece no seletor
+  **Then** o selo que a licença do Llama 3 exige aparece visível junto dela, com o texto exato da licença.
+
+### Explicação
+
+### RF-15 — Explicar o que é um token e por que o português gasta mais
+
+- **Given** a página principal
+  **When** o visitante chega à seção "Como funciona", pelo link do cabeçalho ou rolando a página
+  **Then** lê, em poucas linhas, o que é um token, por que o mesmo texto em português gera mais tokens que em inglês e o que a página faz com o texto dele (nada sai do navegador).
+- **Given** a mesma seção
+  **When** o visitante vê o exemplo de palavra partida
+  **Then** vê uma palavra em português e a mesma em inglês quebradas em tokens por um tokenizador real, com o mesmo desenho dos blocos de token da página.
+
+### Testes
+
+### RF-14 — Suíte de testes sem rede
+
+- **Given** a suíte rodando sem acesso à rede
+  **When** os testes da spec rodam
+  **Then** cobrem: o cálculo do imposto, inclusive os casos de mais, menos, igual e campo vazio; o texto legível de cada token, inclusive o caractere partido em mais de um token; o limite de 10.000 caracteres; a fidelidade de cada tokenizador contra a implementação de referência (RNF-04); e o texto com marcação mostrado como texto (RF-08).
+
+## Requisitos não funcionais
+
+### RNF-01 — O texto do visitante não sai do navegador
+
+A página não envia o texto dos campos em nenhuma requisição, não o grava em nenhum armazenamento do navegador (`localStorage`, `sessionStorage`, IndexedDB, cookies, cache) e não o escreve em nenhum log. As únicas requisições da página buscam arquivos estáticos do próprio site.
+
+### RNF-02 — Só a própria origem
+
+A página declara uma Content Security Policy que só permite scripts, workers, estilos, fontes, imagens e conexões da própria origem, sem `unsafe-inline` nem `unsafe-eval`. Nenhum script, fonte, imagem ou serviço de terceiros é carregado.
+
+### RNF-03 — A página continua respondendo enquanto conta
+
+A página continua aceitando digitação enquanto um vocabulário baixa ou carrega. Com um tokenizador carregado e 10.000 caracteres num campo, a contagem se atualiza em até 300 ms depois que o visitante para de digitar, num computador de mesa comum.
+
+### RNF-04 — Fidelidade à implementação de referência
+
+Os ids que cada tokenizador devolve são iguais aos da implementação de referência: o `tiktoken` para o o200k_base e o cl100k_base, a biblioteca `tokenizers` com o `tokenizer.json` publicado para os modelos abertos. A contagem não inclui os tokens especiais que alguns tokenizadores acrescentam por padrão (o de início de texto, por exemplo).
+
+### RNF-05 — Abertura leve
+
+A abertura da página, com o código e o o200k_base, transfere no máximo 1,5 MB comprimidos. Os vocabulários dos outros tokenizadores só são baixados quando escolhidos (RF-05).
+
+### RNF-06 — Acessibilidade
+
+A página atende à WCAG 2.2 nível AA: tudo funciona pelo teclado, os blocos de token se distinguem sem depender só da cor, as contagens e a comparação são anunciadas por leitor de tela quando mudam, e o leiaute funciona de 390 px a 1280 px de largura, no tema claro e no escuro, que segue a preferência do sistema.
+
+### RNF-07 — Navegadores
+
+A página funciona nas duas versões mais recentes do Chrome, Edge, Firefox e Safari, no computador e no celular.
+
+## Perguntas em aberto
+
+1. **O Gemma 3 entra nesta spec?** O tokenizador do Gemma 3 é o mesmo do Gemini 2.0, o que o torna o único jeito de mostrar, no navegador, como o Gemini quebra um texto. O repositório oficial exige cadastro, e a cópia sem cadastro (`onnx-community/gemma-3-1b-it-ONNX`) tem tamanho diferente. O Gemma 3 entra se ficar provado que as duas cópias têm o mesmo vocabulário; sem essa prova, fica fora desta spec.
+
+## Decisões resolvidas
+
+Travadas na revisão dos requisitos (2026-12-07):
+
+1. Cinco tokenizadores: o200k_base, cl100k_base, Llama 3, Qwen3 e Mistral Nemo (RF-03). O Gemma 3 depende da pergunta em aberto 1.
+2. O visitante escreve os dois textos; não há tradução automática (RF-01).
+3. Tokens coloridos de um tokenizador por vez, mais uma tabela-resumo com os já carregados (RF-06, RF-10).
+4. O o200k_base abre carregado; os outros carregam quando escolhidos, com o tamanho à vista (RF-04, RF-05).
+5. O imposto no limite de contexto é dito em proporção, sem tamanho de contexto de um modelo concreto (RF-09).
+6. Seis exemplos escritos para o projeto, nos tipos do RF-11.
+7. 10.000 caracteres por campo (RF-02).
+8. Interface só em português.
+9. Licenças numa página própria, com link no rodapé, e o selo do Llama 3 junto da opção dele (RF-12, RF-13).
+10. Fora desta spec: link de compartilhar, PWA, histórico e envio de arquivo.
+11. A página tem uma seção "Como funciona" com a explicação do token e um exemplo de palavra partida (RF-15), acrescentada na revisão do desenho (2026-12-07).
