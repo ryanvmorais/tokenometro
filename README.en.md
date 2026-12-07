@@ -1,0 +1,69 @@
+# 🧮 Tokenômetro
+
+[Português (Brasil)](README.md) · **English**
+
+![JavaScript](https://img.shields.io/badge/JavaScript-ES2024-F7DF1E?logo=javascript&logoColor=black)
+[![CI](https://img.shields.io/github/actions/workflow/status/ryanvmorais/tokenometro/ci.yml?label=CI&logo=githubactions&logoColor=white)](https://github.com/ryanvmorais/tokenometro/actions/workflows/ci.yml)
+![license](https://img.shields.io/badge/license-Apache%202.0-blue?logo=apache&logoColor=white)
+
+**Tokenômetro is an AI token counter that runs in your browser: you paste a text and see how each model splits it into tokens, in Brazilian Portuguese and in English side by side, and how much more the Portuguese version costs.**
+
+AI model APIs charge per token and measure the context limit in tokens. Tokenizers are trained on more English text than Portuguese text, and the same content written in Portuguese usually turns into more tokens: it costs more and fits less in the same window. The most used token counters are in English and show one text at a time, without comparing languages.
+
+It is made for people who use an AI model's API and want to understand the bill, and for people who teach or study how these models read text. It is plain JavaScript, with no build step and no server: the text you paste never leaves your browser.
+
+> **Status:** under construction. The page is not online yet. What exists today is the foundation: the build-free skeleton, the copy of the tokenization libraries for the browser, the tests and the CI.
+
+## Development
+
+Requirements: Node 26 or newer and pnpm 12.
+
+```bash
+# Clone the repository
+git clone https://github.com/ryanvmorais/tokenometro.git
+cd tokenometro
+
+# Install the dependencies
+pnpm install
+
+# Enable the pre-commit hook (once per clone)
+git config core.hooksPath .githooks
+
+# Run the tests
+pnpm test
+```
+
+The quality gate is the same in the hook and in CI:
+
+```bash
+# Check formatting
+pnpm format:check
+
+# Lint
+pnpm lint
+
+# Type-check the JSDoc
+pnpm typecheck
+
+# Tests
+pnpm test
+```
+
+Other commands:
+
+```bash
+# Fix formatting
+pnpm format
+
+# Tests with coverage
+pnpm test:coverage
+
+# Copy the libraries the browser loads into public/vendor/
+pnpm dependencias:copiar
+```
+
+The code, the commits and the technical documentation are in Brazilian Portuguese; this README is the English version of [README.md](README.md). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese). The stack is in [docs/stack.md](docs/stack.md), the specs in [specs/](specs/) and the guide for Claude Code users in [CLAUDE.md](CLAUDE.md). To report a vulnerability, see [SECURITY.md](SECURITY.md), never a public issue.
+
+## License
+
+[Apache-2.0](LICENSE). The third-party libraries sent to the browser keep their own licenses, listed in [NOTICE](NOTICE).

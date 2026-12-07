@@ -1,0 +1,177 @@
+# A stack, e o porquê
+
+Cada tecnologia que sustenta o Tokenômetro: o que faz, por que foi escolhida no lugar da alternativa e os poucos conceitos que valem estudar primeiro.
+
+Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml`. Aqui está a forma do projeto e o raciocínio por trás de cada peça. Ele cobre o que existe hoje no repositório: o esqueleto, os portões de qualidade, o CI e a cópia das dependências do navegador.
+
+O projeto é JavaScript sem build, mais ferramentas que rodam só na máquina de quem desenvolve:
+
+```text
+node_modules/ (gpt-tokenizer, @huggingface/tokenizers)
+        │ pnpm dependencias:copiar
+        ▼
+public/vendor/ (módulos ES e licenças, gerado)  ──►  o navegador carrega direto
+        ▲
+        │ os mesmos módulos
+test/*.test.js (node:test, Node 26)
+        ▲
+        │ conferidos por
+Prettier · ESLint · tsc (JSDoc)  ──►  pre-commit local e job `qualidade` do CI
+```
+
+---
+
+## Linguagem e módulos
+
+### JavaScript (ES2024, módulos nativos)
+
+O código do projeto. O que vai ao navegador são módulos ES (`import`/`export`), carregados direto, sem empacotador. O `"type": "module"` do `package.json` faz o Node ler os mesmos arquivos do mesmo jeito nos testes.
+
+**Por que este:** medido em 2026-12-07, um empacotador não reduz o que o visitante baixa. O esbuild, o Vite e os módulos ES publicados deram o mesmo total, cerca de 1.280 KB em brotli, com diferença menor que 1 KB. O Vite instalaria 16 pacotes contra 2 do esbuild, e nenhum dos dois compensa o passo de build a mais. Alternativa descartada: um empacotador. Trade-off: o `gpt-tokenizer` chega ao navegador como uma cascata de cerca de 23 módulos; se a medição de desempenho no ar acusar essa cascata, um empacotador entra só para as dependências.
+
+**Estudar:** `import`/`export` e módulos ES no navegador (`<script type="module">`), imports relativos com extensão `.js`, `textContent` contra `innerHTML`.
+
+**Docs:** [MDN: módulos JavaScript](https://developer.mozilla.org/pt-BR/docs/Web/JavaScript/Guide/Modules).
+
+### JSDoc com `// @ts-check` e TypeScript como verificador
+
+Os tipos vivem em comentários JSDoc (`@param {string}`, `@returns`, `@typedef`) dentro dos próprios `.js`. O `tsc --noEmit` lê os comentários e confere o código em modo `strict`; nada é compilado, e o que vai ao navegador é o arquivo que está no repositório. O `tsconfig.json` liga `noUncheckedIndexedAccess`, que obriga a tratar o `undefined` de um índice fora do limite.
+
+**Por que este:** dá a segurança de tipos do TypeScript sem o passo de build. Alternativa descartada: arquivos `.ts`, que o navegador não executa sem transpilar.
+
+**Estudar:** `@typedef` e `@param` com tipos de união, `// @ts-check`, `strict` e `noUncheckedIndexedAccess`.
+
+**Docs:** [TypeScript: JSDoc Reference](https://www.typescriptlang.org/docs/handbook/jsdoc-supported-types.html).
+
+---
+
+## Tokenização
+
+### `gpt-tokenizer`
+
+Biblioteca MIT, sem dependências, que conta e codifica tokens dos encodings da OpenAI: `o200k_base` (do GPT-4o em diante) e `cl100k_base` (GPT-4). É publicada como ESM com imports relativos `.js`, então o navegador a carrega sem empacotar.
+
+**Por que este, e não `js-tiktoken`:** o `js-tiktoken` 1.0.21 não carrega no navegador sem empacotador (um chunk importa `base64-js`, que é CommonJS) e não sai versão nova dele desde 2025-08. Fidelidade: nos testes de 2026-12-07, o `gpt-tokenizer` deu ids idênticos aos do `tiktoken` oficial em Python em 17 de 17 textos; o `test/copiar-dependencias.test.js` confere ids contra valores do `tiktoken`.
+
+**Estudar:** o que é um encoding (`o200k_base` contra `cl100k_base`), `encode` e `decode`, por que o mesmo texto gera contagens diferentes em encodings diferentes.
+
+**Docs:** [gpt-tokenizer no GitHub](https://github.com/niieani/gpt-tokenizer).
+
+### `@huggingface/tokenizers`
+
+Leitor do `tokenizer.json` dos modelos abertos (Llama 3, Mistral Nemo, Qwen3, Gemma 3). É Apache-2.0, não tem dependências, e o arquivo do navegador (`dist/tokenizers.min.mjs`) tem 36,6 KB (10,2 KB em brotli), sem imports nem `eval`.
+
+**Por que este:** lê o formato `tokenizer.json` sem trazer o `transformers.js` inteiro. Por que não usá-lo também para a OpenAI: o vocabulário `o200k` nesse formato pesa cerca de 2,4 vezes o do `gpt-tokenizer` (2,06 MB contra 761 KB em brotli).
+
+**Estudar:** o formato `tokenizer.json` (vocabulário, regras de junção, pré-tokenizador), BPE (byte-pair encoding), a diferença entre `encode` e a lista de tokens como texto.
+
+**Docs:** [tokenizers.js no GitHub](https://github.com/huggingface/tokenizers.js).
+
+### Cópia das dependências para `public/vendor/`
+
+O script `scripts/copiar-dependencias.mjs` (`pnpm dependencias:copiar`) copia de `node_modules` para `public/vendor/` só o que as entradas alcançam, seguindo os imports relativos, e leva a licença de cada pacote, porque servir os arquivos é redistribuí-los. Ele recusa o que o navegador não resolveria sozinho: import de pacote, endereço absoluto e import relativo que não aponta para um arquivo. O `public/vendor/` é gerado e não é versionado; o hook do Claude Code e o ESLint o tratam como código de terceiros.
+
+**Por que este:** o site não depende de CDN de terceiros e não precisa de build. Se uma versão nova de uma dependência passar a importar um pacote pelo nome, o erro aparece na cópia e nos testes, e não na página. Alternativas descartadas: CDN de terceiros e empacotador.
+
+**Estudar:** resolução de módulos ES no navegador (import relativo contra import de pacote), `node:fs/promises`, o que a licença de cada pacote exige ao redistribuir.
+
+---
+
+## Ferramentas de desenvolvimento
+
+### Node 26 e `node:test`
+
+O Node só roda as ferramentas e os testes; ele não está no site. O runner nativo (`node --test`) acha os arquivos `test/*.test.js` e roda sem instalar nada; `--experimental-test-coverage` dá a cobertura. O `engines` do `package.json` pede Node 26 ou mais novo, e o CI usa a mesma versão.
+
+**Por que este:** zero dependência de teste. Alternativas descartadas: Jest e Vitest, que trariam uma árvore grande de dependências para testar funções puras e scripts.
+
+**Estudar:** `describe`/`it`, `node:assert/strict`, tabelas de casos (um array de pares entrada/saída percorrido num laço).
+
+**Docs:** [Node.js: test runner](https://nodejs.org/api/test.html).
+
+### pnpm 12
+
+O gerenciador de pacotes. A versão fica no campo `packageManager` do `package.json`, e o CI a lê de lá. A configuração mora em `pnpm-workspace.yaml`: `minimumReleaseAge` de uma semana, o mesmo cooldown do Dependabot. As versões nos manifestos são exatas nas dependências do navegador.
+
+**Por que este:** lockfile estrito e o `minimumReleaseAge`, que dá ao `pnpm install` a mesma espera de uma semana do Dependabot: uma release recém-publicada pode estar quebrada ou comprometida no dia em que sai.
+
+**Estudar:** `pnpm install --frozen-lockfile` (o que o CI roda), `pnpm audit`, `minimumReleaseAge`.
+
+**Docs:** [pnpm](https://pnpm.io/pt/).
+
+### ESLint 10
+
+Encontra erro de lógica no código (variável não definida, `==` no lugar de `===`, `var`). A configuração em `eslint.config.mjs` separa os globais do navegador (`public/`) dos do Node (`test/`, `scripts/` e `.claude/`). Em `public/`, proíbe `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` e `new Function`, porque a página devolve na tela o texto que o visitante colou e ele pode conter `<script>`; `test/lint-dom.test.js` confere que a regra recusa cada forma.
+
+**Por que este:** é o linter padrão do ecossistema. O estilo fica com o Prettier, então não há regra de formatação no ESLint.
+
+**Estudar:** configuração flat (`eslint.config.mjs`), `globals`, `no-restricted-properties`.
+
+**Docs:** [ESLint](https://eslint.org/docs/latest/).
+
+### Prettier 3
+
+Formata JavaScript, JSON, YAML e Markdown. O `pnpm format:check` falha se algum arquivo estiver fora do padrão e o `pnpm format` corrige.
+
+**Por que este:** acaba com a discussão de estilo e deixa o diff do PR só com mudança de verdade.
+
+**Estudar:** `.prettierrc.json`, `.prettierignore`, a diferença entre `--check` e `--write`.
+
+**Docs:** [Prettier](https://prettier.io/docs/).
+
+---
+
+## Automação e segurança
+
+### GitHub Actions
+
+O CI tem o job `qualidade` (Prettier, ESLint, `tsc` e testes: a mesma sequência do pre-commit) e o job `seguranca` (`pnpm audit --audit-level high`: só severidade alta ou crítica reprova). Toda `uses:` é fixada por SHA de commit, com a versão no comentário, e o runner é `ubuntu-26.04`, nunca `ubuntu-latest`. Um workflow roda o CodeQL e outro o `dependency-review`.
+
+**Por que este:** é grátis em repositório público e fica ao lado do código. Fixar por SHA impede que uma tag movida troque o código que roda no CI sem ninguém ver.
+
+**Estudar:** `on: pull_request`, `permissions: contents: read`, `concurrency`, pin por SHA.
+
+**Docs:** [GitHub Actions](https://docs.github.com/pt/actions).
+
+### CodeQL e `dependency-review`
+
+O CodeQL analisa o código-fonte em busca de padrões de vulnerabilidade. O `dependency-review` avisa no PR quando uma dependência nova traz vulnerabilidade conhecida.
+
+**Por que estes:** são as ferramentas de segurança do próprio GitHub, grátis em repositório público, e o resultado aparece no PR e na aba Security sem serviço externo nem conta a mais.
+
+**Estudar:** a aba Security do GitHub, o que é um alerta de code scanning.
+
+**Docs:** [CodeQL e code scanning](https://docs.github.com/pt/code-security/code-scanning).
+
+### Dependabot
+
+Abre um PR por semana (domingo, 09:00, horário de Brasília) com as atualizações minor e patch agrupadas. Release nova espera sete dias antes de ser proposta; major vem em PR separado.
+
+**Por que este:** os SHAs fixados das Actions envelhecem sozinhos; sem o Dependabot ninguém os atualiza. O cooldown dá tempo de uma versão quebrada ou comprometida ser retirada.
+
+**Estudar:** `groups`, `cooldown`, a diferença entre atualização de versão e de segurança.
+
+**Docs:** [Dependabot](https://docs.github.com/pt/code-security/dependabot).
+
+---
+
+## Peças menores
+
+| Peça             | Para quê                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `@eslint/js`     | Preset `recommended` do ESLint.                                                                                                       |
+| `globals`        | Lista dos globais do navegador e do Node para o `no-undef`.                                                                           |
+| `@types/node`    | Tipos do Node para o `tsc` entender `node:test` e `node:assert`.                                                                      |
+| `.githooks/`     | Hook de pre-commit versionado: o mesmo portão do CI. Ativa com `git config core.hooksPath .githooks`.                                 |
+| `.claude/`       | Hooks do Claude Code: formatam o arquivo editado, bloqueiam edição manual do lockfile e de `public/vendor/`, validam no fim do turno. |
+| `.gitattributes` | Fim de linha `LF` em todo arquivo de texto, no Windows e no Linux.                                                                    |
+
+---
+
+## O que deliberadamente não está na stack
+
+- **Empacotador (Vite, esbuild, webpack):** não reduziu o peso medido (diferença menor que 1 KB em cerca de 1.280 KB em brotli) e acrescenta um passo de build e dependências. Só entra, restrito às dependências, se a medição de desempenho no ar acusar a cascata de módulos do `gpt-tokenizer`.
+- **`js-tiktoken`:** não carrega no navegador sem empacotador (um chunk importa `base64-js`, que é CommonJS) e não recebe versão nova desde 2025-08.
+- **`transformers.js` inteiro:** o `@huggingface/tokenizers` lê o `tokenizer.json` sozinho, sem trazer o resto.
+- **Framework de interface (React, Vue, Svelte):** exigiria build e peso que o projeto não tem hoje.
+- **CDN de terceiros:** as dependências do navegador são copiadas para `public/vendor/`, então o site não depende de servidor externo para carregar código.
