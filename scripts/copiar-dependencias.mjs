@@ -50,6 +50,26 @@ export const DEPENDENCIAS = [
     entradas: ["dist/tokenizers.min.mjs"],
     extras: ["LICENSE"],
   },
+  // As fontes não têm módulo a importar: a folha da página declara o próprio `@font-face`, e
+  // a cópia leva só os subconjuntos latinos, normais, que cobrem o português e o inglês.
+  {
+    pacote: "@fontsource-variable/chivo",
+    entradas: [],
+    extras: [
+      "LICENSE",
+      "files/chivo-latin-wght-normal.woff2",
+      "files/chivo-latin-ext-wght-normal.woff2",
+    ],
+  },
+  {
+    pacote: "@fontsource-variable/chivo-mono",
+    entradas: [],
+    extras: [
+      "LICENSE",
+      "files/chivo-mono-latin-wght-normal.woff2",
+      "files/chivo-mono-latin-ext-wght-normal.woff2",
+    ],
+  },
 ];
 
 // <raiz>/scripts/copiar-dependencias.mjs  ->  <raiz>

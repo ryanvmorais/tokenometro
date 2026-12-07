@@ -306,6 +306,29 @@ describe("copiarDependencias: o que vai para o destino", () => {
     );
   });
 
+  it("copia só os extras de um pacote sem entrada, como o de uma fonte", async () => {
+    const pasta = await montar({
+      ...PACOTE,
+      "node_modules/@escopo/pacote/files/fonte.woff2": "wOF2 de mentira\n",
+    });
+    const destino = join(pasta, "vendor");
+
+    const copiados = await copiarDependencias({
+      origem: join(pasta, "node_modules"),
+      destino,
+      dependencias: [
+        { pacote: "@escopo/pacote", entradas: [], extras: ["LICENSE", "files/fonte.woff2"] },
+      ],
+    });
+
+    // Sem entrada, nenhum módulo do pacote é alcançado: `a.js` e `b.js` ficam de fora.
+    assert.deepEqual(await listarArquivos(destino), [
+      "@escopo/pacote/LICENSE",
+      "@escopo/pacote/files/fonte.woff2",
+    ]);
+    assert.deepEqual(copiados[0]?.arquivos, ["LICENSE", "files/fonte.woff2"]);
+  });
+
   it("apaga do destino o que sobrou de uma cópia anterior", async () => {
     const pasta = await montar({ ...PACOTE, "vendor/@escopo/pacote/velho.js": "export {};\n" });
     const destino = join(pasta, "vendor");
@@ -467,10 +490,45 @@ describe("copiarDependencias: os pacotes de verdade", () => {
     assert.deepEqual(tokens, ["mundo", "ola", "mundo"]);
   });
 
+  // Só os subconjuntos latinos, normais, de cada fonte: o pacote traz também o itálico e o
+  // cirílico, o vietnamita e o grego, que a página não usa.
+  /** @type {Array<[string, string[]]>} */
+  const FONTES = [
+    [
+      "@fontsource-variable/chivo",
+      ["LICENSE", "files/chivo-latin-ext-wght-normal.woff2", "files/chivo-latin-wght-normal.woff2"],
+    ],
+    [
+      "@fontsource-variable/chivo-mono",
+      [
+        "LICENSE",
+        "files/chivo-mono-latin-ext-wght-normal.woff2",
+        "files/chivo-mono-latin-wght-normal.woff2",
+      ],
+    ],
+  ];
+
+  for (const [pacote, arquivos] of FONTES) {
+    it(`copia de ${pacote} só a licença e os dois woff2 latinos`, async () => {
+      assert.deepEqual(await listarArquivos(join(destino, pacote)), arquivos);
+      for (const arquivo of arquivos.filter((nome) => nome.endsWith(".woff2"))) {
+        const conteudo = await readFile(join(destino, pacote, arquivo));
+
+        // Todo arquivo WOFF2 começa pela assinatura "wOF2".
+        assert.equal(conteudo.subarray(0, 4).toString("latin1"), "wOF2", arquivo);
+      }
+    });
+  }
+
   it("leva a licença de cada pacote, igual à original", async () => {
     assert.deepEqual(
       DEPENDENCIAS.map(({ pacote }) => pacote),
-      ["gpt-tokenizer", "@huggingface/tokenizers"],
+      [
+        "gpt-tokenizer",
+        "@huggingface/tokenizers",
+        "@fontsource-variable/chivo",
+        "@fontsource-variable/chivo-mono",
+      ],
     );
     for (const { pacote } of DEPENDENCIAS) {
       const original = await readFile(join(origem, pacote, "LICENSE"), "utf8");

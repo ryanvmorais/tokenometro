@@ -13,6 +13,17 @@ import globals from "globals";
 
 // Uma mensagem só para todas as formas de inserir HTML: a saída certa é sempre a mesma.
 const USE_TEXT_CONTENT = "O texto do visitante é dado, não HTML: crie o nó e use textContent.";
+// E uma só para as formas de guardar algo no navegador: nada do que é colado fica nele.
+const SEM_GUARDAR = "A página não guarda nada no navegador: o texto do visitante some ao fechar.";
+
+// O armazenamento do navegador, barrado tanto pelo nome solto (`localStorage`) quanto pelo
+// acesso a partir de um objeto (`window.localStorage`, `self.indexedDB`, `document.cookie`).
+const ARMAZENAMENTO = ["localStorage", "sessionStorage", "indexedDB"];
+
+// O código do navegador, nas duas extensões de módulo: a regra não pode depender do nome que o
+// arquivo recebeu. Os workers, à parte, rodam sem `document` nem `window`.
+const PUBLIC = ["public/**/*.js", "public/**/*.mjs"];
+const WORKERS = ["public/**/*.worker.js", "public/**/*.worker.mjs"];
 
 const configuracao = [
   // `public/vendor/` é a cópia de pacotes de terceiros: não é nosso para corrigir.
@@ -28,9 +39,7 @@ const configuracao = [
     },
   },
   {
-    // As duas extensões de módulo: a regra não pode depender do nome que o arquivo recebeu.
-    files: ["public/**/*.js", "public/**/*.mjs"],
-    languageOptions: { globals: globals.browser },
+    files: PUBLIC,
     rules: {
       // A página devolve na tela o texto que o visitante colou, token por token, e esse texto
       // pode conter `<script>`. Nada de `public/` transforma texto em HTML nem em código: cada
@@ -45,12 +54,24 @@ const configuracao = [
         { property: "srcdoc", message: USE_TEXT_CONTENT },
         { object: "document", property: "write", message: USE_TEXT_CONTENT },
         { object: "document", property: "writeln", message: USE_TEXT_CONTENT },
+        // O texto colado não pode ficar no navegador depois que a página fecha. A CSP não barra
+        // armazenamento: a guarda mecânica é esta. O `cookie` vale em qualquer objeto, e não só
+        // em `document`, para pegar também `elemento.ownerDocument.cookie`.
+        ...[...ARMAZENAMENTO, "cookie"].map((property) => ({ property, message: SEM_GUARDAR })),
+      ],
+      "no-restricted-globals": [
+        "error",
+        ...ARMAZENAMENTO.map((name) => ({ name, message: SEM_GUARDAR })),
       ],
       "no-eval": "error",
       "no-new-func": "error",
       "no-implied-eval": "error",
     },
   },
+  // Os globais se somam entre blocos: o worker sai do bloco da página para não herdar
+  // `document` e `window`, que não existem nele.
+  { files: PUBLIC, ignores: WORKERS, languageOptions: { globals: globals.browser } },
+  { files: WORKERS, languageOptions: { globals: globals.worker } },
   {
     files: ["test/**/*.js", "*.mjs", ".claude/**/*.mjs", "scripts/**/*.mjs"],
     languageOptions: { globals: globals.node },

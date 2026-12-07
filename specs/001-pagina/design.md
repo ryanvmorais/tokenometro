@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: aprovado
+status: em andamento
 date: 2026-12-07
 related:
   - 001-pagina/requirements.md
@@ -531,3 +531,13 @@ Nenhum teste chama a referência nem a rede. O script de vocabulários é testad
 - trocar um byte de um vocabulário;
 - tirar um nome da regra de lint;
 - pôr um endereço externo num HTML.
+
+## Desvios
+
+1. **ADR-9.** O lint barra os três armazenamentos pelo nome solto (`localStorage`) e a partir de qualquer objeto (`window.localStorage`, `self.indexedDB`, a desestruturação de `window`), e o `cookie` a partir de qualquer objeto, não só de `document`. Assim também `elemento.ownerDocument.cookie` reprova. A regra fica mais estrita, sem mudar o que a página faz.
+2. **ADR-4, ADR-9.** Os workers com a extensão `.worker.mjs` recebem os mesmos globais e as mesmas proibições dos `.worker.js`, como o resto de `public/**`, que já cobria as duas extensões.
+
+## Notas de implementação
+
+- **Etapa 0.** O `scripts/copiar-dependencias.mjs` já aceitava dependência só de extras (`entradas: []`): a busca parte de uma fila vazia, e só os extras são copiados. A tarefa acrescentou o teste. Versões instaladas: `@fontsource-variable/chivo` e `@fontsource-variable/chivo-mono` 5.3.0, `linkedom` 0.18.15. A cópia de cada fonte leva 3 arquivos: 0,06 MB do Chivo e 0,05 MB do Chivo Mono.
+- **Etapa 0, testes vistos falhando.** Cada nome tirado da regra de armazenamento derrubou os casos dele; o worker de volta aos globais da página, o bloco dele removido e as proibições restritas à página derrubaram os casos de worker; a regra estendida a `test/` derrubou os controles positivos; o script exigindo entrada JS e um `woff2` tirado do `DEPENDENCIAS` derrubaram os testes de cópia; `innerHTML` no lugar de `textContent` derrubou o teste do linkedom, e o inverso, o controle dele.
