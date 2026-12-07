@@ -18,7 +18,9 @@ const SEM_GUARDAR = "A página não guarda nada no navegador: o texto do visitan
 
 // O armazenamento do navegador, barrado tanto pelo nome solto (`localStorage`) quanto pelo
 // acesso a partir de um objeto (`window.localStorage`, `self.indexedDB`, `document.cookie`).
-const ARMAZENAMENTO = ["localStorage", "sessionStorage", "indexedDB"];
+// O `caches` (Cache API, que existe também no worker) e o `cookieStore` guardam tanto quanto os
+// outros.
+const ARMAZENAMENTO = ["localStorage", "sessionStorage", "indexedDB", "caches", "cookieStore"];
 
 // O código do navegador, nas duas extensões de módulo: a regra não pode depender do nome que o
 // arquivo recebeu. Os workers, à parte, rodam sem `document` nem `window`.

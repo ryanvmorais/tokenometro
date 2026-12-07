@@ -66,7 +66,7 @@ Camadas: o que vai ao navegador é código do repositório, em `public/`, mais a
 | texto versionado (documentação, comentários, specs) | `test/impessoalidade.test.js`: o que ele recusa                                               |
 | uma spec                                            | [specs/README.md](specs/README.md): numeração, status, fases e como uma spec é testada        |
 
-> ⚠️ **Não regredir: o texto do visitante não sai do navegador.** Nenhuma requisição, log ou armazenamento leva o que foi colado na página: em `public/**`, inclusive nos workers, a regra de lint barra `localStorage`, `sessionStorage`, `indexedDB` e `cookie` (`test/lint-dom.test.js`). Os vocabulários e as bibliotecas são servidos pelo próprio site; nenhum script, fonte ou imagem de terceiros.
+> ⚠️ **Não regredir: o texto do visitante não sai do navegador.** Nenhuma requisição, log ou armazenamento leva o que foi colado na página: em `public/**`, inclusive nos workers, a regra de lint barra `localStorage`, `sessionStorage`, `indexedDB`, `caches`, `cookieStore` e `cookie` (`test/lint-dom.test.js`). Os vocabulários e as bibliotecas são servidos pelo próprio site; nenhum script, fonte ou imagem de terceiros.
 
 > ⚠️ **Não regredir: o texto do visitante é dado, não marcação.** A página devolve na tela o texto colado, token por token, e ele pode conter `<script>`. Em `public/**`, texto vira nó só por `createElement` e `textContent`: a regra de lint barra `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `setHTMLUnsafe`, `createContextualFragment`, `srcdoc`, `document.write`, `eval` e `new Function` (`test/lint-dom.test.js`).
 
