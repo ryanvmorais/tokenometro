@@ -1,0 +1,33 @@
+{
+  "name": "tokenometro",
+  "private": true,
+  "description": "Mostra como os modelos de IA quebram um texto em tokens, em português e em inglês lado a lado, e quanto o português custa a mais. Roda no navegador.",
+  "license": "Apache-2.0",
+  "author": "Ryan Morais",
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "lint": "eslint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage",
+    "dependencias:copiar": "node scripts/copiar-dependencias.mjs"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "0.2.0",
+    "gpt-tokenizer": "4.1.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
+  }
+}

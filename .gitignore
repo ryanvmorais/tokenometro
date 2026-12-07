@@ -1,0 +1,35 @@
+# --- 1. DEPENDÊNCIAS ---
+# Recriável com `pnpm install`; o pnpm-lock.yaml É commitado (instalação reprodutível).
+node_modules/
+
+# --- 2. CACHES DE FERRAMENTA ---
+# Efêmeros por design: cada ferramenta os recria na próxima execução.
+.eslintcache
+*.tsbuildinfo
+
+# --- 3. CÓPIA DAS DEPENDÊNCIAS DO NAVEGADOR ---
+# Gerada por `pnpm dependencias:copiar` a partir do node_modules; a versão de cada pacote mora
+# no lockfile.
+public/vendor/
+
+# --- 4. SAÍDA DE TESTE ---
+# Relatório de cobertura, recriável com `pnpm test:coverage`.
+coverage/
+
+# --- 5. SEGREDOS E AMBIENTE ---
+# O site não usa variável de ambiente nem segredo; a proteção existe para o dia em que alguém
+# criar um `.env` por reflexo.
+.env
+.env.*
+
+# --- 6. DEPLOY ---
+# Estado local do Wrangler (Cloudflare): porta de dev, cache e variáveis locais.
+.wrangler/
+.dev.vars
+
+# --- 7. EDITOR E SISTEMA OPERACIONAL ---
+# Preferência de cada máquina, não do projeto.
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://json.schemastore.org/pnpm-workspace.json
+# Configuração do pnpm 12: lida pelo pnpm, não por CI nem por deploy. O pnpm 12 lê as
+# configurações daqui (o campo "pnpm" do package.json é ignorado).
+
+# Espera uma semana (em minutos) antes de resolver uma release nova, o mesmo cooldown do
+# Dependabot: uma versão recém-publicada pode estar quebrada ou comprometida no dia em que sai.
+minimumReleaseAge: 10080
