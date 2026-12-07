@@ -1,0 +1,10 @@
+# --- 1. GERADOS E DE TERCEIROS ---
+# Não são nossos para formatar: dependências, o lockfile (escrito pelo pnpm) e a cópia das
+# dependências que o navegador carrega.
+node_modules
+pnpm-lock.yaml
+public/vendor
+
+# --- 2. SAÍDA DE TESTE ---
+# Relatório de cobertura, recriável com `pnpm test:coverage`.
+coverage

@@ -1,0 +1,10 @@
+Tokenômetro
+Copyright (c) os autores e colaboradores do Tokenômetro.
+Licenciado sob a Apache License 2.0 (veja o arquivo LICENSE).
+
+Este produto inclui software de terceiros, cada um sob a própria licença:
+
+- gpt-tokenizer, sob a licença MIT.
+- @huggingface/tokenizers, sob a Apache License 2.0.
+
+O texto de cada licença acompanha o pacote e é copiado com ele para public/vendor/.
