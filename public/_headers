@@ -1,0 +1,13 @@
+# Cabeçalhos de segurança de todas as respostas do site (ADR-4 da spec 002). A plataforma consome
+# este arquivo e não o serve. A CSP é a da <meta> das páginas mais frame-ancestors, que só existe
+# como cabeçalho; test/cabecalhos.test.js confere as duas. A Permissions-Policy desliga o que a
+# página não usa, e os Cross-Origin-* isolam a janela e impedem outro site de embutir os
+# arquivos. Sem Cache-Control: todo arquivo fica com o padrão da plataforma, que revalida (ADR-5).
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), accelerometer=(), gyroscope=(), magnetometer=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
