@@ -198,13 +198,13 @@ describe("desenharMostrador", () => {
 
     assert.equal(
       achar(mostrador, ".arco-fundo").getAttribute("d"),
-      "M 28 116 A 92 92 0 0 1 212 116",
+      "M 28 116 A 116 92 0 0 1 260 116",
     );
     assert.equal(
       achar(mostrador, ".arco-valor").getAttribute("d"),
-      "M 28 116 A 92 92 0 0 1 35.6 79.5",
+      "M 28 116 A 116 92 0 0 1 42.2 71.9",
     );
-    assert.deepEqual(agulha(mostrador), ["132.8", "121.6", "48.4", "85.0"]);
+    assert.deepEqual(agulha(mostrador), ["156.8", "121.6", "98.1", "96.1"]);
     assert.equal(mostrador.querySelectorAll(".marca").length, 11);
     assert.equal(mostrador.querySelectorAll(".marca-sinal").length, 5);
     assert.equal(
@@ -221,7 +221,7 @@ describe("desenharMostrador", () => {
 
     assert.equal(imposto.x, 140);
     assert.equal(posicaoDoPonteiro(imposto), 100);
-    assert.deepEqual(agulha(mostrador).slice(2), ["198.0", "116.0"]);
+    assert.deepEqual(agulha(mostrador).slice(2), ["194.0", "116.0"]);
     assert.match(mostrador.getAttribute("aria-label") ?? "", /\+140%/);
   });
 
@@ -231,7 +231,7 @@ describe("desenharMostrador", () => {
     desenharMostrador(mostrador, calcularImposto(50, 54));
 
     assert.equal(mostrador.querySelector(".arco-valor"), null);
-    assert.deepEqual(agulha(mostrador), ["134.0", "116.0", "42.0", "116.0"]);
+    assert.deepEqual(agulha(mostrador), ["158.0", "116.0", "94.0", "116.0"]);
     assert.equal(achar(mostrador, ".agulha").getAttribute("class"), "agulha");
   });
 
@@ -242,10 +242,58 @@ describe("desenharMostrador", () => {
 
     assert.equal(mostrador.querySelector(".arco-valor"), null);
     assert.equal(achar(mostrador, ".agulha").getAttribute("class"), "agulha agulha-parada");
+    assert.deepEqual(agulha(mostrador), ["158", "116", "94", "116"]);
     assert.equal(
       mostrador.getAttribute("aria-label"),
       "Medidor do imposto do português sem leitura",
     );
+  });
+
+  // A caixa de cada rótulo sai das coordenadas do texto, com folga: até 7 unidades por caractere
+  // (o Chivo Mono de 11 tem 6,8) e a altura da linha, de 11 acima a 3 abaixo da base. A ponta do
+  // ponteiro tem traço 4, arredondado: o desenho passa 2 unidades da linha. A linha é medida em
+  // pontos a cada unidade, da cauda à ponta: um rótulo pode ficar no meio dela, não só na ponta.
+  it("o ponteiro não cobre nenhum rótulo da escala, parado nem em ponto nenhum", () => {
+    const casos = [
+      null,
+      ...Array.from({ length: 11 }, (_, i) => calcularImposto(100 + i * 10, 100)),
+    ];
+    for (const imposto of casos) {
+      const mostrador = svg();
+      desenharMostrador(mostrador, imposto);
+      const [caudaX, caudaY, pontaX, pontaY] = /** @type {[number, number, number, number]} */ (
+        agulha(mostrador).map(Number)
+      );
+      const passos = Math.ceil(Math.hypot(pontaX - caudaX, pontaY - caudaY));
+      const pontos = Array.from(
+        { length: passos + 1 },
+        (_, i) =>
+          /** @type {[number, number]} */ ([
+            caudaX + ((pontaX - caudaX) * i) / passos,
+            caudaY + ((pontaY - caudaY) * i) / passos,
+          ]),
+      );
+
+      for (const rotulo of mostrador.querySelectorAll("text")) {
+        const x = Number(rotulo.getAttribute("x"));
+        const y = Number(rotulo.getAttribute("y"));
+        const largura = 7 * (rotulo.textContent ?? "").length;
+        const ancora = rotulo.getAttribute("text-anchor");
+        const esquerda = ancora === "start" ? x : ancora === "end" ? x - largura : x - largura / 2;
+        const distancia = Math.min(
+          ...pontos.map(([px, py]) =>
+            Math.hypot(
+              Math.max(esquerda - px, 0, px - (esquerda + largura)),
+              Math.max(y - 11 - py, 0, py - (y + 3)),
+            ),
+          ),
+        );
+        assert.ok(
+          distancia > 2,
+          `o ponteiro até (${pontaX}, ${pontaY}) cobre o rótulo "${rotulo.textContent}"`,
+        );
+      }
+    }
   });
 });
 
