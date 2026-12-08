@@ -39,12 +39,12 @@ Bloqueada por: Etapa 1.
 
 Entrega: `pnpm hospedagem:conferir` roda as oito verificações do design contra um endereço, e a suíte prova cada uma com respostas montadas.
 
-- [ ] `scripts/conferir-hospedagem.mjs`: `lerCabecalhosEsperados`, `compararCabecalhos` e `semBlocoDaZona`, com testes em `test/conferir-hospedagem.test.js` (o cabeçalho faltando, o valor diferente e o repetido; o bloco da zona tirado e o texto sem bloco intacto). — RF-09, ADR-7
-- [ ] `scripts/conferir-hospedagem.mjs`: o `buscar` de verdade, por `node:https` e `node:http`, que devolve os bytes crus e os descomprimidos (brotli, gzip e zstd) e não segue redirecionamentos. — RF-06, ADR-7
-- [ ] `scripts/conferir-hospedagem.mjs`: `conferirHospedagem`, com as verificações 1 a 8 do design. O conjunto de arquivos de cada tokenizador sai de `listarAlcancados` sobre `public/vendor/`, como no teste do catálogo. A margem de 110% fica numa constante. — RF-04, RF-05, RF-06, RF-08, RF-09, ADR-7, ADR-9
-- [ ] `test/conferir-hospedagem.test.js`: um `buscar` montado a partir de `public/`, com compressão real, que dá todas as verificações verdes (o controle positivo), e uma variação por defeito, cada uma deixando vermelha só a sua verificação: script injetado no HTML, a 404 com status 200, um cabeçalho ausente na 404, o `.mjs` com tipo errado, o 307 da página de licenças ausente, um vocabulário sem compressão, outro acima de 110%, o 200 no lugar do 304, o `_headers` público, o `http://` servido com 200 e o `http://` "recusado" com o `https://` fora do ar. — RF-09, RF-12
-- [ ] `scripts/conferir-hospedagem.mjs`: a saída em tabela, no `$GITHUB_STEP_SUMMARY` quando existe e no terminal quando não, e o código de saída 1 na falha; `package.json` ganha `hospedagem:conferir`. — RF-09
-- [ ] Portão de qualidade.
+- [x] `scripts/conferir-hospedagem.mjs`: `lerCabecalhosEsperados`, `compararCabecalhos` e `semBlocoDaZona`, com testes em `test/conferir-hospedagem.test.js` (o cabeçalho faltando, o valor diferente e o repetido; o bloco da zona tirado e o texto sem bloco intacto). — RF-09, ADR-7
+- [x] `scripts/conferir-hospedagem.mjs`: o `buscar` de verdade, por `node:https` e `node:http`, que devolve os bytes crus e os descomprimidos (brotli, gzip e zstd) e não segue redirecionamentos. — RF-06, ADR-7
+- [x] `scripts/conferir-hospedagem.mjs`: `conferirHospedagem`, com as verificações 1 a 8 do design. O conjunto de arquivos de cada tokenizador sai de `listarAlcancados` sobre `public/vendor/`, como no teste do catálogo. A margem de 110% fica numa constante. — RF-04, RF-05, RF-06, RF-08, RF-09, ADR-7, ADR-9
+- [x] `test/conferir-hospedagem.test.js`: um `buscar` montado a partir de `public/`, com compressão real, que dá todas as verificações verdes (o controle positivo), e uma variação por defeito, cada uma deixando vermelha só a sua verificação: script injetado no HTML, a 404 com status 200, um cabeçalho ausente na 404, o `.mjs` com tipo errado, o 307 da página de licenças ausente, um vocabulário sem compressão, outro acima de 110%, o 200 no lugar do 304, o `_headers` público, o `http://` servido com 200 e o `http://` "recusado" com o `https://` fora do ar. — RF-09, RF-12
+- [x] `scripts/conferir-hospedagem.mjs`: a saída em tabela, no `$GITHUB_STEP_SUMMARY` quando existe e no terminal quando não, e o código de saída 1 na falha; `package.json` ganha `hospedagem:conferir`. — RF-09
+- [x] Portão de qualidade.
 
 ## Etapa 3 — Workflow de deploy e Lighthouse de produção
 
