@@ -69,6 +69,8 @@ Esta spec cria a página: o visitante escreve ou cola um texto em português e o
 
 ### RF-03 — Oferecer cinco tokenizadores, cada um com os modelos que o usam
 
+**Superseded by** 003-modelos-atuais, RF-01.
+
 - **Given** a página aberta
   **When** o visitante abre o seletor de tokenizador
   **Then** vê o200k_base (GPT-4o, GPT-4.1 e GPT-5), cl100k_base (GPT-4 e GPT-3.5), Llama 3, Qwen3 e Mistral Nemo, cada um com os modelos que o usam e o tamanho do download.
@@ -176,6 +178,8 @@ Esta spec cria a página: o visitante escreve ou cola um texto em português e o
 
 ### RF-13 — Mostrar o selo exigido pela licença do Llama 3
 
+**Superseded by** 003-modelos-atuais, RF-03.
+
 - **Given** a página principal
   **When** a opção Llama 3 aparece no seletor
   **Then** o selo que a licença do Llama 3 exige aparece visível junto dela, com o texto exato da licença.
@@ -183,6 +187,8 @@ Esta spec cria a página: o visitante escreve ou cola um texto em português e o
 ### Explicação
 
 ### RF-15 — Explicar o que é um token e por que o português gasta mais
+
+**Superseded by** 003-modelos-atuais, RF-08.
 
 - **Given** a página principal
   **When** o visitante chega à seção "Como funciona", pelo link do cabeçalho ou rolando a página

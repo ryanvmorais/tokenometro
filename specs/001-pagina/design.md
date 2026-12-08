@@ -359,6 +359,8 @@ O happy-dom sai pelos avisos. Entre os outros dois, a fidelidade no uso da tela 
 
 ### ADR-7 — Vocabulários abertos versionados, baixados por script com SHA-256
 
+**Superseded by** 003-modelos-atuais, ADR-3 (na parte do byte a byte).
+
 **Decisão.** `scripts/baixar-vocabularios.mjs` baixa cada `tokenizer.json` de um endereço fixado num commit do Hugging Face, confere o SHA-256 e grava em `public/vocabularios/<id>/`, com a licença. Os arquivos são versionados. Um teste confere o hash de cada arquivo versionado contra a tabela do script.
 **Alternativas.** (a) baixar à mão; (b) baixar no deploy, sem versionar; (c) servir direto do Hugging Face.
 **Porquê.** Com o commit fixo e o hash conferido, trocar um vocabulário fica visível no diff e não acontece sem querer. Servir do Hugging Face quebraria o RNF-01 e o RNF-02. Baixar no deploy põe a rede no caminho de cada publicação.
