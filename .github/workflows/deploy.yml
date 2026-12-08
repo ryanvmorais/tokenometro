@@ -60,12 +60,14 @@ jobs:
     environment: producao
     # Um deploy por vez e nenhum cancelado no meio: interromper um `wrangler deploy` deixaria o
     # site num estado que ninguém conferiu. O mais velho não publica por último (passo "Conferir a
-    # ponta"). O grupo fica no job, não no workflow: todo CI concluído com a branch `main` cria um
-    # run deste workflow, mesmo o que o `if:` pula, e no workflow esse run tomaria a vaga do deploy
-    # que espera na fila, cancelando-o.
+    # ponta"). O `queue: max` deixa os deploys esperarem em fila: com o padrão, o grupo guarda um
+    # pendente só, e cada run novo cancela o que esperava. Todo CI concluído com a branch `main`
+    # cria um run deste workflow, mesmo o que o `if:` pula, e a documentação não diz se ele entra
+    # no grupo; com a fila, ele não tira a vez de ninguém.
     concurrency:
       group: deploy
       cancel-in-progress: false
+      queue: max
     env:
       # O commit que o CI aprovou (no disparo manual, o da `main` em que o workflow foi disparado).
       COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
