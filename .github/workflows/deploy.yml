@@ -1,0 +1,165 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+# Deploy da pasta public/ na Cloudflare (Workers Static Assets), depois do CI verde na `main`
+# (spec 002, ADR-6).
+#
+# Por que `workflow_run` e não `push`: o deploy encadeia no `CI` sem repetir o portão. Se
+# `qualidade` ou `seguranca` falham, este workflow nem começa. A condição do job só deixa passar
+# um run do `CI` que terminou com sucesso, veio de `push` e é do próprio repositório: PR e fork
+# nunca disparam deploy nem tocam o segredo. `workflow_run` usa o arquivo da `main`, então mexer
+# neste workflow só vale depois do merge. `workflow_dispatch` faz o primeiro deploy e publica de
+# novo sem commit novo.
+#
+# Por que o `wrangler` e o `@lhci/cli` vêm por `npx`, com a versão numa variável, e não como
+# dependências do package.json: a árvore deles entraria no `pnpm audit` obrigatório do CI. O
+# Dependabot não vê `npx`: a revisão de `WRANGLER_VERSION` e de `LHCI_VERSION` é manual.
+#
+# Depois de publicar, o mesmo job confere o que está no ar (cabeçalhos, 404, bytes, compressão,
+# http para https) e mede o endereço real com o Lighthouse. Uma falha deixa o run vermelho, com a
+# tabela no resumo; o deploy não é desfeito sozinho (ADR-11: reverter o commit por PR, ou
+# `wrangler rollback`). O ambiente `producao` guarda os segredos `CLOUDFLARE_API_TOKEN` e
+# `CLOUDFLARE_ACCOUNT_ID` e só aceita deploy a partir da `main`.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Somente leitura: o job baixa o repositório e lê a ponta da `main`. O segredo da Cloudflare não é
+# permissão do GitHub.
+permissions:
+  contents: read
+
+env:
+  # A mais nova publicada há mais de 7 dias no dia da escolha (a 4.170.0 saiu em 2026-12-01; a
+  # 4.171.0, em 2026-12-03).
+  WRANGLER_VERSION: "4.170.0"
+  # A mais nova publicada (2026-11-11). Cada versão embute um Lighthouse e muda as notas: subir é
+  # recalibrar os limites de .github/lighthouse/.
+  LHCI_VERSION: "0.16.1"
+  # Carência de release para o `npx`, em dias: a versão do pacote é fixa, mas a árvore dele é
+  # resolvida na hora, sem lockfile. Uma dependência indireta publicada há menos de 7 dias não
+  # entra. É o mesmo prazo do `minimumReleaseAge` do pnpm-workspace.yaml (um teste confere).
+  npm_config_min_release_age: "7"
+  # O `wrangler` não manda telemetria de uso.
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  publicar:
+    name: publicar
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment: producao
+    # Um deploy por vez e nenhum cancelado no meio: interromper um `wrangler deploy` deixaria o
+    # site num estado que ninguém conferiu. O mais velho não publica por último (passo "Conferir a
+    # ponta"). O grupo fica no job, não no workflow: todo CI concluído com a branch `main` cria um
+    # run deste workflow, mesmo o que o `if:` pula, e no workflow esse run tomaria a vaga do deploy
+    # que espera na fila, cancelando-o.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      # O commit que o CI aprovou (no disparo manual, o da `main` em que o workflow foi disparado).
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          # O checkout não deixa o token do GitHub no disco: nenhum passo seguinte precisa dele.
+          persist-credentials: false
+
+      - name: Conferir a ponta da main
+        # Dois merges seguidos geram dois deploys: sem esta conferência o mais velho, se terminasse
+        # depois, publicaria por último e desfaria o mais novo. Se não for mais a ponta, os passos
+        # seguintes são pulados (o deploy do commit mais novo cuida do site). O token do GitHub
+        # (só leitura) entra aqui para a consulta não cair no limite das chamadas anônimas; fora
+        # daqui, só o checkout e o setup-node o usam, pelo valor padrão deles.
+        id: ponta
+        run: |
+          ponta=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [[ "$ponta" == "$COMMIT" ]]; then
+            echo "atual=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "atual=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::O commit ${COMMIT} não é mais a ponta da main (${ponta}); este deploy foi pulado."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Instalar o pnpm
+        if: steps.ponta.outputs.atual == 'true'
+        # A versão sai do campo `packageManager` do package.json: uma fonte só.
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Instalar o Node
+        if: steps.ponta.outputs.atual == 'true'
+        # Sem cache de dependências: este job recebe o segredo, e a instalação de produção é
+        # pequena (só as bibliotecas que vão ao navegador).
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+
+      - name: Instalar as dependências de produção
+        if: steps.ponta.outputs.atual == 'true'
+        # `--prod` deixa as ferramentas de desenvolvimento fora do job que recebe o token, e o
+        # `--frozen-lockfile` publica exatamente as versões do lockfile. O script de cópia só usa
+        # módulos do Node.
+        run: pnpm install --frozen-lockfile --prod
+
+      - name: Copiar as bibliotecas do navegador
+        if: steps.ponta.outputs.atual == 'true'
+        # O public/vendor/ não é versionado: sai daqui, e o `wrangler` o envia (ele não lê o
+        # .gitignore).
+        run: pnpm dependencias:copiar
+
+      - name: Baixar o wrangler
+        if: steps.ponta.outputs.atual == 'true'
+        # Instala antes, num passo sem segredo: os scripts de instalação da árvore do `wrangler`
+        # rodam sem o token da Cloudflare no ambiente deles, e o passo seguinte só reaproveita o
+        # cache do `npx`. Não é isolamento: os passos dividem o runner, e o código do `wrangler`
+        # roda com o token ao publicar. O que protege a árvore é a versão fixa e a carência.
+        run: npx --yes wrangler@${{ env.WRANGLER_VERSION }} --version
+
+      - name: Publicar na Cloudflare
+        if: steps.ponta.outputs.atual == 'true'
+        id: publicar
+        # Os segredos entram só neste passo, nunca no job inteiro.
+        run: npx --yes wrangler@${{ env.WRANGLER_VERSION }} deploy --message "$COMMIT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Os passos seguintes rodam sempre que o deploy deu certo, mesmo que um deles falhe antes do
+      # outro: a medição e os relatórios valem também quando a conferência fica vermelha.
+      - name: Conferir o que está no ar
+        if: steps.publicar.outcome == 'success' && !cancelled()
+        run: node scripts/conferir-hospedagem.mjs
+
+      - name: Medir o endereço real, no celular
+        if: steps.publicar.outcome == 'success' && !cancelled()
+        run: npx --yes @lhci/cli@${{ env.LHCI_VERSION }} autorun --config=.github/lighthouse/producao-mobile.json
+
+      - name: Medir o endereço real, no desktop
+        if: steps.publicar.outcome == 'success' && !cancelled()
+        run: npx --yes @lhci/cli@${{ env.LHCI_VERSION }} autorun --config=.github/lighthouse/producao-desktop.json
+
+      - name: Guardar os relatórios
+        if: steps.publicar.outcome == 'success' && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-producao
+          path: .lighthouseci/producao-*
+          # A pasta começa com ponto, e o upload ignora as ocultas por padrão.
+          include-hidden-files: true
+          # Com o padrão `warn`, o passo passaria verde sem enviar nada.
+          if-no-files-found: error
+          retention-days: 14
