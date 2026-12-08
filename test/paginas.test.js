@@ -16,6 +16,7 @@ import { describe, it } from "node:test";
 
 import { parseHTML } from "linkedom";
 
+import { EXEMPLOS } from "../public/js/exemplos.js";
 import { DEPENDENCIAS } from "../scripts/copiar-dependencias.mjs";
 
 const PUBLIC = new URL("../public/", import.meta.url);
@@ -181,6 +182,20 @@ describe("index.html", async () => {
       assert.match(link.getAttribute("rel") ?? "", /\bnoopener\b/, link.textContent ?? "");
       assert.equal(link.querySelector(".so-leitor")?.textContent, " (abre em nova aba)");
     }
+  });
+
+  it("um botão por exemplo, na ordem de js/exemplos.js, com o id e o nome dele (RF-11)", () => {
+    const { document } = parseHTML(html);
+    const botoes = [...document.querySelectorAll(".botoes-exemplo .botao")].map((botao) => [
+      botao.getAttribute("data-exemplo"),
+      botao.textContent?.trim(),
+      botao.getAttribute("aria-pressed"),
+    ]);
+
+    assert.deepEqual(
+      botoes,
+      EXEMPLOS.map((exemplo) => [exemplo.id, exemplo.nome, "false"]),
+    );
   });
 });
 

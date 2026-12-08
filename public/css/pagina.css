@@ -12,7 +12,7 @@
  *   3. Base
  *   4. Cabeçalho
  *   5. Faixa: comparação e mostrador
- *   6. Conteúdo: campos e tokens
+ *   6. Conteúdo: seletor, exemplos, campos, tokens e tabela
  *   7. Como funciona
  *   8. Rodapé (ficha técnica)
  *   9. Desktop (900 px do contêiner em diante)
@@ -124,6 +124,8 @@
   --tk-b: #d9dadc;
   --tk-texto: #1b1c1e;
   --tk-borda: #76787c;
+  --barra: #b54400;
+  --trilho: #d9dadc;
   --raio: 6px;
 }
 
@@ -149,6 +151,8 @@
     --tk-b: #2e3034;
     --tk-texto: #ececea;
     --tk-borda: #7c7f84;
+    --barra: #ff8a3d;
+    --trilho: #2e3034;
   }
 }
 
@@ -186,6 +190,7 @@ body {
 .pagina h2,
 .pagina h3,
 .pagina p,
+.pagina fieldset,
 .pagina dl,
 .pagina dd,
 .pagina ul {
@@ -260,7 +265,27 @@ body {
   color: var(--apoio);
 }
 
-/* Botões: o de tentar de novo, na faixa. */
+/* Números em colunas (a tabela): algarismos de largura fixa, alinhados à direita. */
+.num {
+  font-family: var(--fonte-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.linha-nome {
+  display: block;
+  font-family: var(--fonte-mono);
+  font-weight: 700;
+}
+
+.linha-apoio {
+  display: block;
+  font-size: var(--fs-apoio);
+  color: var(--apoio);
+}
+
+/* Botões: os exemplos e o de tentar de novo, na faixa. O exemplo escolhido fica pressionado,
+   com a cor da ação. */
 .botao {
   font: inherit;
   font-weight: 700;
@@ -277,6 +302,7 @@ body {
   color: var(--texto);
 }
 
+.botao[aria-pressed="true"],
 .botao-principal {
   background: var(--acao);
   border-color: var(--acao);
@@ -504,7 +530,7 @@ body {
 }
 
 /* ===================================================================== */
-/* 6. Conteúdo: campos e tokens                                           */
+/* 6. Conteúdo: seletor, exemplos, campos, tokens e tabela                */
 /* ===================================================================== */
 
 /* Uma coluna no celular; o bloco 9 põe os dois campos lado a lado. */
@@ -515,7 +541,19 @@ body {
   display: grid;
   gap: 32px;
   min-width: 0;
-  grid-template-areas: "pt" "en" "como";
+  grid-template-areas: "seletor" "exemplos" "pt" "en" "resumo" "como";
+}
+
+.principal > .seletor {
+  grid-area: seletor;
+}
+
+.principal > .exemplos {
+  grid-area: exemplos;
+}
+
+.principal > .resumo {
+  grid-area: resumo;
 }
 
 .principal > .texto-pt {
@@ -528,6 +566,89 @@ body {
 
 .principal > .como {
   grid-area: como;
+}
+
+/* O seletor de tokenizador (RF-03): um cartão por entrada do catálogo, de `desenharSeletor`
+   (js/tela.js), numa coluna no celular e em cinco no desktop. */
+.seletor {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.opcoes {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr;
+}
+
+.opcao {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  cursor: pointer;
+}
+
+.opcao input {
+  margin: 4px 0 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--acao);
+  grid-row: span 4;
+}
+
+/* O marcado ganha borda de 3 px e perde 2 px de respiro: o cartão não muda de tamanho. */
+.opcao[data-marcada="sim"] {
+  border: 3px solid var(--texto);
+  padding: 10px;
+}
+
+.opcao-familia {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-apoio);
+  font-weight: 700;
+  color: var(--apoio);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.opcao-nome {
+  font-weight: 700;
+  font-size: var(--fs-abertura);
+  line-height: 1.25;
+}
+
+/* O selo que a licença do Llama 3 exige junto do nome (RF-13), na linha de baixo do cartão. */
+.selo {
+  grid-column: 1 / -1;
+  justify-self: start;
+  white-space: nowrap;
+  width: fit-content;
+  margin-top: 4px;
+  font-size: var(--fs-apoio);
+  font-weight: 700;
+  border: 1px solid var(--texto);
+  border-radius: 3px;
+  padding: 0 6px;
+}
+
+/* Os seis exemplos (RF-11): grade de três colunas no celular, em linha no desktop. */
+.exemplos {
+  display: grid;
+  gap: 12px;
+}
+
+.botoes-exemplo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .campo {
@@ -644,6 +765,117 @@ body {
 .tk-grupo small {
   font-family: var(--fonte);
   font-size: var(--fs-apoio);
+  font-weight: 700;
+}
+
+/* A tabela dos tokenizadores carregados (RF-10), de `desenharTabela` (js/tela.js). */
+.resumo {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.resumo-topo {
+  display: grid;
+  gap: 4px;
+}
+
+.resumo-apoio {
+  font-size: var(--fs-apoio);
+  color: var(--apoio);
+}
+
+.resumo table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+}
+
+.resumo th,
+.resumo td {
+  padding: 14px 10px;
+  border-bottom: 1px solid var(--linha);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.resumo tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.resumo thead th {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-apoio);
+  font-weight: 700;
+  color: var(--apoio);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding-top: 12px;
+  padding-bottom: 10px;
+}
+
+.resumo td.num,
+.resumo th.num {
+  text-align: right;
+}
+
+/* No celular, a tabela perde a coluna PT ÷ EN e os modelos, e a barra sai da coluna do imposto
+   para uma linha própria em largura total, logo abaixo (`.linha-bala`). */
+.col-razao,
+.so-desktop,
+.escala,
+.resumo .col-barra .bala-trilho {
+  display: none;
+}
+
+.resumo tbody tr:not(.linha-bala) > * {
+  border-bottom: 0;
+  padding-bottom: 6px;
+}
+
+.linha-bala td {
+  padding-top: 0;
+}
+
+.linha-bala .bala-trilho {
+  width: 100%;
+}
+
+.escala {
+  justify-content: space-between;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  margin-right: 5.5ch;
+}
+
+/* A barra do imposto: um trilho com marcas a cada 10% (a escala vai de 0 a +50%) e a barra do
+   valor, com a largura posta por `desenharTabela` (ADR-15). */
+.bala {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+}
+
+.bala-trilho {
+  display: flex;
+  align-items: center;
+  height: 18px;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(90deg, var(--linha-forte) 0 1px, transparent 1px 20%), var(--trilho);
+}
+
+.bala-valor {
+  display: block;
+  height: 8px;
+  background: var(--barra);
+}
+
+.bala-numero {
   font-weight: 700;
 }
 
@@ -824,7 +1056,16 @@ body {
     padding: 48px 40px 64px;
     gap: 40px 32px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "pt en" "como como";
+    grid-template-areas: "seletor seletor" "exemplos exemplos" "pt en" "resumo resumo" "como como";
+  }
+
+  .opcoes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .botoes-exemplo {
+    display: flex;
+    flex-wrap: wrap;
   }
 
   .como-colunas {
@@ -836,6 +1077,62 @@ body {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 64px;
     padding: 64px 40px 72px;
+  }
+
+  /* A tabela inteira: título e apoio na mesma linha, a coluna PT ÷ EN, os modelos e a barra na
+     coluna do imposto, com a escala no cabeçalho. */
+  .resumo-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 24px;
+  }
+
+  .resumo th,
+  .resumo td {
+    padding: 18px 24px;
+  }
+
+  .resumo thead th {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+
+  .col-razao {
+    display: table-cell;
+  }
+
+  .so-desktop {
+    display: inline;
+  }
+
+  .escala {
+    display: flex;
+  }
+
+  .resumo .col-barra .bala-trilho {
+    display: flex;
+  }
+
+  .linha-bala {
+    display: none;
+  }
+
+  .col-barra {
+    width: 44%;
+  }
+
+  .bala {
+    grid-template-columns: minmax(0, 1fr) 4.5ch;
+  }
+
+  .resumo tbody tr:not(.linha-bala) > * {
+    border-bottom: 1px solid var(--linha);
+    padding-bottom: 18px;
+  }
+
+  .resumo tbody tr:nth-last-child(2) > * {
+    border-bottom: 0;
   }
 
   .rodape-ficha .rodape-interno {
@@ -854,14 +1151,22 @@ body {
 /* ===================================================================== */
 
 /* No modo de alto contraste, a cor de fundo some: a borda `CanvasText` separa os blocos de
-   token e os botões. As barras da comparação mantêm as cores, que são o próprio desenho. */
+   token, as opções e os botões, e o contorno `Highlight` mostra o marcado e o pressionado. As
+   barras da comparação e da tabela mantêm as cores, que são o próprio desenho. */
 @media (forced-colors: active) {
   .tk,
   .tk-grupo,
+  .opcao,
   .botao {
     border: 1px solid CanvasText;
   }
 
+  .opcao[data-marcada="sim"],
+  .botao[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+
+  .bala-valor,
   .comp-base,
   .comp-excesso {
     forced-color-adjust: none;

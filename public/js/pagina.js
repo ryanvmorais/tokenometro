@@ -1,10 +1,13 @@
 /**
- * @file O controlador da página: campos, worker, espera de 150 ms e número de sequência.
+ * @file O controlador da página: campos, seletor, exemplos, workers, espera de 150 ms e número de
+ *   sequência.
  *
- * Abre o worker do `o200k_base` assim que a página carrega (RF-04), pede a contagem de cada campo
- * 150 ms depois da última mudança e descarta a resposta de um pedido velho (ADR-10). Com as duas
- * contagens, calcula o imposto e chama as funções de `tela.js`. O texto dos campos só vai ao
- * worker, que roda na mesma página: nenhuma requisição, log ou armazenamento o leva (RNF-01).
+ * Abre o worker do `o200k_base` assim que a página carrega (RF-04) e o de cada outro tokenizador
+ * quando ele é escolhido (RF-05). Pede a contagem de cada campo 150 ms depois da última mudança,
+ * a todos os tokenizadores já carregados, para a tabela ficar em dia (RF-10), e descarta a
+ * resposta de um pedido velho (ADR-10). Com as duas contagens do escolhido, calcula o imposto e
+ * chama as funções de `tela.js`. O texto dos campos só vai aos workers, que rodam na mesma
+ * página: nenhuma requisição, log ou armazenamento o leva (RNF-01).
  */
 
 // @ts-check
@@ -15,11 +18,19 @@ import { calcularImposto } from "./imposto.js";
 import { avisoDoLimite, contarCaracteres, LIMITE, limitarTexto } from "./limite.js";
 import { contagemEmDia } from "./mensagens.js";
 import { pedacosLegiveis } from "./pedacos.js";
-import { desenharContagem, desenharFaixa, desenharTokens } from "./tela.js";
+import {
+  desenharContagem,
+  desenharFaixa,
+  desenharSeletor,
+  desenharTabela,
+  desenharTokens,
+} from "./tela.js";
 
+/** @typedef {import("./catalogo.js").Tokenizador} Tokenizador */
 /** @typedef {import("./mensagens.js").Campo} Campo */
 /** @typedef {import("./mensagens.js").RespostaDoWorker} RespostaDoWorker */
 /** @typedef {import("./pedacos.js").Pedaco} Pedaco */
+/** @typedef {import("./tela.js").SituacaoDoTokenizador} SituacaoDoTokenizador */
 
 // A espera depois da última mudança: contar a cada tecla, num texto de 10.000 caracteres,
 // enfileiraria trabalho que já nasce velho; 150 ms cabem nos 300 ms do RNF-03 (ADR-10).
@@ -29,20 +40,19 @@ const ESPERA_MS = 150;
 /** @type {readonly Campo[]} */
 const CAMPOS = ["pt", "en"];
 
-// O tokenizador da abertura: o primeiro do catálogo (RF-04).
-const [TOKENIZADOR] = CATALOGO;
-
-// O que a caixa dos tokens diz enquanto não há tokens para mostrar.
-const SEM_TOKENS = {
-  vazio: "Os tokens deste texto aparecem aqui.",
-  carregando: "Os tokens aparecem quando o vocabulário terminar de carregar.",
-  erro: `Sem tokens: o ${TOKENIZADOR?.nome} não carregou.`,
-};
-
 /**
  * @typedef {object} ContagemDoCampo
  * @property {number} tokens Quantos tokens.
  * @property {Pedaco[]} pedacos Os pedaços legíveis.
+ */
+
+/**
+ * @typedef {object} EstadoDoTokenizador
+ * @property {Tokenizador} entrada A entrada do catálogo.
+ * @property {SituacaoDoTokenizador} situacao Em que pé está o vocabulário nesta visita.
+ * @property {Worker | null} worker O worker, depois de aberto.
+ * @property {Record<Campo, ContagemDoCampo | null>} contagens A última contagem de cada campo
+ *   por este tokenizador; `null` enquanto ela não chega.
  */
 
 /**
@@ -54,23 +64,34 @@ const SEM_TOKENS = {
  */
 
 /**
- * O estado da página. Só este módulo o lê e o muda.
+ * O estado da página. Só este módulo o lê e o muda. O `seq` é por campo e vale para todos os
+ * tokenizadores: um pedido leva o mesmo número a cada worker, e cada resposta é conferida contra
+ * ele.
  *
  * @type {{
- *   situacao: "carregando" | "carregado" | "erro",
- *   worker: Worker | null,
+ *   escolhido: EstadoDoTokenizador,
+ *   tokenizadores: EstadoDoTokenizador[],
  *   seq: Record<Campo, number>,
- *   contagens: Record<Campo, ContagemDoCampo | null>,
  *   esperas: Record<Campo, ReturnType<typeof setTimeout> | undefined>,
  * }}
  */
-const estado = {
-  situacao: "carregando",
-  worker: null,
-  seq: { pt: 0, en: 0 },
-  contagens: { pt: null, en: null },
-  esperas: { pt: undefined, en: undefined },
-};
+const estado = (() => {
+  const tokenizadores = CATALOGO.map((entrada) => ({
+    entrada,
+    situacao: /** @type {SituacaoDoTokenizador} */ ("livre"),
+    worker: null,
+    contagens: { pt: null, en: null },
+  }));
+  const [primeiro] = tokenizadores;
+  if (primeiro === undefined) throw new Error("O catálogo está vazio.");
+  // O da abertura é o primeiro do catálogo (RF-04).
+  return {
+    escolhido: primeiro,
+    tokenizadores,
+    seq: { pt: 0, en: 0 },
+    esperas: { pt: undefined, en: undefined },
+  };
+})();
 
 /**
  * Busca um elemento que o `index.html` precisa ter.
@@ -103,28 +124,51 @@ const campos = {
 };
 /** @type {HTMLElement} */
 const faixa = exigir(".faixa");
+/** @type {HTMLElement} */
+const opcoes = exigir(".seletor .opcoes");
+/** @type {HTMLElement} */
+const resumo = exigir(".resumo");
+/** @type {HTMLButtonElement[]} */
+const botoesDeExemplo = [...document.querySelectorAll(".botoes-exemplo .botao")].map(
+  (botao) => /** @type {HTMLButtonElement} */ (botao),
+);
 
 // ---------------------------------------------------------------------------
 // DESENHO
 // ---------------------------------------------------------------------------
 
 /**
- * Desenha a contagem e os tokens de um campo, conforme o estado.
+ * Diz o que a caixa dos tokens mostra enquanto não há tokens do escolhido.
+ *
+ * @param {"vazio" | "carregando" | "erro"} motivo Por que não há tokens.
+ * @returns {string} A frase.
+ */
+const semTokens = (motivo) =>
+  ({
+    vazio: "Os tokens deste texto aparecem aqui.",
+    carregando: "Os tokens aparecem quando o vocabulário terminar de carregar.",
+    erro: `Sem tokens: o ${estado.escolhido.entrada.nome} não carregou.`,
+  })[motivo];
+
+/**
+ * Desenha a contagem e os tokens de um campo pelo tokenizador escolhido. Sem contagem dele, o
+ * campo mostra o estado, nunca a contagem de outro tokenizador (RF-05).
  *
  * @param {Campo} campo O campo.
  * @returns {void}
  */
 const desenharCampo = (campo) => {
   const { texto, contagem, tokens } = campos[campo];
+  const { situacao, contagens } = estado.escolhido;
   const caracteres = contarCaracteres(texto.value);
-  const atual = estado.contagens[campo];
+  const atual = contagens[campo];
 
   if (texto.value === "") {
     desenharContagem(contagem, 0, 0);
-    desenharTokens(tokens, SEM_TOKENS.vazio);
-  } else if (estado.situacao !== "carregado") {
+    desenharTokens(tokens, semTokens("vazio"));
+  } else if (situacao !== "carregado") {
     desenharContagem(contagem, null, caracteres);
-    desenharTokens(tokens, SEM_TOKENS[estado.situacao]);
+    desenharTokens(tokens, semTokens(situacao === "erro" ? "erro" : "carregando"));
   } else if (atual !== null) {
     desenharContagem(contagem, atual.tokens, caracteres);
     desenharTokens(tokens, atual.pedacos);
@@ -132,22 +176,23 @@ const desenharCampo = (campo) => {
 };
 
 /**
- * Desenha a faixa com o imposto, ou com o estado do vocabulário.
+ * Desenha a faixa com o imposto do escolhido, ou com o estado do vocabulário dele.
  *
  * @returns {void}
  */
 const desenharAbertura = () => {
+  const { entrada, situacao, contagens } = estado.escolhido;
   const base = {
-    tokenizador: TOKENIZADOR?.nome ?? "",
-    tamanho: formatarMegabytes(TOKENIZADOR?.bytesDownload ?? 0),
+    tokenizador: entrada.nome,
+    tamanho: formatarMegabytes(entrada.bytesDownload),
     tokens: null,
     imposto: null,
   };
-  if (estado.situacao !== "carregado") {
-    desenharFaixa(faixa, { ...base, situacao: estado.situacao });
+  if (situacao !== "carregado") {
+    desenharFaixa(faixa, { ...base, situacao: situacao === "erro" ? "erro" : "carregando" });
     return;
   }
-  const { pt, en } = estado.contagens;
+  const { pt, en } = contagens;
   // Um campo ainda sem resposta: a faixa fica como estava até a contagem chegar.
   if (pt === null || en === null) return;
   const tokens = { pt: pt.tokens, en: en.tokens };
@@ -159,33 +204,100 @@ const desenharAbertura = () => {
   });
 };
 
+/**
+ * Desenha o seletor, com o escolhido marcado e o estado de cada vocabulário.
+ *
+ * @returns {void}
+ */
+const desenharOpcoes = () => {
+  desenharSeletor(
+    opcoes,
+    estado.tokenizadores.map(({ entrada, situacao }) => ({
+      id: entrada.id,
+      familia: entrada.familia,
+      nome: entrada.nome,
+      modelos: entrada.modelos,
+      tamanho: formatarMegabytes(entrada.bytesDownload),
+      situacao,
+      marcada: entrada.id === estado.escolhido.entrada.id,
+      selo: entrada.selo,
+    })),
+  );
+};
+
+/**
+ * Desenha a tabela com os tokenizadores carregados que já contaram os dois campos (RF-10).
+ *
+ * @returns {void}
+ */
+const desenharResumo = () => {
+  desenharTabela(
+    resumo,
+    estado.tokenizadores.flatMap(({ entrada, situacao, contagens: { pt, en } }) =>
+      situacao === "carregado" && pt !== null && en !== null
+        ? [
+            {
+              nome: entrada.nome,
+              familia: entrada.familia,
+              modelos: entrada.modelos,
+              pt: pt.tokens,
+              en: en.tokens,
+            },
+          ]
+        : [],
+    ),
+  );
+};
+
+/**
+ * Desenha tudo o que depende do escolhido e dos estados: campos, faixa, seletor e tabela.
+ *
+ * @returns {void}
+ */
+const desenharTudo = () => {
+  for (const campo of CAMPOS) desenharCampo(campo);
+  desenharAbertura();
+  desenharOpcoes();
+  desenharResumo();
+};
+
 // ---------------------------------------------------------------------------
 // CONTAGEM
 // ---------------------------------------------------------------------------
 
 /**
- * Pede a contagem de um campo ao worker, ou a resolve aqui se o campo está vazio.
+ * Pede a um tokenizador carregado a contagem de um campo, com o `seq` atual do campo, ou a
+ * resolve aqui se o campo está vazio.
+ *
+ * @param {EstadoDoTokenizador} tokenizador O tokenizador.
+ * @param {Campo} campo O campo.
+ * @returns {void}
+ */
+const pedirContagem = (tokenizador, campo) => {
+  const texto = campos[campo].texto.value;
+  if (texto === "") {
+    tokenizador.contagens[campo] = { tokens: 0, pedacos: [] };
+    return;
+  }
+  if (tokenizador.situacao !== "carregado" || tokenizador.worker === null) return;
+  tokenizador.worker.postMessage({ tipo: "contar", seq: estado.seq[campo], campo, texto });
+};
+
+/**
+ * Conta um campo com todos os tokenizadores carregados.
  *
  * Cada pedido leva um `seq` maior que o anterior do mesmo campo; o campo vazio também avança o
- * `seq`, para que uma resposta ainda a caminho não desenhe um texto que já foi apagado.
+ * `seq`, para que uma resposta ainda a caminho não desenhe um texto que já foi apagado. Quem ainda
+ * carrega conta o campo quando terminar (`receber`, "carregado").
  *
  * @param {Campo} campo O campo.
  * @returns {void}
  */
 const contar = (campo) => {
   clearTimeout(estado.esperas[campo]);
-  const texto = campos[campo].texto.value;
   estado.seq[campo] += 1;
-
-  if (texto === "") {
-    estado.contagens[campo] = { tokens: 0, pedacos: [] };
-  } else if (estado.situacao === "carregado" && estado.worker !== null) {
-    estado.worker.postMessage({ tipo: "contar", seq: estado.seq[campo], campo, texto });
-    return;
-  }
-  // Sem vocabulário ainda: o campo é contado quando ele chegar (`receber`, "carregado").
-  desenharCampo(campo);
-  desenharAbertura();
+  for (const tokenizador of estado.tokenizadores) pedirContagem(tokenizador, campo);
+  desenharTudo();
 };
 
 /**
@@ -200,73 +312,129 @@ const agendar = (campo) => {
 };
 
 /**
- * Encerra o worker e mostra que o vocabulário não carregou.
+ * Encerra o worker de um tokenizador e mostra que o vocabulário dele não carregou.
  *
+ * @param {EstadoDoTokenizador} tokenizador O tokenizador.
  * @param {string} motivo Um texto fixo para o console; nunca o texto do visitante.
  * @returns {void}
  */
-const falhar = (motivo) => {
-  console.warn(`Tokenômetro: ${motivo}.`);
-  estado.worker?.terminate();
-  estado.worker = null;
-  estado.situacao = "erro";
-  estado.contagens = { pt: null, en: null };
-  for (const campo of CAMPOS) desenharCampo(campo);
-  desenharAbertura();
+const falhar = (tokenizador, motivo) => {
+  console.warn(`Tokenômetro: ${tokenizador.entrada.nome}: ${motivo}.`);
+  tokenizador.worker?.terminate();
+  tokenizador.worker = null;
+  tokenizador.situacao = "erro";
+  tokenizador.contagens = { pt: null, en: null };
+  desenharTudo();
 };
 
 /**
- * Trata uma resposta do worker.
+ * Cria o tratador das respostas do worker de um tokenizador.
  *
- * @param {MessageEvent<RespostaDoWorker>} evento A mensagem.
- * @returns {void}
+ * @param {EstadoDoTokenizador} tokenizador O dono do worker.
+ * @returns {(evento: MessageEvent<RespostaDoWorker>) => void} O tratador.
  */
-const receber = ({ data: resposta }) => {
-  switch (resposta.tipo) {
-    case "carregado":
-      estado.situacao = "carregado";
-      // O que foi escrito durante o carregamento é contado agora (RF-04).
-      for (const campo of CAMPOS) contar(campo);
-      return;
-    case "erro":
-      falhar(resposta.motivo);
-      return;
-    case "contagem": {
-      if (!contagemEmDia(resposta, estado.seq[resposta.campo])) return;
-      estado.contagens[resposta.campo] = {
-        tokens: resposta.fronteiras.length,
-        pedacos: pedacosLegiveis(resposta.bytes, resposta.fronteiras),
-      };
-      desenharCampo(resposta.campo);
-      desenharAbertura();
-      return;
+const receber =
+  (tokenizador) =>
+  ({ data: resposta }) => {
+    switch (resposta.tipo) {
+      case "carregado":
+        tokenizador.situacao = "carregado";
+        // O que foi escrito durante o carregamento é contado agora (RF-04, RF-05).
+        for (const campo of CAMPOS) pedirContagem(tokenizador, campo);
+        desenharTudo();
+        return;
+      case "erro":
+        falhar(tokenizador, resposta.motivo);
+        return;
+      case "contagem": {
+        if (!contagemEmDia(resposta, estado.seq[resposta.campo])) return;
+        tokenizador.contagens[resposta.campo] = {
+          tokens: resposta.fronteiras.length,
+          pedacos: pedacosLegiveis(resposta.bytes, resposta.fronteiras),
+        };
+        desenharTudo();
+        return;
+      }
+      default:
     }
-    default:
-  }
-};
+  };
 
 /**
- * Abre o worker do tokenizador e pede o vocabulário.
+ * Abre o worker de um tokenizador e pede o vocabulário. Também serve para tentar de novo depois
+ * de um erro.
  *
+ * @param {EstadoDoTokenizador} tokenizador O tokenizador.
  * @returns {void}
  */
-const abrirWorker = () => {
-  estado.worker?.terminate();
-  estado.situacao = "carregando";
-  estado.contagens = { pt: null, en: null };
-  for (const campo of CAMPOS) desenharCampo(campo);
-  desenharAbertura();
+const abrirWorker = (tokenizador) => {
+  tokenizador.worker?.terminate();
+  tokenizador.situacao = "carregando";
+  tokenizador.contagens = { pt: null, en: null };
+  desenharTudo();
 
   const worker = new Worker(new URL("./tokenizador.worker.js", import.meta.url), {
     type: "module",
   });
-  worker.addEventListener("message", receber);
+  worker.addEventListener("message", receber(tokenizador));
   // O erro de um worker de módulo (o arquivo não carregou, um import falhou) chega aqui, e não
   // como mensagem.
-  worker.addEventListener("error", () => falhar("o worker não abriu"));
-  worker.addEventListener("messageerror", () => falhar("a resposta do worker não chegou"));
-  estado.worker = worker;
-  worker.postMessage({ tipo: "carregar", id: TOKENIZADOR?.id });
+  worker.addEventListener("error", () => falhar(tokenizador, "o worker não abriu"));
+  worker.addEventListener("messageerror", () =>
+    falhar(tokenizador, "a resposta do worker não chegou"),
+  );
+  tokenizador.worker = worker;
+  worker.postMessage({ tipo: "carregar", id: tokenizador.entrada.id });
+};
+
+/**
+ * Passa a mostrar um tokenizador. O que nunca foi aberto começa a carregar; o carregado é usado
+ * sem baixar de novo (RF-05).
+ *
+ * @param {string} id O id do tokenizador.
+ * @returns {void}
+ */
+const escolher = (id) => {
+  const tokenizador = estado.tokenizadores.find(({ entrada }) => entrada.id === id);
+  if (tokenizador === undefined || tokenizador === estado.escolhido) return;
+  estado.escolhido = tokenizador;
+  if (tokenizador.situacao === "livre") {
+    abrirWorker(tokenizador);
+    return;
+  }
+  desenharTudo();
+};
+
+// ---------------------------------------------------------------------------
+// EXEMPLOS
+// ---------------------------------------------------------------------------
+
+/**
+ * Marca o botão do exemplo que está nos campos, ou nenhum.
+ *
+ * @param {string | null} id O id do exemplo, ou `null` quando o texto já não é de um exemplo.
+ * @returns {void}
+ */
+const marcarExemplo = (id) => {
+  for (const botao of botoesDeExemplo) {
+    botao.setAttribute("aria-pressed", String(botao.dataset.exemplo === id));
+  }
+};
+
+/**
+ * Põe um exemplo nos dois campos e conta na hora, sem a espera (RF-11).
+ *
+ * @param {string} id O id do exemplo.
+ * @returns {void}
+ */
+const usarExemplo = (id) => {
+  const exemplo = EXEMPLOS.find((item) => item.id === id);
+  if (exemplo === undefined) return;
+  for (const campo of CAMPOS) {
+    campos[campo].texto.value = exemplo[campo];
+    avisar(campo, 0);
+    contar(campo);
+  }
+  marcarExemplo(id);
 };
 
 // ---------------------------------------------------------------------------
@@ -319,7 +487,8 @@ const limitarAntes = (campo, evento) => {
 };
 
 /**
- * Depois de cada mudança: o corte de segurança, o aviso e a contagem agendada.
+ * Depois de cada mudança: o corte de segurança, o aviso e a contagem agendada. O texto deixa de
+ * ser o do exemplo marcado.
  *
  * O corte aqui pega o que o `beforeinput` não pode barrar (a composição de um teclado de
  * celular ou de um IME).
@@ -336,6 +505,7 @@ const mudou = (campo) => {
   } else if (contarCaracteres(texto.value) < LIMITE) {
     avisar(campo, 0);
   }
+  marcarExemplo(null);
   agendar(campo);
 };
 
@@ -351,5 +521,13 @@ for (const campo of CAMPOS) {
   texto.addEventListener("beforeinput", (evento) => limitarAntes(campo, evento));
   texto.addEventListener("input", () => mudou(campo));
 }
-exigir(".botao-tentar").addEventListener("click", abrirWorker);
-abrirWorker();
+marcarExemplo(ABERTURA?.id ?? null);
+for (const botao of botoesDeExemplo) {
+  botao.addEventListener("click", () => usarExemplo(botao.dataset.exemplo ?? ""));
+}
+opcoes.addEventListener("change", (evento) => {
+  const radio = /** @type {HTMLInputElement} */ (evento.target);
+  escolher(radio.value);
+});
+exigir(".botao-tentar").addEventListener("click", () => abrirWorker(estado.escolhido));
+abrirWorker(estado.escolhido);

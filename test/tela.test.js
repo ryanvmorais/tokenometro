@@ -19,7 +19,10 @@ import {
   desenharContagem,
   desenharFaixa,
   desenharMostrador,
+  desenharSeletor,
+  desenharTabela,
   desenharTokens,
+  larguraDaBarra,
   posicaoDoPonteiro,
 } from "../public/js/tela.js";
 
@@ -442,5 +445,215 @@ describe("desenharFaixa", () => {
     assert.equal(leitura, "Falha");
     assert.match(frase ?? "", /^O o200k_base não carregou\./);
     assert.equal(achar(faixa, ".botao-tentar").hidden, false);
+  });
+});
+
+describe("desenharSeletor", () => {
+  /** @typedef {import("../public/js/tela.js").OpcaoDoSeletor} OpcaoDoSeletor */
+
+  const opcoes = () => achar(documento('<div class="opcoes"></div>'), ".opcoes");
+
+  /**
+   * @param {Partial<OpcaoDoSeletor>} campos
+   * @returns {OpcaoDoSeletor}
+   */
+  const opcao = (campos) => ({
+    id: "o200k_base",
+    familia: "OpenAI",
+    nome: "o200k_base",
+    modelos: "GPT-4o, GPT-4.1 e GPT-5",
+    tamanho: "1,0 MB",
+    situacao: "livre",
+    marcada: false,
+    selo: null,
+    ...campos,
+  });
+
+  const duas = () => [
+    opcao({ situacao: "carregado", marcada: true }),
+    opcao({
+      id: "cl100k_base",
+      nome: "cl100k_base",
+      modelos: "GPT-4 e GPT-3.5",
+      tamanho: "0,4 MB",
+    }),
+  ];
+
+  /**
+   * @param {HTMLElement} caixa
+   * @returns {HTMLInputElement[]}
+   */
+  const radios = (caixa) =>
+    /** @type {HTMLInputElement[]} */ ([...caixa.querySelectorAll("input")]);
+
+  it("um cartão por opção, na ordem, com o escolhido marcado", () => {
+    const caixa = opcoes();
+
+    desenharSeletor(caixa, duas());
+
+    assert.deepEqual(
+      radios(caixa).map((radio) => [radio.type, radio.name, radio.value, radio.checked]),
+      [
+        ["radio", "tokenizador", "o200k_base", true],
+        ["radio", "tokenizador", "cl100k_base", false],
+      ],
+    );
+    assert.deepEqual(
+      [...caixa.querySelectorAll(".opcao")].map((cartao) => cartao.getAttribute("data-marcada")),
+      ["sim", "nao"],
+    );
+    assert.deepEqual(
+      [...caixa.querySelectorAll(".opcao-familia, .opcao-nome")].map((el) => el.textContent),
+      ["OpenAI", "o200k_base", "OpenAI", "cl100k_base"],
+    );
+  });
+
+  it("o apoio diz os modelos e o estado do vocabulário", () => {
+    const caixa = opcoes();
+    /** @type {[OpcaoDoSeletor["situacao"], string][]} */
+    const casos = [
+      ["livre", "GPT-4o, GPT-4.1 e GPT-5 · 1,0 MB para baixar"],
+      ["carregando", "GPT-4o, GPT-4.1 e GPT-5 · carregando 1,0 MB…"],
+      ["carregado", "GPT-4o, GPT-4.1 e GPT-5 · carregado"],
+      ["erro", "GPT-4o, GPT-4.1 e GPT-5 · não carregou"],
+    ];
+
+    for (const [situacao, apoio] of casos) {
+      desenharSeletor(caixa, [opcao({ situacao })]);
+      assert.equal(achar(caixa, ".opcao-apoio").textContent, apoio);
+    }
+  });
+
+  it("redesenhar muda os cartões sem trocar os rádios: o foco fica onde estava", () => {
+    const caixa = opcoes();
+    desenharSeletor(caixa, duas());
+    const antes = radios(caixa);
+
+    /** @type {OpcaoDoSeletor[]} */
+    const depois = duas().map((item, indice) => ({
+      ...item,
+      marcada: indice === 1,
+      situacao: indice === 1 ? "carregando" : "carregado",
+    }));
+    desenharSeletor(caixa, depois);
+
+    assert.deepEqual(radios(caixa), antes);
+    assert.deepEqual(
+      antes.map((radio) => radio.checked),
+      [false, true],
+    );
+    assert.equal(
+      caixa.querySelectorAll(".opcao-apoio")[1]?.textContent,
+      "GPT-4 e GPT-3.5 · carregando 0,4 MB…",
+    );
+  });
+
+  it("o selo aparece só no cartão que o tem", () => {
+    const caixa = opcoes();
+
+    desenharSeletor(caixa, [opcao({}), opcao({ id: "outro", selo: "Selo da licença" })]);
+
+    const selos = [...caixa.querySelectorAll(".opcao")].map(
+      (cartao) => cartao.querySelector(".selo")?.textContent ?? null,
+    );
+    assert.deepEqual(selos, [null, "Selo da licença"]);
+  });
+});
+
+describe("desenharTabela", () => {
+  const resumo = () =>
+    achar(
+      documento(
+        '<section class="resumo"><div class="resumo-topo"><h2>Tokenizadores carregados</h2></div></section>',
+      ),
+      ".resumo",
+    );
+
+  /** @typedef {import("../public/js/tela.js").LinhaDaTabela} LinhaDaTabela */
+
+  /** @type {LinhaDaTabela} */
+  const O200K = { nome: "o200k_base", familia: "OpenAI", modelos: "GPT-4o", pt: 69, en: 61 };
+  /** @type {LinhaDaTabela} */
+  const CL100K = { nome: "cl100k_base", familia: "OpenAI", modelos: "GPT-4", pt: 83, en: 62 };
+
+  /**
+   * @param {HTMLElement} secao
+   * @returns {string[][]} O texto de cada célula das linhas de números.
+   */
+  const celulas = (secao) =>
+    [...secao.querySelectorAll("tbody tr:not(.linha-bala)")].map((linha) =>
+      [...linha.children].map((celula) => celula.textContent ?? ""),
+    );
+
+  /**
+   * @param {HTMLElement} secao
+   * @returns {string[]} A largura de cada barra, na ordem do documento.
+   */
+  const larguras = (secao) =>
+    [...secao.querySelectorAll(".bala-valor")].map(
+      (barra) => /** @type {HTMLElement} */ (barra).style.width,
+    );
+
+  it("uma linha por tokenizador, com PT, EN, PT ÷ EN e o imposto", () => {
+    const secao = resumo();
+
+    desenharTabela(secao, [O200K]);
+
+    assert.deepEqual(celulas(secao), [["o200k_baseOpenAI · GPT-4o", "69", "61", "1,13×", "+13%"]]);
+    // A barra aparece duas vezes: na coluna (desktop) e na linha própria (celular).
+    assert.deepEqual(larguras(secao), ["26%", "26%"]);
+    assert.equal(achar(secao, ".linha-bala").getAttribute("aria-hidden"), "true");
+    assert.equal(achar(secao, ".resumo-topo h2").textContent, "Tokenizadores carregados");
+  });
+
+  it("só os carregados; controle: o mesmo tokenizador, depois de carregado, aparece", () => {
+    const secao = resumo();
+
+    desenharTabela(secao, [O200K]);
+    assert.ok(!(secao.textContent ?? "").includes("cl100k_base"));
+
+    desenharTabela(secao, [O200K, CL100K]);
+    assert.deepEqual(
+      celulas(secao).map(([nome]) => nome),
+      ["o200k_baseOpenAI · GPT-4o", "cl100k_baseOpenAI · GPT-4"],
+    );
+    assert.deepEqual(celulas(secao)[1]?.slice(1), ["83", "62", "1,34×", "+34%"]);
+  });
+
+  it("acima de +50%: a barra para no fim, e o número mostra o valor real", () => {
+    const secao = resumo();
+
+    desenharTabela(secao, [{ ...O200K, pt: 240, en: 100 }]);
+
+    assert.deepEqual(larguras(secao), ["100%", "100%"]);
+    assert.equal(achar(secao, ".bala-numero").textContent, "+140%");
+  });
+
+  it("português com menos tokens: barra vazia, número com o sinal de menos", () => {
+    const secao = resumo();
+
+    desenharTabela(secao, [{ ...O200K, pt: 50, en: 54 }]);
+
+    assert.deepEqual(larguras(secao), ["0%", "0%"]);
+    assert.equal(achar(secao, ".bala-numero").textContent, "−7%");
+  });
+
+  it("sem os dois textos contados: a frase no lugar da tabela", () => {
+    const secao = resumo();
+
+    desenharTabela(secao, [{ ...O200K, en: 0 }]);
+
+    assert.equal(secao.querySelector("table"), null);
+    assert.equal(
+      achar(secao, "p.contagem").textContent,
+      "Cada tokenizador que você carregar entra aqui, com os dois textos contados.",
+    );
+    assert.equal(achar(secao, ".resumo-topo h2").textContent, "Tokenizadores carregados");
+  });
+
+  it("a escala da barra: 0 a +50%", () => {
+    assert.equal(larguraDaBarra(calcularImposto(125, 100)), 50);
+    assert.equal(larguraDaBarra(calcularImposto(150, 100)), 100);
+    assert.equal(larguraDaBarra(calcularImposto(100, 100)), 0);
   });
 });

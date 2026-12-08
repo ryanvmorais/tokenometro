@@ -1,5 +1,6 @@
 /**
- * @file As funções que desenham a página: tokens, contagem, mostrador, comparação e faixa.
+ * @file As funções que desenham a página: tokens, contagem, mostrador, comparação, faixa,
+ *   seletor e tabela.
  *
  * Cada função recebe dados e um elemento e monta os nós só com `createElement`,
  * `createElementNS`, `textContent`, `setAttribute`, `classList` e `replaceChildren`. O texto do
@@ -12,7 +13,13 @@
 
 // @ts-check
 
-import { fraseDoImposto, formatarNumero, leituraDoImposto } from "./imposto.js";
+import {
+  calcularImposto,
+  formatarNumero,
+  formatarRazao,
+  fraseDoImposto,
+  leituraDoImposto,
+} from "./imposto.js";
 
 /** @typedef {import("./imposto.js").Imposto} Imposto */
 /** @typedef {import("./pedacos.js").Pedaco} Pedaco */
@@ -488,4 +495,243 @@ export const desenharFaixa = (faixa, estado) => {
 
   const tentar = /** @type {HTMLElement | null} */ (faixa.querySelector(".botao-tentar"));
   if (tentar !== null) tentar.hidden = situacao !== "erro";
+};
+
+// ---------------------------------------------------------------------------
+// SELETOR
+// ---------------------------------------------------------------------------
+
+/**
+ * @typedef {"livre" | "carregando" | "carregado" | "erro"} SituacaoDoTokenizador
+ */
+
+/**
+ * @typedef {object} OpcaoDoSeletor
+ * @property {string} id O id do tokenizador, valor do rádio.
+ * @property {string} familia Quem publica ("OpenAI").
+ * @property {string} nome O nome mostrado.
+ * @property {string} modelos Os modelos que o usam.
+ * @property {string} tamanho O tamanho do download, já escrito ("1,0 MB").
+ * @property {SituacaoDoTokenizador} situacao Em que pé está o vocabulário nesta visita.
+ * @property {boolean} marcada Se é o tokenizador escolhido.
+ * @property {string | null} selo O selo que a licença exige junto da opção, ou `null`.
+ */
+
+/**
+ * Escreve a linha de apoio de um cartão: os modelos e o estado do vocabulário.
+ *
+ * @param {OpcaoDoSeletor} opcao A opção.
+ * @returns {string} "GPT-4o, GPT-4.1 e GPT-5 · 1,0 MB para baixar", por exemplo.
+ */
+const apoioDaOpcao = (opcao) => {
+  const estado = {
+    livre: `${opcao.tamanho} para baixar`,
+    carregando: `carregando ${opcao.tamanho}…`,
+    carregado: "carregado",
+    erro: "não carregou",
+  }[opcao.situacao];
+  return `${opcao.modelos} · ${estado}`;
+};
+
+/**
+ * Cria o cartão de uma opção: o rádio, a família, o nome, o apoio e, se houver, o selo.
+ *
+ * @param {Document} documento O documento dono do cartão.
+ * @param {OpcaoDoSeletor} opcao A opção.
+ * @returns {HTMLElement} O `<label class="opcao">`.
+ */
+const criarCartao = (documento, opcao) => {
+  const cartao = criar(documento, "label", ["opcao"]);
+  const radio = criar(documento, "input");
+  radio.setAttribute("type", "radio");
+  radio.setAttribute("name", "tokenizador");
+  radio.setAttribute("value", opcao.id);
+  cartao.append(
+    radio,
+    criar(documento, "span", ["opcao-familia"], opcao.familia),
+    criar(documento, "span", ["opcao-nome"], opcao.nome),
+    criar(documento, "span", ["opcao-apoio"]),
+  );
+  if (opcao.selo !== null) cartao.append(criar(documento, "span", ["selo"], opcao.selo));
+  return cartao;
+};
+
+/**
+ * Desenha o seletor de tokenizador: um cartão por opção, com o escolhido marcado e o estado do
+ * vocabulário de cada um (RF-03, RF-05).
+ *
+ * Os cartões nascem uma vez e depois só mudam: refazê-los a cada carregamento tiraria o foco de
+ * quem percorre os rádios pelas setas do teclado.
+ *
+ * @param {HTMLElement} opcoes O `.opcoes` dentro do `<fieldset class="seletor">`.
+ * @param {OpcaoDoSeletor[]} lista As opções, na ordem do catálogo.
+ * @returns {void}
+ */
+export const desenharSeletor = (opcoes, lista) => {
+  const documento = opcoes.ownerDocument;
+  const valores = [...opcoes.querySelectorAll("input")].map((radio) => radio.value);
+  if (valores.join() !== lista.map((opcao) => opcao.id).join()) {
+    opcoes.replaceChildren(...lista.map((opcao) => criarCartao(documento, opcao)));
+  }
+
+  opcoes.querySelectorAll(".opcao").forEach((cartao, indice) => {
+    const opcao = lista[indice];
+    if (opcao === undefined) return;
+    cartao.setAttribute("data-marcada", opcao.marcada ? "sim" : "nao");
+    const radio = cartao.querySelector("input");
+    if (radio !== null) radio.checked = opcao.marcada;
+    const apoio = cartao.querySelector(".opcao-apoio");
+    const texto = apoioDaOpcao(opcao);
+    if (apoio !== null && apoio.textContent !== texto) apoio.textContent = texto;
+  });
+};
+
+// ---------------------------------------------------------------------------
+// TABELA
+// ---------------------------------------------------------------------------
+
+/**
+ * @typedef {object} LinhaDaTabela
+ * @property {string} nome O nome do tokenizador.
+ * @property {string} familia Quem publica.
+ * @property {string} modelos Os modelos que o usam.
+ * @property {number} pt Os tokens do texto em português.
+ * @property {number} en Os tokens do texto em inglês.
+ */
+
+// A barra da tabela vai de 0 a +50% (ADR-15): fora disso, ela para na ponta, e o número mostra
+// o valor real.
+const TETO_DA_BARRA = 50;
+
+// O que a tabela diz enquanto nenhum tokenizador carregado tem os dois textos contados.
+const TABELA_VAZIA = "Cada tokenizador que você carregar entra aqui, com os dois textos contados.";
+
+/**
+ * Diz a largura da barra do imposto, presa à escala de 0 a +50% (ADR-15).
+ *
+ * @param {Imposto} imposto O imposto, fora da situação `incompleto`.
+ * @returns {number} De 0 a 100, em porcentagem do trilho.
+ */
+export const larguraDaBarra = (imposto) =>
+  imposto.situacao === "mais" ? (Math.min(imposto.x, TETO_DA_BARRA) / TETO_DA_BARRA) * 100 : 0;
+
+/**
+ * Cria o trilho da barra do imposto, escondido do leitor de tela: o número ao lado já diz o valor.
+ *
+ * @param {Document} documento O documento dono do trilho.
+ * @param {number} largura A largura da barra, de 0 a 100.
+ * @returns {HTMLElement} O `.bala-trilho` com o `.bala-valor` dentro.
+ */
+const criarTrilho = (documento, largura) => {
+  const trilho = criar(documento, "span", ["bala-trilho"]);
+  trilho.setAttribute("aria-hidden", "true");
+  const valor = criar(documento, "span", ["bala-valor"]);
+  // A largura vai pelo CSSOM: a CSP barra o atributo `style`.
+  valor.style.width = `${largura}%`;
+  trilho.append(valor);
+  return trilho;
+};
+
+/**
+ * Cria o cabeçalho da tabela, com a escala da barra na coluna do imposto.
+ *
+ * @param {Document} documento O documento dono do cabeçalho.
+ * @returns {HTMLElement} O `<thead>`.
+ */
+const criarCabecalho = (documento) => {
+  const escala = criar(documento, "span", ["escala"]);
+  escala.setAttribute("aria-hidden", "true");
+  escala.append(...["0", "+25%", "+50%"].map((marca) => criar(documento, "span", [], marca)));
+  const imposto = criar(documento, "th", ["col-barra"]);
+  imposto.append(criar(documento, "span", ["escala-rotulo"], "Imposto"), escala);
+
+  const colunas = [
+    criar(documento, "th", [], "Tokenizador"),
+    criar(documento, "th", ["num"], "PT"),
+    criar(documento, "th", ["num"], "EN"),
+    criar(documento, "th", ["num", "col-razao"], "PT ÷ EN"),
+    imposto,
+  ];
+  for (const coluna of colunas) coluna.setAttribute("scope", "col");
+  const linha = criar(documento, "tr");
+  linha.append(...colunas);
+  const cabecalho = criar(documento, "thead");
+  cabecalho.append(linha);
+  return cabecalho;
+};
+
+/**
+ * Cria as duas linhas de um tokenizador: a dos números e, para o celular, a da barra em largura
+ * total, escondida do leitor de tela.
+ *
+ * @param {Document} documento O documento dono das linhas.
+ * @param {LinhaDaTabela} dados O tokenizador e as contagens.
+ * @param {Imposto} imposto O imposto das contagens.
+ * @returns {HTMLElement[]} As duas `<tr>`.
+ */
+const criarLinhas = (documento, dados, imposto) => {
+  const largura = larguraDaBarra(imposto);
+
+  const apoio = criar(documento, "span", ["linha-apoio"], dados.familia);
+  apoio.append(criar(documento, "span", ["so-desktop"], ` · ${dados.modelos}`));
+  const nome = criar(documento, "th", []);
+  nome.setAttribute("scope", "row");
+  nome.append(criar(documento, "span", ["linha-nome"], dados.nome), apoio);
+
+  const bala = criar(documento, "span", ["bala"]);
+  bala.append(
+    criarTrilho(documento, largura),
+    criar(documento, "span", ["num", "bala-numero"], leituraDoImposto(imposto)),
+  );
+  const barra = criar(documento, "td", ["col-barra"]);
+  barra.append(bala);
+
+  const numeros = criar(documento, "tr");
+  numeros.append(
+    nome,
+    criar(documento, "td", ["num"], formatarNumero(dados.pt)),
+    criar(documento, "td", ["num"], formatarNumero(dados.en)),
+    criar(documento, "td", ["num", "col-razao"], formatarRazao(imposto.razao)),
+    barra,
+  );
+
+  const sozinha = criar(documento, "td", []);
+  sozinha.setAttribute("colspan", "5");
+  sozinha.append(criarTrilho(documento, largura));
+  const linhaDaBarra = criar(documento, "tr", ["linha-bala"]);
+  linhaDaBarra.setAttribute("aria-hidden", "true");
+  linhaDaBarra.append(sozinha);
+
+  return [numeros, linhaDaBarra];
+};
+
+/**
+ * Desenha a tabela dos tokenizadores carregados (RF-10): uma linha por tokenizador com os dois
+ * textos contados, com PT, EN, PT ÷ EN e o imposto. Sem nenhum, a frase no lugar da tabela.
+ *
+ * O título e o apoio (`.resumo-topo`) ficam como estão; o resto da seção é refeito.
+ *
+ * @param {HTMLElement} resumo A `<section class="resumo">`.
+ * @param {LinhaDaTabela[]} linhas Os tokenizadores carregados, com as contagens.
+ * @returns {void}
+ */
+export const desenharTabela = (resumo, linhas) => {
+  const documento = resumo.ownerDocument;
+  const topo = resumo.querySelector(".resumo-topo");
+  const contadas = linhas
+    .map((dados) => ({ dados, imposto: calcularImposto(dados.pt, dados.en) }))
+    .filter(({ imposto }) => imposto.situacao !== "incompleto");
+
+  /** @type {HTMLElement} */
+  let conteudo;
+  if (contadas.length === 0) {
+    conteudo = criar(documento, "p", ["contagem"], TABELA_VAZIA);
+  } else {
+    const corpo = criar(documento, "tbody");
+    for (const { dados, imposto } of contadas)
+      corpo.append(...criarLinhas(documento, dados, imposto));
+    conteudo = criar(documento, "table");
+    conteudo.append(criarCabecalho(documento), corpo);
+  }
+  resumo.replaceChildren(...(topo === null ? [] : [topo]), conteudo);
 };

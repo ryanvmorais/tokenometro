@@ -63,6 +63,13 @@ describe("catálogo", () => {
     assert.equal(CATALOGO[0]?.familia, "OpenAI");
   });
 
+  it("depois dele, o cl100k_base, o outro encoding da OpenAI", () => {
+    assert.equal(CATALOGO[1]?.id, "cl100k_base");
+    assert.equal(CATALOGO[1]?.modelos, "GPT-4 e GPT-3.5");
+    assert.equal(CATALOGO[1]?.familia, "OpenAI");
+    assert.equal(formatarMegabytes(CATALOGO[1]?.bytesDownload ?? 0), "0,4 MB");
+  });
+
   it("ids únicos e encontrados pela busca", () => {
     const ids = CATALOGO.map((tokenizador) => tokenizador.id);
 

@@ -114,6 +114,39 @@
       <!-- fim: FAIXA -->
 
       <main class="principal">
+        <!-- SEÇÃO: SELETOR (os cartões saem do catálogo, por `desenharSeletor`) -->
+        <fieldset class="seletor">
+          <legend class="titulo-bloco">Tokenizador</legend>
+          <div class="opcoes"></div>
+        </fieldset>
+        <!-- fim: SELETOR -->
+
+        <!-- SEÇÃO: EXEMPLOS (o `data-exemplo` é o id em js/exemplos.js) -->
+        <section class="exemplos" aria-labelledby="t-exemplos">
+          <h2 id="t-exemplos" class="titulo-bloco">Exemplos</h2>
+          <div class="botoes-exemplo">
+            <button type="button" class="botao" data-exemplo="email" aria-pressed="false">
+              E-mail
+            </button>
+            <button type="button" class="botao" data-exemplo="prompt" aria-pressed="false">
+              Prompt
+            </button>
+            <button type="button" class="botao" data-exemplo="codigo" aria-pressed="false">
+              Código
+            </button>
+            <button type="button" class="botao" data-exemplo="contrato" aria-pressed="false">
+              Contrato
+            </button>
+            <button type="button" class="botao" data-exemplo="conversa" aria-pressed="false">
+              Conversa
+            </button>
+            <button type="button" class="botao" data-exemplo="tutorial" aria-pressed="false">
+              Tutorial
+            </button>
+          </div>
+        </section>
+        <!-- fim: EXEMPLOS -->
+
         <!-- SEÇÃO: CAMPOS (`pagina.js` conta; `desenharTokens` e `desenharContagem` desenham) -->
         <section class="campo texto-pt">
           <label for="campo-pt">Português</label>
@@ -146,6 +179,21 @@
           </div>
         </section>
         <!-- fim: CAMPOS -->
+
+        <!-- SEÇÃO: TABELA (o que vem depois de `.resumo-topo` é refeito por `desenharTabela`) -->
+        <section class="resumo" aria-labelledby="t-resumo">
+          <div class="resumo-topo">
+            <h2 id="t-resumo" class="titulo-bloco">Tokenizadores carregados</h2>
+            <p class="resumo-apoio">
+              Só os carregados nesta visita, cada um contando o mesmo par de textos. A barra vai de
+              0 a +50%.
+            </p>
+          </div>
+          <p class="contagem">
+            Cada tokenizador que você carregar entra aqui, com os dois textos contados.
+          </p>
+        </section>
+        <!-- fim: TABELA -->
 
         <!-- SEÇÃO: COMO FUNCIONA (a palavra partida é a do o200k_base, conferida em
              test/adaptadores.test.js) -->
