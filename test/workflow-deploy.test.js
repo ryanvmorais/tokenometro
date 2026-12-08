@@ -276,9 +276,13 @@ describe("deploy.yml: execução", () => {
     assert.match(DEPLOY, /^ {4}timeout-minutes: \d+$/m);
   });
 
-  // No workflow, um run que o `if:` pula tomaria a vaga do deploy que espera e o cancelaria.
-  it("usa um grupo de concorrência só, no job, e não cancela o deploy em andamento", () => {
-    assert.match(DEPLOY, /^ {4}concurrency:\n {6}group: deploy\n {6}cancel-in-progress: false$/m);
+  // Sem a fila (`queue: max`), cada run novo cancela o deploy que esperava, inclusive um run que o
+  // `if:` pula.
+  it("usa um grupo de concorrência só, em fila, sem cancelar o deploy em andamento", () => {
+    assert.match(
+      DEPLOY,
+      /^ {4}concurrency:\n {6}group: deploy\n {6}cancel-in-progress: false\n {6}queue: max$/m,
+    );
     assert.equal(DEPLOY.match(/concurrency:/g)?.length, 1);
   });
 
