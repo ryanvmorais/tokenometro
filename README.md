@@ -12,7 +12,7 @@ As APIs de modelos de IA cobram por token e medem o limite de contexto em tokens
 
 Ele é feito para quem usa a API de um modelo de IA e quer entender a conta, e para quem ensina ou estuda como esses modelos leem um texto. É JavaScript puro, sem build e sem servidor: o texto colado não sai do navegador.
 
-> **Status:** em construção. A página ainda não está no ar. O que existe hoje é a página com um tokenizador, o `o200k_base` (GPT-4o, GPT-4.1 e GPT-5): os dois campos quebrados em tokens no navegador e o imposto do português na faixa de abertura, com os testes e o CI.
+> **Status:** em construção. A página ainda não está no ar. O que existe hoje é a página com os dois tokenizadores da OpenAI, o `o200k_base` (GPT-4o, GPT-4.1 e GPT-5) e o `cl100k_base` (GPT-4 e GPT-3.5): os dois campos quebrados em tokens no navegador, o imposto do português na faixa de abertura, seis exemplos prontos e a tabela que compara os tokenizadores carregados, com os testes e o CI.
 
 ## Desenvolvimento
 
