@@ -141,7 +141,7 @@ A concorrência fica no grupo `deploy`, sem cancelar o que está rodando: dois m
 
 ### Conferência (`scripts/conferir-hospedagem.mjs`)
 
-Lê o endereço da rota do `wrangler.json`, a pasta `public/` (com o `public/vendor/` já copiado) e o catálogo, consulta o endereço real e escreve uma tabela no resumo do run (`$GITHUB_STEP_SUMMARY`), ou na saída do terminal quando roda à mão. Sai com código 1 se alguma verificação falhar. As verificações, na ordem:
+Lê o endereço da rota do `wrangler.json`, a pasta `public/` (com o `public/vendor/` já copiado) e o catálogo, consulta o endereço real e escreve uma tabela na saída do terminal, que no workflow é o log do passo, e também no resumo do run (`$GITHUB_STEP_SUMMARY`). A conferência que falha é repetida até quatro vezes, com 30 s entre as tentativas (desvio 2). Sai com código 1 se a última tentativa falhar. As verificações, na ordem:
 
 1. **Página inicial:** `GET /` dá 200, o corpo é idêntico ao `public/index.html` (SHA-256), traz os cabeçalhos do `_headers` e o `Cache-Control` da plataforma (`public, max-age=0, must-revalidate`).
 2. **Página de licenças:** `GET /licencas.html` dá 307 para `/licencas`; `GET /licencas` dá 200, com o corpo idêntico ao `public/licencas.html` e os cabeçalhos.
@@ -294,7 +294,7 @@ Os dois são exercitados uma vez antes de o endereço ser divulgado.
 - **Dois merges seguidos.** Mitigação: o passo da ponta da `main` e a concorrência sem cancelamento (ADR-6).
 - **`workflow_run` e o segredo.** Mitigação: a condição de `push` no próprio repositório, o ambiente restrito à `main` e um teste que falha se o deploy aceitar `pull_request`.
 - **O `wrangler` e a documentação mudam.** Mitigação: a versão fixa, revisada à mão, e a conferência a cada deploy.
-- **O primeiro deploy já publica.** O domínio e o certificado podem levar minutos, e a primeira conferência pode falhar só por isso. Mitigação: a verificação 8 não conta a falha de conexão como recusa, e a conferência roda de novo à mão.
+- **O primeiro deploy já publica.** O domínio e o certificado podem levar minutos, e a primeira conferência pode falhar só por isso. Mitigação: a verificação 8 não conta a falha de conexão como recusa, a conferência que falha se repete por até 90 s (desvio 2) e, depois disso, roda de novo à mão.
 
 ## Estratégia de testes
 
@@ -318,3 +318,4 @@ Os dois são exercitados uma vez antes de o endereço ser divulgado.
 ## Desvios
 
 1. **ADR-1, ADR-7; RF-09.** A borda da Cloudflare responde 307 a todo caminho com `@` e manda para a mesma forma com `%40`. O `@` estava no `vendor/` desde a spec 001: os pacotes com escopo eram copiados para `vendor/@huggingface/` e `vendor/@fontsource-variable/`. O navegador segue o 307, mas cada fonte e a biblioteca dos modelos abertos custavam uma ida e volta a mais, e a verificação 4 do primeiro deploy reprovou o `.mjs` da biblioteca. A cópia agora grava cada pacote numa pasta com o nome dele sem o `@` (`vendor/huggingface/tokenizers/`, `vendor/fontsource-variable/chivo/`) e recusa duas dependências cujas pastas se sobreponham sem ele. A página, a folha e a página de licenças apontam para as pastas novas, e o teste da cópia reprova qualquer caminho com `@`. As alternativas recusadas: escrever `%40` nos endereços, que deixariam de ser o nome da pasta no disco e dependeriam de quem decodifica o caminho, e aceitar o 307 na conferência, mantendo a ida e volta a mais.
+2. **RF-09, ADR-7.** No deploy da correção do desvio 1, a conferência rodou segundos depois de publicar e falhou; o mesmo commit, publicado de novo, passou nas 13 verificações, e a conferência feita à mão minutos depois também. A versão nova leva alguns segundos para chegar ao ponto da borda que atende o runner. Ninguém soube qual verificação falhou: a tabela ia só para o resumo do run, e o log do passo ficava vazio. A conferência agora se repete enquanto falha, até quatro tentativas com 30 s entre elas; a tabela diz em que tentativa passou, para que um defeito intermitente fique à vista, e reprova só se a última falhar. Uma pasta sem o `vendor/` continua falhando na hora. A tabela vai também para o terminal, que é o log do passo. A alternativa recusada, esperar a página inicial bater com a de `public/` antes de conferir, não pegaria esse deploy: a página inicial não tinha mudado.

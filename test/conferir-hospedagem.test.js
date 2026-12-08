@@ -30,12 +30,15 @@ import {
   arquivosDoTokenizador,
   buscar,
   compararCabecalhos,
+  conferirComEspera,
   conferirHospedagem,
   formatarTabela,
   lerCabecalhosEsperados,
   lerEndereco,
+  PAUSA_ENTRE_TENTATIVAS_MS,
   publicarResultado,
   semBlocoDaZona,
+  TENTATIVAS,
 } from "../scripts/conferir-hospedagem.mjs";
 
 /** @typedef {import("../scripts/conferir-hospedagem.mjs").Buscar} Buscar */
@@ -606,6 +609,99 @@ describe("conferirHospedagem", () => {
   });
 });
 
+describe("conferirComEspera", () => {
+  /**
+   * Um `buscar` que serve o site com defeito nas `fasesComDefeito` primeiras tentativas e o
+   * site certo depois, como a borda que ainda serve a versão anterior. A fase avança na pausa.
+   *
+   * @param {number} fasesComDefeito Quantas tentativas recebem o site com defeito.
+   * @param {Defeitos} [defeitos] O defeito delas.
+   */
+  const montarBorda = async (fasesComDefeito, defeitos = { scriptInjetado: true }) => {
+    await lerDaPasta("_headers");
+    const defeituoso = montarBuscar(defeitos).buscar;
+    const certo = montarBuscar().buscar;
+    let fase = 0;
+    /** @type {number[]} */
+    const pausas = [];
+    /** @type {string[]} */
+    const avisos = [];
+    return {
+      /** @type {Buscar} */
+      buscar: (endereco, cabecalhos) =>
+        (fase < fasesComDefeito ? defeituoso : certo)(endereco, cabecalhos),
+      espera: {
+        /** @param {number} ms */
+        esperar: async (ms) => {
+          pausas.push(ms);
+          fase += 1;
+        },
+        /** @param {string} texto */
+        aviso: (texto) => avisos.push(texto),
+      },
+      pausas,
+      avisos,
+    };
+  };
+
+  it("o site certo passa na primeira tentativa, sem pausa (controle positivo)", async () => {
+    const borda = await montarBorda(0);
+    const resultado = await conferirComEspera(
+      { endereco: ENDERECO, pasta, buscar: borda.buscar },
+      borda.espera,
+    );
+
+    assert.equal(resultado.ok, true);
+    assert.equal(resultado.tentativa, 1);
+    assert.deepEqual(borda.pausas, []);
+    assert.deepEqual(borda.avisos, []);
+  });
+
+  it("a versão anterior nas duas primeiras tentativas passa na terceira", async () => {
+    const borda = await montarBorda(2);
+    const resultado = await conferirComEspera(
+      { endereco: ENDERECO, pasta, buscar: borda.buscar },
+      borda.espera,
+    );
+
+    assert.equal(resultado.ok, true);
+    assert.equal(resultado.tentativa, 3);
+    assert.equal(resultado.tentativas, TENTATIVAS);
+    assert.deepEqual(borda.pausas, [PAUSA_ENTRE_TENTATIVAS_MS, PAUSA_ENTRE_TENTATIVAS_MS]);
+    assert.deepEqual(borda.avisos, [
+      `Tentativa 1 de ${TENTATIVAS} falhou (1. Página inicial); de novo em 30 s.`,
+      `Tentativa 2 de ${TENTATIVAS} falhou (1. Página inicial); de novo em 30 s.`,
+    ]);
+  });
+
+  it("um defeito que não passa reprova depois de todas as tentativas", async () => {
+    const borda = await montarBorda(Number.POSITIVE_INFINITY);
+    const resultado = await conferirComEspera(
+      { endereco: ENDERECO, pasta, buscar: borda.buscar },
+      borda.espera,
+    );
+
+    assert.equal(resultado.ok, false);
+    assert.equal(resultado.tentativa, TENTATIVAS);
+    assert.deepEqual(vermelhas(resultado), ["1. Página inicial"]);
+    assert.equal(borda.pausas.length, TENTATIVAS - 1);
+  });
+
+  it("a pasta sem o vendor/ falha na hora, sem repetir", async () => {
+    const vazia = await mkdtemp(join(tmpdir(), "tokenometro-sem-vendor-"));
+    try {
+      const borda = await montarBorda(0);
+      await assert.rejects(
+        conferirComEspera({ endereco: ENDERECO, pasta: vazia, buscar: borda.buscar }, borda.espera),
+        /Falta public\/vendor\//,
+      );
+      assert.deepEqual(borda.pausas, []);
+    } finally {
+      await rm(vazia, { recursive: true, force: true });
+    }
+  });
+});
+
 // ---------------------------------------------------------------------------
 // SAÍDA E ENDEREÇO
 // ---------------------------------------------------------------------------
@@ -641,6 +737,22 @@ describe("formatarTabela", () => {
     });
     assert.match(tabela, /\nTodas as 1 verificações passaram\.\n/);
   });
+
+  it("diz a tentativa só quando houve mais de uma", () => {
+    const verificacoes = [{ nome: "a", ok: true, detalhe: "" }];
+    const naPrimeira = formatarTabela({ ok: true, verificacoes, tentativa: 1, tentativas: 4 });
+    const naSegunda = formatarTabela({ ok: true, verificacoes, tentativa: 2, tentativas: 4 });
+    const emTodas = formatarTabela({
+      ok: false,
+      verificacoes: [{ nome: "a", ok: false, detalhe: "x" }],
+      tentativa: 4,
+      tentativas: 4,
+    });
+
+    assert.doesNotMatch(naPrimeira, /tentativa/);
+    assert.match(naSegunda, /passaram\.\n\nPassou na tentativa 2 de 4\.\n\n\| Verificação/);
+    assert.match(emTodas, /falharam\.\n\nFalhou nas 4 tentativas\.\n\n\| Verificação/);
+  });
 });
 
 describe("publicarResultado", () => {
@@ -655,7 +767,8 @@ describe("publicarResultado", () => {
     assert.deepEqual(escritos, [formatarTabela(FALHOU)]);
   });
 
-  it("com o resumo do run, acrescenta a tabela nele, e não no terminal, e sai com 0", async () => {
+  // O terminal é o log do passo, que fica legível onde o resumo do run não chega.
+  it("com o resumo do run, grava a tabela nele e também no terminal, e sai com 0", async () => {
     const pastaDoResumo = await mkdtemp(join(tmpdir(), "tokenometro-resumo-"));
     try {
       const resumo = join(pastaDoResumo, "resumo.md");
@@ -667,7 +780,7 @@ describe("publicarResultado", () => {
         terminal: (texto) => escritos.push(texto),
       });
       assert.equal(codigo, 0);
-      assert.deepEqual(escritos, []);
+      assert.deepEqual(escritos, [formatarTabela(PASSOU)]);
       assert.equal(await readFile(resumo, "utf8"), `antes\n${formatarTabela(PASSOU)}\n`);
     } finally {
       await rm(pastaDoResumo, { recursive: true, force: true });

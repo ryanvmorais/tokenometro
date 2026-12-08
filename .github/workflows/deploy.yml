@@ -14,10 +14,11 @@
 # Dependabot não vê `npx`: a revisão de `WRANGLER_VERSION` e de `LHCI_VERSION` é manual.
 #
 # Depois de publicar, o mesmo job confere o que está no ar (cabeçalhos, 404, bytes, compressão,
-# http para https) e mede o endereço real com o Lighthouse. Uma falha deixa o run vermelho, com a
-# tabela no resumo; o deploy não é desfeito sozinho (ADR-11: reverter o commit por PR, ou
-# `wrangler rollback`). O ambiente `producao` guarda os segredos `CLOUDFLARE_API_TOKEN` e
-# `CLOUDFLARE_ACCOUNT_ID` e só aceita deploy a partir da `main`.
+# http para https) e mede o endereço real com o Lighthouse. A conferência que falha se repete por
+# até 90 s; a falha que fica deixa o run vermelho, com a tabela no log do passo e no resumo. O
+# deploy não é desfeito sozinho (ADR-11: reverter o commit por PR, ou `wrangler rollback`). O
+# ambiente `producao` guarda os segredos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` e só
+# aceita deploy a partir da `main`.
 name: Deploy
 
 on:
