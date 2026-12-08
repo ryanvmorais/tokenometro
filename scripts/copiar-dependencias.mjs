@@ -41,8 +41,14 @@ export const DEPENDENCIAS = [
   {
     pacote: "gpt-tokenizer",
     // Um módulo por encoding da OpenAI: cada um traz o próprio vocabulário, e a página baixa
-    // só o do encoding escolhido.
-    entradas: ["esm/encoding/o200k_base.js", "esm/encoding/cl100k_base.js"],
+    // só o do encoding escolhido. O `GptEncoding` e o módulo dos padrões de divisão, sem
+    // vocabulário, contam o Llama 4 com os ranks dele (ADR-4 da spec 003).
+    entradas: [
+      "esm/encoding/o200k_base.js",
+      "esm/encoding/cl100k_base.js",
+      "esm/GptEncoding.js",
+      "esm/encodingParams/constants.js",
+    ],
     // O `esm/package.json` marca a pasta como módulo ES para o Node; o navegador não o lê.
     extras: ["LICENSE", "esm/package.json"],
   },

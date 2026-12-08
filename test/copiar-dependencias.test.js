@@ -17,6 +17,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { criarAdaptadorTiktoken } from "../public/js/adaptadores/tiktoken.js";
 import {
   DEPENDENCIAS,
   copiarDependencias,
@@ -544,6 +545,19 @@ describe("copiarDependencias: os pacotes de verdade", () => {
 
     assert.deepEqual(ids, [2, 1, 2]);
     assert.deepEqual(tokens, ["mundo", "ola", "mundo"]);
+  });
+
+  it("o GptEncoding e os padrões copiados contam com um arquivo de ranks mínimo", async () => {
+    const [moduloEncoding, moduloPadroes] = await Promise.all([
+      importarDaCopia("gpt-tokenizer/esm/GptEncoding.js"),
+      importarDaCopia("gpt-tokenizer/esm/encodingParams/constants.js"),
+    ]);
+    // "a", "b", "ab" e " ": o padrão do o200k_base separa "ab ab" em "ab" e " ab", e o BPE junta
+    // o "ab" do segundo pedaço, deixando o espaço sozinho.
+    const ranks = "YQ== 0\nYg== 1\nYWI= 2\nIA== 3\n";
+    const adaptador = criarAdaptadorTiktoken(moduloEncoding, moduloPadroes, ranks);
+
+    assert.deepEqual(Array.from(adaptador.contar("ab ab").ids), [2, 3, 2]);
   });
 
   // Só os subconjuntos latinos, normais, de cada fonte: o pacote traz também o itálico e o

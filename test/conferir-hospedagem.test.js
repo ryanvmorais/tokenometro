@@ -64,7 +64,7 @@ const NOMES = [
   "4. Código",
   "5. Vocabulário o200k_base",
   "5. Vocabulário cl100k_base",
-  "5. Vocabulário llama-3",
+  "5. Vocabulário llama-4",
   "5. Vocabulário qwen3",
   "5. Vocabulário mistral-nemo",
   "5. Revalidação",
