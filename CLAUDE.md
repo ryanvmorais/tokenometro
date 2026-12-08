@@ -8,7 +8,7 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 Stack: JavaScript puro (módulos ES, sem build), HTML e CSS, Node 26 e pnpm 12 para as ferramentas de desenvolvimento. As bibliotecas de tokenização (`gpt-tokenizer` para os encodings da OpenAI, `@huggingface/tokenizers` para os `tokenizer.json` dos modelos abertos) são copiadas de `node_modules` para `public/vendor/` e carregadas direto pelo navegador. Público, Apache-2.0. Não tem versão numerada: é uma página que se atualiza a cada merge na `main`.
 
-Estado atual: a fundação (esqueleto, cópia das dependências, portão de qualidade, CI e hooks). A página ainda não existe.
+Estado atual: a página com um tokenizador, o `o200k_base`, de ponta a ponta (etapa 1 da spec 001): campos, tokens, contagens, faixa com o imposto, limite e falha de carregamento. O seletor, os exemplos, a tabela, os modelos abertos e a página de licenças estão nas etapas seguintes da spec.
 
 ## Comandos comuns
 

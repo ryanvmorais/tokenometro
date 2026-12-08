@@ -34,26 +34,26 @@ Bloqueada por: Etapa 0.
 
 Entrega: a página abre, carrega o `o200k_base` sozinha e mostra os dois textos do exemplo do e-mail em tokens, com o mostrador, a comparação e a frase do imposto.
 
-- [ ] `public/js/imposto.js` e `test/imposto.test.js`: `calcularImposto` e `fraseDoImposto`, com os casos de mais, menos, igual, campo vazio e "menos de 1%". — RF-09, ADR-11
-- [ ] `public/js/limite.js` e `test/limite.test.js`: `limitarTexto`, com o corte em 10.000 pontos de código, a conta do que ficou de fora e o emoji na fronteira. — RF-02
-- [ ] `public/js/pedacos.js` e `test/pedacos.test.js`: `pedacosLegiveis`. Testar o texto legível, o caractere partido em vários tokens, espaço, quebra de linha e tabulação, e a junção que refaz o texto. — RF-06, RF-07, ADR-5
-- [ ] `public/js/exemplos.js`: os seis pares do design, como dados. — RF-11, ADR-12
-- [ ] `public/js/adaptadores/openai.js` e `test/adaptadores.test.js`:
+- [x] `public/js/imposto.js` e `test/imposto.test.js`: `calcularImposto` e `fraseDoImposto`, com os casos de mais, menos, igual, campo vazio e "menos de 1%". — RF-09, ADR-11
+- [x] `public/js/limite.js` e `test/limite.test.js`: `limitarTexto`, com o corte em 10.000 pontos de código, a conta do que ficou de fora e o emoji na fronteira. — RF-02
+- [x] `public/js/pedacos.js` e `test/pedacos.test.js`: `pedacosLegiveis`. Testar o texto legível, o caractere partido em vários tokens, espaço, quebra de linha e tabulação, e a junção que refaz o texto. — RF-06, RF-07, ADR-5
+- [x] `public/js/exemplos.js`: os seis pares do design, como dados. — RF-11, ADR-12
+- [x] `public/js/adaptadores/openai.js` e `test/adaptadores.test.js`:
   - `contar` com o `gpt-tokenizer`, devolvendo bytes e fronteiras;
   - os ids dos doze textos dos exemplos, gravados a partir do `tiktoken`, com o comando num comentário;
   - a ida e volta dos bytes.
 
   — RNF-04, ADR-2, RF-14
 
-- [ ] `public/js/catalogo.js` e `test/catalogo.test.js`:
+- [x] `public/js/catalogo.js` e `test/catalogo.test.js`:
   - a entrada do `o200k_base`;
   - endereços só do próprio site;
   - `bytesDownload` conferido contra o arquivo comprimido no nível do ADR-13.
 
   — RF-03, RNF-01, ADR-13
 
-- [ ] `public/js/mensagens.js`, `public/js/tokenizador.worker.js` e `test/mensagens.test.js`: o protocolo `carregar` / `carregado` / `erro` / `contar` / `contagem`, testado com um adaptador de mentira. Nenhuma mensagem de erro leva o texto do visitante. — RF-04, ADR-4
-- [ ] `public/js/tela.js` e `test/tela.test.js`:
+- [x] `public/js/mensagens.js`, `public/js/tokenizador.worker.js` e `test/mensagens.test.js`: o protocolo `carregar` / `carregado` / `erro` / `contar` / `contagem`, testado com um adaptador de mentira. Nenhuma mensagem de erro leva o texto do visitante. — RF-04, ADR-4
+- [x] `public/js/tela.js` e `test/tela.test.js`:
   - `desenharTokens`, `desenharMostrador` e `desenharComparacao`, testadas com o linkedom;
   - a marcação (`<script>`, `<img onerror>`) vira texto, com o controle positivo por `innerHTML`;
   - o pedaço parcial fica marcado;
@@ -61,7 +61,7 @@ Entrega: a página abre, carrega o `o200k_base` sozinha e mostra os dois textos 
 
   — RF-06, RF-07, RF-08, ADR-15
 
-- [ ] `public/js/pagina.js`:
+- [x] `public/js/pagina.js`:
   - o `o200k_base` abre sozinho;
   - os campos são contados 150 ms depois da última mudança;
   - o `seq` descarta resposta velha;
@@ -71,18 +71,18 @@ Entrega: a página abre, carrega o `o200k_base` sozinha e mostra os dois textos 
 
   — RF-01, RF-02, RF-04, ADR-10, RNF-03, RNF-06
 
-- [ ] `public/index.html` e `public/css/pagina.css`:
+- [x] `public/index.html` e `public/css/pagina.css`:
   - os blocos transpostos do código do mockup: cabeçalho, faixa, campos com os tokens, "Como funciona" e rodapé;
   - as variáveis dos dois temas por `prefers-color-scheme`;
   - o `@font-face` de Chivo e Chivo Mono;
   - a CSP em `<meta>`;
-  - o rodapé mostra só "Código no GitHub", até o deploy escrever o hash.
+  - o rodapé mostra só "Código no GitHub", sem o hash do commit (desvio 7 do `design.md`).
 
   — RF-01, RF-15, RNF-02, RNF-06, ADR-8, ADR-14
 
-- [ ] `test/paginas.test.js`: o `index.html` tem a CSP do design e nenhum endereço externo. O controle positivo é um HTML montado com uma URL de fora, que reprova. — RNF-01, RNF-02, ADR-8
-- [ ] Os blocos desta etapa iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento, nos estados pronto, carregando, vazio e limite. — RF-01, RF-02, RF-04, RF-06, RF-09, RF-15
-- [ ] Portão de qualidade.
+- [x] `test/paginas.test.js`: o `index.html` tem a CSP do design e nenhum endereço externo. O controle positivo é um HTML montado com uma URL de fora, que reprova. — RNF-01, RNF-02, ADR-8
+- [x] Os blocos desta etapa iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento, nos estados pronto, carregando, vazio e limite. — RF-01, RF-02, RF-04, RF-06, RF-09, RF-15
+- [x] Portão de qualidade.
 
 ## Etapa 2 — Seletor, exemplos e tabela com os dois da OpenAI
 
@@ -171,5 +171,8 @@ Entrega: os requisitos não funcionais medidos na página servida e a documenta�
 - [ ] Medir o que a abertura transfere comprimido (até 1,5 MB). Se passar, a saída do ADR-1. — RNF-05, ADR-1
 - [ ] Conferir as duas páginas pelo teclado, com o axe e com um leitor de tela. Os anúncios da contagem e do imposto devem soar ao mudar. — RNF-06
 - [ ] Conferir nas duas versões mais recentes do Chrome, Edge, Firefox e Safari, no computador e num celular de verdade. Conferir também a 360 e 430 px. — RNF-07, RNF-06
+- [ ] `public/favicon.svg`, `public/apple-touch-icon.png` e a imagem social, transpostos do código do mockup; no `index.html`, no `licencas.html` e no `404.html`, o `<link rel="icon">` e o `apple-touch-icon`, e no `index.html` o `og:*` e o `twitter:card`. `test/paginas.test.js` confere que cada arquivo citado existe. — desvio 8 do `design.md`
+- [ ] `public/404.html` e a seção dela em `public/css/pagina.css`: sem script, com a CSP em `<meta>` e os caminhos a partir da raiz. `test/paginas.test.js` confere a CSP, a ausência de script e os recursos. — desvio 8 do `design.md`, RNF-02
+- [ ] A 404 igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — desvio 8 do `design.md`
 - [ ] `README.md` e `README.en.md`: a seção "O que ele faz". `docs/stack.md`: linkedom, Web Workers e as fontes. `CLAUDE.md`: o estado atual. — RF-11, ADR-6, ADR-14
 - [ ] Portão de qualidade.
