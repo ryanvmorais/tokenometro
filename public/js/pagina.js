@@ -19,11 +19,11 @@ import { avisoDoLimite, contarCaracteres, LIMITE, limitarTexto } from "./limite.
 import { contagemEmDia } from "./mensagens.js";
 import { pedacosLegiveis } from "./pedacos.js";
 import {
+  agendarTokens,
   desenharContagem,
   desenharFaixa,
   desenharSeletor,
   desenharTabela,
-  desenharTokens,
 } from "./tela.js";
 
 /** @typedef {import("./catalogo.js").Tokenizador} Tokenizador */
@@ -152,7 +152,8 @@ const semTokens = (motivo) =>
 
 /**
  * Desenha a contagem e os tokens de um campo pelo tokenizador escolhido. Sem contagem dele, o
- * campo mostra o estado, nunca a contagem de outro tokenizador (RF-05).
+ * campo mostra o estado, nunca a contagem de outro tokenizador (RF-05). A contagem muda na hora,
+ * e os blocos, depois do próximo quadro (`agendarTokens`, RNF-03).
  *
  * @param {Campo} campo O campo.
  * @returns {void}
@@ -165,13 +166,13 @@ const desenharCampo = (campo) => {
 
   if (texto.value === "") {
     desenharContagem(contagem, 0, 0);
-    desenharTokens(tokens, semTokens("vazio"));
+    agendarTokens(tokens, semTokens("vazio"));
   } else if (situacao !== "carregado") {
     desenharContagem(contagem, null, caracteres);
-    desenharTokens(tokens, semTokens(situacao === "erro" ? "erro" : "carregando"));
+    agendarTokens(tokens, semTokens(situacao === "erro" ? "erro" : "carregando"));
   } else if (atual !== null) {
     desenharContagem(contagem, atual.tokens, caracteres);
-    desenharTokens(tokens, atual.pedacos);
+    agendarTokens(tokens, atual.pedacos);
   }
 };
 

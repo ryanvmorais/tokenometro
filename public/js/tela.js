@@ -88,6 +88,11 @@ const preencherBloco = (bloco, texto) => {
   fecharVisivel();
 };
 
+// O último conteúdo desenhado em cada caixa de tokens. A lista de pedaços de uma contagem é
+// criada uma vez, quando a resposta chega, então a mesma referência quer dizer o mesmo desenho.
+/** @type {WeakMap<HTMLElement, Pedaco[] | string>} */
+const desenhados = new WeakMap();
+
 /**
  * Desenha os tokens de um campo, um bloco por pedaço, ou o aviso de que ainda não há tokens.
  *
@@ -95,11 +100,18 @@ const preencherBloco = (bloco, texto) => {
  * pedaço que junta tokens de um caractere partido fica tracejado e diz quantos tokens são
  * (RF-07).
  *
+ * Com o mesmo conteúdo da vez anterior (a mesma lista ou a mesma mensagem), a caixa fica como
+ * está. A página redesenha tudo a cada resposta de worker, inclusive as que só mudam a tabela, e
+ * com 10.000 caracteres a caixa tem uns 2.500 blocos: refazê-los sem mudança atrasava a contagem
+ * nova em mais de 100 ms por resposta (RNF-03).
+ *
  * @param {HTMLElement} caixa A caixa dos tokens do campo.
  * @param {Pedaco[] | string} conteudo Os pedaços, ou a mensagem que fica no lugar deles.
  * @returns {void}
  */
 export const desenharTokens = (caixa, conteudo) => {
+  if (desenhados.get(caixa) === conteudo) return;
+  desenhados.set(caixa, conteudo);
   const documento = caixa.ownerDocument;
 
   if (typeof conteudo === "string") {
@@ -119,6 +131,50 @@ export const desenharTokens = (caixa, conteudo) => {
     return bloco;
   });
   caixa.replaceChildren(...blocos);
+};
+
+/**
+ * Roda uma tarefa depois do próximo quadro pintado: o `requestAnimationFrame` chega antes da
+ * pintura, e o `setTimeout` dentro dele, depois.
+ *
+ * @param {() => void} fazer A tarefa.
+ * @returns {void}
+ */
+const depoisDaPintura = (fazer) => {
+  requestAnimationFrame(() => setTimeout(fazer, 0));
+};
+
+// O conteúdo que cada caixa vai receber no próximo quadro. Uma caixa na lista já tem pedido.
+/** @type {WeakMap<HTMLElement, Pedaco[] | string>} */
+const pendentes = new WeakMap();
+
+/**
+ * Pede o desenho dos tokens de um campo para depois do próximo quadro pintado.
+ *
+ * A contagem, a faixa e a tabela mudam na hora, e os blocos vêm logo em seguida. Montar e
+ * diagramar uns 2.500 blocos leva uns 100 ms, e no mesmo quadro isso atrasava o número novo além
+ * dos 300 ms do RNF-03. Vários pedidos antes do quadro viram um desenho só, com o último
+ * conteúdo; o que já está na caixa não pede nada.
+ *
+ * @param {HTMLElement} caixa A caixa dos tokens do campo.
+ * @param {Pedaco[] | string} conteudo Os pedaços, ou a mensagem que fica no lugar deles.
+ * @param {(fazer: () => void) => void} [agendar=depoisDaPintura] Quem roda o desenho depois;
+ *   os testes passam um relógio próprio.
+ * @returns {void}
+ */
+export const agendarTokens = (caixa, conteudo, agendar = depoisDaPintura) => {
+  // Com pedido feito, só troca o conteúdo dele; sem pedido, o que já está na caixa fica.
+  if (pendentes.has(caixa)) {
+    pendentes.set(caixa, conteudo);
+    return;
+  }
+  if (desenhados.get(caixa) === conteudo) return;
+  pendentes.set(caixa, conteudo);
+  agendar(() => {
+    const ultimo = pendentes.get(caixa);
+    pendentes.delete(caixa);
+    if (ultimo !== undefined) desenharTokens(caixa, ultimo);
+  });
 };
 
 // ---------------------------------------------------------------------------

@@ -16,6 +16,7 @@ import { parseHTML } from "linkedom";
 import { CATALOGO, formatarMegabytes } from "../public/js/catalogo.js";
 import { calcularImposto } from "../public/js/imposto.js";
 import {
+  agendarTokens,
   desenharComparacao,
   desenharContagem,
   desenharFaixa,
@@ -148,6 +149,144 @@ describe("desenharTokens", () => {
 
     assert.equal(achar(caixa, ".tokens-vazio").textContent, "Os tokens deste texto aparecem aqui.");
     assert.equal(caixa.children.length, 1);
+  });
+
+  it("com o mesmo conteúdo, não refaz os blocos (RNF-03)", () => {
+    const caixa = achar(documento('<div class="tokens"></div>'), ".tokens");
+    const pedacos = simples(["Oi", ",", " Marina"]);
+
+    desenharTokens(caixa, pedacos);
+    const primeiro = caixa.firstElementChild;
+    desenharTokens(caixa, pedacos);
+
+    // Os mesmos nós: a página redesenha tudo a cada resposta de worker, e refazer uns 2.500
+    // blocos sem mudança atrasava a contagem nova. (Comparar com `ok`: na falha, o `equal`
+    // tentaria mostrar a diferença entre dois nós do documento inteiro.)
+    assert.ok(caixa.firstElementChild === primeiro);
+  });
+
+  it("com conteúdo novo, mesmo de texto igual, refaz os blocos (controle)", () => {
+    const caixa = achar(documento('<div class="tokens"></div>'), ".tokens");
+
+    desenharTokens(caixa, simples(["Oi", ",", " Marina"]));
+    const primeiro = caixa.firstElementChild;
+    desenharTokens(caixa, simples(["Oi", ",", " Marina"]));
+
+    assert.ok(caixa.firstElementChild !== primeiro);
+    assert.equal(caixa.children.length, 3);
+  });
+
+  it("refaz quando a caixa foi mudada por fora e volta ao conteúdo anterior", () => {
+    const caixa = achar(documento('<div class="tokens"></div>'), ".tokens");
+    const pedacos = simples(["Oi"]);
+
+    desenharTokens(caixa, pedacos);
+    desenharTokens(caixa, "Os tokens deste texto aparecem aqui.");
+    desenharTokens(caixa, pedacos);
+
+    assert.equal(caixa.textContent, "Oi");
+  });
+});
+
+describe("agendarTokens", () => {
+  /**
+   * Um agendador de mentira: guarda as tarefas, e o teste decide quando o quadro "pintou".
+   *
+   * @returns {{ agendar: (fazer: () => void) => void, pintar: () => void, quantas: () => number }}
+   *   O agendador, a função que roda o que estava esperando e a contagem de pedidos.
+   */
+  const agendadorDeTeste = () => {
+    /** @type {(() => void)[]} */
+    let fila = [];
+    let pedidos = 0;
+    return {
+      agendar: (fazer) => {
+        pedidos += 1;
+        fila.push(fazer);
+      },
+      pintar: () => {
+        const agora = fila;
+        fila = [];
+        for (const fazer of agora) fazer();
+      },
+      quantas: () => pedidos,
+    };
+  };
+
+  it("deixa os blocos para depois do quadro: a contagem aparece antes (RNF-03)", () => {
+    const caixa = achar(documento('<div class="tokens"><p>antes</p></div>'), ".tokens");
+    const relogio = agendadorDeTeste();
+
+    agendarTokens(caixa, simples(["Oi", ",", " Marina"]), relogio.agendar);
+    assert.equal(caixa.textContent, "antes");
+
+    relogio.pintar();
+    assert.equal(caixa.children.length, 3);
+  });
+
+  it("vários pedidos antes do quadro desenham uma vez só, o último", () => {
+    const caixa = achar(documento('<div class="tokens"></div>'), ".tokens");
+    const relogio = agendadorDeTeste();
+
+    agendarTokens(caixa, simples(["a"]), relogio.agendar);
+    agendarTokens(caixa, simples(["b", "c"]), relogio.agendar);
+    agendarTokens(caixa, "Os tokens deste texto aparecem aqui.", relogio.agendar);
+    relogio.pintar();
+
+    assert.equal(relogio.quantas(), 1);
+    assert.equal(achar(caixa, ".tokens-vazio").textContent, "Os tokens deste texto aparecem aqui.");
+  });
+
+  it("o conteúdo que já está na caixa não agenda nada", () => {
+    const caixa = achar(documento('<div class="tokens"></div>'), ".tokens");
+    const relogio = agendadorDeTeste();
+    const pedacos = simples(["Oi"]);
+
+    desenharTokens(caixa, pedacos);
+    agendarTokens(caixa, pedacos, relogio.agendar);
+
+    assert.equal(relogio.quantas(), 0);
+  });
+
+  it("depois de um pedido sem mudança, o conteúdo novo ainda é desenhado", () => {
+    const caixa = achar(documento('<div class="tokens"></div>'), ".tokens");
+    const relogio = agendadorDeTeste();
+    const pedacos = simples(["Oi"]);
+
+    desenharTokens(caixa, pedacos);
+    agendarTokens(caixa, pedacos, relogio.agendar);
+    agendarTokens(caixa, simples(["Oi", "!"]), relogio.agendar);
+    relogio.pintar();
+
+    assert.equal(caixa.children.length, 2);
+  });
+
+  it("um pedido que volta ao conteúdo da caixa cancela o anterior", () => {
+    const caixa = achar(documento('<div class="tokens"></div>'), ".tokens");
+    const relogio = agendadorDeTeste();
+    const pedacos = simples(["Oi"]);
+
+    desenharTokens(caixa, pedacos);
+    agendarTokens(caixa, simples(["velho"]), relogio.agendar);
+    agendarTokens(caixa, pedacos, relogio.agendar);
+    relogio.pintar();
+
+    assert.equal(caixa.textContent, "Oi");
+  });
+
+  it("cada caixa tem o seu pedido", () => {
+    const doc = documento('<div class="tokens pt"></div><div class="tokens en"></div>');
+    const relogio = agendadorDeTeste();
+
+    agendarTokens(achar(doc, ".pt"), simples(["Oi"]), relogio.agendar);
+    agendarTokens(achar(doc, ".en"), simples(["Hi", "!"]), relogio.agendar);
+    relogio.pintar();
+
+    assert.equal(relogio.quantas(), 2);
+    assert.deepEqual(
+      [achar(doc, ".pt").children.length, achar(doc, ".en").children.length],
+      [1, 2],
+    );
   });
 });
 
