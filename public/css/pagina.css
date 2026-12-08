@@ -415,7 +415,7 @@ body {
    js/tela.js, e cada traço recebe a cor pela classe. */
 .mostrador {
   width: 100%;
-  max-width: 420px;
+  max-width: 504px;
   justify-self: center;
   display: block;
 }
