@@ -8,11 +8,13 @@
 
 **Tokenômetro is an AI token counter that runs in your browser: you paste a text and see how each model splits it into tokens, in Brazilian Portuguese and in English side by side, and how much more the Portuguese version costs.**
 
+**Use it now:** [tokenometro.ryanmorais.com.br](https://tokenometro.ryanmorais.com.br)
+
 AI model APIs charge per token and measure the context limit in tokens. Tokenizers are trained on more English text than Portuguese text, and the same content written in Portuguese usually turns into more tokens: it costs more and fits less in the same window. The most used token counters are in English and show one text at a time, without comparing languages.
 
 It is made for people who use an AI model's API and want to understand the bill, and for people who teach or study how these models read text. It is plain JavaScript, with no build step and no server: the text you paste never leaves your browser.
 
-> **Status:** under construction. The page is not online yet; everything described below already works and is tested.
+> **Status:** online. Everything described below works and is tested.
 
 ## What it does
 

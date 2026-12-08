@@ -1,6 +1,6 @@
 ---
 feature: Hospedagem (a pasta public/ no ar em tokenometro.ryanmorais.com.br, com cabeçalhos de segurança, a 404 certa e os vocabulários comprimidos)
-status: em andamento
+status: concluído
 date: 2026-12-08
 related:
   - 002-hospedagem/requirements.md
@@ -68,7 +68,7 @@ Entrega: o site responde em `https://tokenometro.ryanmorais.com.br`, a conferên
 - [x] Primeiro deploy por `workflow_dispatch`, com o resumo da conferência e do Lighthouse lido; o que falhar só porque o domínio ou o certificado ainda subiam é conferido de novo com `pnpm hospedagem:conferir`. — RF-01, RF-09
 - [x] `specs/002-hospedagem/design.md`, "Notas de implementação": os bytes medidos de cada tokenizador em brotli e com o `Accept-Encoding` do Chrome, o tipo do `.mjs`, os cabeçalhos na 404 e as notas do Lighthouse. O que divergir do design (a borda sem compressão, o `.mjs` com outro tipo) é resolvido e registrado em "Desvios", ou volta ao portão do design se mudar um RF. — RF-03, RF-06, ADR-7, ADR-8
 - [x] A página aberta num navegador, com o painel de rede: só a própria origem, nenhum _beacon_, nenhum erro de CSP; os cinco tokenizadores contam. — RF-02, RF-08, ADR-9
-- [ ] O `*.workers.dev` do projeto não serve o site. — RF-01
-- [ ] Os dois caminhos de volta exercitados uma vez: o `wrangler rollback` e a reversão de um commit pela `main`, cada um conferido com `pnpm hospedagem:conferir`. — RF-07, ADR-11
-- [ ] `README.md` e `README.en.md`: o endereço do site, sem data, e a linha do `v0.2` onde a tabela de marcos aparecer; `specs/README.md`: a 002 `concluído`. — RF-11
-- [ ] Portão de qualidade.
+- [x] O `*.workers.dev` do projeto não serve o site. — RF-01
+- [x] Os dois caminhos de volta exercitados uma vez: o `wrangler rollback` e a reversão de um commit pela `main`, cada um conferido com `pnpm hospedagem:conferir`. — RF-07, ADR-11
+- [x] `README.md` e `README.en.md`: o endereço do site, sem data, e a linha do `v0.2` onde a tabela de marcos aparecer; `specs/README.md`: a 002 `concluído`. — RF-11
+- [x] Portão de qualidade.

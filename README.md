@@ -8,11 +8,13 @@
 
 **O Tokenômetro é um contador de tokens de IA que roda no navegador: você cola um texto e vê como cada modelo o quebra em tokens, em português e em inglês lado a lado, e quanto o português custa a mais.**
 
+**Use agora:** [tokenometro.ryanmorais.com.br](https://tokenometro.ryanmorais.com.br)
+
 As APIs de modelos de IA cobram por token e medem o limite de contexto em tokens. Os tokenizadores são treinados com mais texto em inglês do que em português, e o mesmo conteúdo escrito em português costuma virar mais tokens: paga mais e cabe menos na mesma janela. Os contadores de tokens mais usados são em inglês e mostram um texto por vez, sem comparar os idiomas.
 
 Ele é feito para quem usa a API de um modelo de IA e quer entender a conta, e para quem ensina ou estuda como esses modelos leem um texto. É JavaScript puro, sem build e sem servidor: o texto colado não sai do navegador.
 
-> **Status:** em construção. A página ainda não está no ar; tudo o que está descrito abaixo já funciona e tem testes.
+> **Status:** no ar. Tudo o que está descrito abaixo funciona e tem testes.
 
 ## O que ele faz
 
