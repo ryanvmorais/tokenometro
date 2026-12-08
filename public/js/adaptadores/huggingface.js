@@ -1,5 +1,5 @@
 /**
- * @file Adaptador dos modelos abertos (Llama 3, Qwen3, Mistral Nemo) pela
+ * @file Adaptador dos modelos abertos com `tokenizer.json` (Qwen3, Mistral Nemo) pela
  * `@huggingface/tokenizers`.
  *
  * Recebe a classe `Tokenizer` da biblioteca e o `tokenizer.json` já lido, e conta sem tokens

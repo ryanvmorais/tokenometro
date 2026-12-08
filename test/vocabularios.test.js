@@ -321,6 +321,58 @@ describe("baixarVocabularios", () => {
   });
 });
 
+describe("baixarVocabularios com um arquivo do projeto", () => {
+  const AVISO = UTF8.encode("Aviso de mentira.\n");
+
+  /** @returns {Vocabulario[]} A tabela de mentira com um `NOTICE` escrito pelo projeto. */
+  const comAviso = () => {
+    const [vocabulario] = tabela();
+    assert.ok(vocabulario);
+    return [
+      {
+        ...vocabulario,
+        arquivos: [
+          ...vocabulario.arquivos,
+          { nome: "NOTICE", fonte: "projeto", sha256: calcularSha256(AVISO) },
+        ],
+      },
+    ];
+  };
+
+  it("o arquivo do projeto no disco, com o hash certo, fica como está e nada o baixa", async () => {
+    const destino = await novaPasta();
+    await mkdir(join(destino, "modelo"));
+    await writeFile(join(destino, "modelo", "NOTICE"), AVISO);
+    const { buscar, pedidos } = fetchDeMentira();
+
+    const resultados = await baixarVocabularios({ destino, buscar, vocabularios: comAviso() });
+
+    assert.deepEqual(pedidos, [...ENDERECOS.keys()]);
+    assert.deepEqual(resultados.at(-1), {
+      id: "modelo",
+      nome: "NOTICE",
+      situacao: "igual",
+      bytes: AVISO.length,
+    });
+    assert.deepEqual(await readFile(join(destino, "modelo", "NOTICE")), Buffer.from(AVISO));
+  });
+
+  it("o arquivo do projeto ausente ou alterado aborta sem gravar nada", async () => {
+    for (const conteudo of [null, "alterado à mão"]) {
+      const destino = await novaPasta();
+      await mkdir(join(destino, "modelo"));
+      if (conteudo !== null) await writeFile(join(destino, "modelo", "NOTICE"), conteudo);
+
+      await assert.rejects(
+        baixarVocabularios({ destino, buscar: fetchDeMentira().buscar, vocabularios: comAviso() }),
+        /modelo\/NOTICE: arquivo do projeto ausente ou com o SHA-256 diferente/,
+      );
+      const sobrou = conteudo === null ? [] : ["modelo/NOTICE"];
+      assert.deepEqual(await listarArquivos(destino), sobrou, String(conteudo));
+    }
+  });
+});
+
 describe("baixarVocabularios com compactar", () => {
   it("grava o JSON compacto, com o mesmo conteúdo do publicado e o hash da tabela", async () => {
     const destino = await novaPasta();
@@ -338,7 +390,9 @@ describe("baixarVocabularios com compactar", () => {
       JSON.parse(gravado.toString("utf8")),
       JSON.parse(new TextDecoder().decode(ABERTO.vocabulario)),
     );
-    assert.equal(calcularSha256(gravado), vocabularios[0]?.arquivos[0]?.sha256Salvo);
+    const arquivo = vocabularios[0]?.arquivos[0];
+    assert.ok(arquivo && arquivo.fonte !== "projeto");
+    assert.equal(calcularSha256(gravado), arquivo.sha256Salvo);
     assert.equal(resultados[0]?.bytes, COMPACTO.length);
   });
 
@@ -444,26 +498,36 @@ describe("tabela dos vocabulários", () => {
     assert.deepEqual(
       VOCABULARIOS.map(({ id, licenca }) => [id, licenca]),
       [
-        ["llama-3", "Llama 3 Community License"],
+        ["llama-4", "Llama 4 Community License"],
         ["qwen3", "Apache-2.0"],
         ["mistral-nemo", "Apache-2.0"],
       ],
     );
   });
 
-  it("cada arquivo fixado num commit inteiro, com um SHA-256 inteiro", () => {
+  it("cada arquivo publicado fixado num commit inteiro, e todos com um SHA-256 inteiro", () => {
     for (const { id, arquivos } of VOCABULARIOS) {
       for (const arquivo of arquivos) {
-        assert.match(arquivo.commit, /^[0-9a-f]{40}$/, `${id}/${arquivo.nome}`);
         assert.match(arquivo.sha256, /^[0-9a-f]{64}$/, `${id}/${arquivo.nome}`);
+        if (arquivo.fonte === "projeto") continue;
+        assert.match(arquivo.commit, /^[0-9a-f]{40}$/, `${id}/${arquivo.nome}`);
         assert.ok(enderecoDoArquivo(arquivo).includes(`/${arquivo.commit}/`));
       }
     }
   });
 
+  it("só o NOTICE do Llama 4 é do projeto (ADR-10)", () => {
+    const doProjeto = VOCABULARIOS.flatMap(({ id, arquivos }) =>
+      arquivos.filter(({ fonte }) => fonte === "projeto").map(({ nome }) => `${id}/${nome}`),
+    );
+
+    assert.deepEqual(doProjeto, ["llama-4/NOTICE"]);
+  });
+
   it("o sha256Salvo inteiro em todo arquivo compactado, e só nele", () => {
     for (const { id, arquivos } of VOCABULARIOS) {
       for (const arquivo of arquivos) {
+        if (arquivo.fonte === "projeto") continue;
         if (arquivo.compactar) {
           assert.match(arquivo.sha256Salvo ?? "", /^[0-9a-f]{64}$/, `${id}/${arquivo.nome}`);
         } else {
@@ -473,15 +537,24 @@ describe("tabela dos vocabulários", () => {
     }
   });
 
-  it("cada vocabulário traz o tokenizer.json e a licença; o Llama 3, a política de uso", () => {
+  it("cada vocabulário traz o vocabulário e a licença; o Llama 4, a política e o NOTICE", () => {
     for (const { id, arquivos } of VOCABULARIOS) {
       const nomes = arquivos.map(({ nome }) => nome);
       const esperados =
-        id === "llama-3"
-          ? ["tokenizer.json", "LICENSE", "USE_POLICY.md"]
+        id === "llama-4"
+          ? ["tokenizer.model.txt", "LICENSE", "USE_POLICY.md", "NOTICE"]
           : ["tokenizer.json", "LICENSE"];
       assert.deepEqual(nomes, esperados, id);
     }
+  });
+
+  it("o vocabulário do Llama 4 é o tokenizer.model da Meta, com o nome de texto (ADR-4)", () => {
+    const [vocabulario] = VOCABULARIOS.find(({ id }) => id === "llama-4")?.arquivos ?? [];
+
+    assert.ok(vocabulario && vocabulario.fonte !== "projeto");
+    assert.equal(vocabulario.repositorio, "meta-llama/llama-models");
+    assert.equal(vocabulario.caminho, "models/llama4/tokenizer.model");
+    assert.equal(vocabulario.compactar, undefined);
   });
 });
 
@@ -527,12 +600,28 @@ describe("public/vocabularios/", () => {
     assert.deepEqual(acimaDoLimite(montados), ["acima.json"]);
   });
 
-  it("a licença do Llama 3 exige o selo que o catálogo mostra", async () => {
-    const licenca = await readFile(join(PASTA_REAL, "llama-3", "LICENSE"), "utf8");
+  it("a licença do Llama 4 exige o selo que o catálogo mostra", async () => {
+    const licenca = await readFile(join(PASTA_REAL, "llama-4", "LICENSE"), "utf8");
 
     // As aspas curvas são as do texto da licença, como a Meta o publicou.
-    assert.match(licenca, /^META LLAMA 3 COMMUNITY LICENSE AGREEMENT/);
-    assert.match(licenca, /prominently display “Built with Meta\s+Llama 3”/);
+    assert.match(licenca, /^LLAMA 4 COMMUNITY LICENSE AGREEMENT/);
+    assert.match(licenca, /prominently display “Built with Llama”/);
+  });
+
+  it("o NOTICE do Llama 4 traz, numa linha, a frase que a licença fixa (ADR-10)", async () => {
+    const licenca = await readFile(join(PASTA_REAL, "llama-4", "LICENSE"), "utf8");
+    const aviso = await readFile(join(PASTA_REAL, "llama-4", "NOTICE"), "utf8");
+    const exigida =
+      /within a “Notice” text file distributed as a part of such copies: “([^”]+)”/u.exec(
+        licenca,
+      )?.[1];
+
+    assert.equal(
+      exigida,
+      "Llama 4 is licensed under the Llama 4 Community License, Copyright © Meta Platforms, " +
+        "Inc. All Rights Reserved.",
+    );
+    assert.equal(aviso, `${exigida}\n`);
   });
 
   it("as licenças dos outros dois são a Apache-2.0", async () => {

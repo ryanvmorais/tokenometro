@@ -576,7 +576,7 @@ describe("licencas.html", async () => {
     }
   });
 
-  it("o selo do Llama 3 é o do catálogo, e só a seção dele tem selo (RF-13)", () => {
+  it("o selo do Llama 4 é o do catálogo, e só a seção dele tem selo (RF-03)", () => {
     const selos = [...document.querySelectorAll(".licencas .selo")].map((selo) => [
       selo.closest("section")?.id,
       selo.textContent,
@@ -621,7 +621,7 @@ describe("licencas.html", async () => {
         const apoio = pre.parentElement?.querySelector(".summary-apoio")?.textContent ?? "";
 
         assert.equal(textoDoPre(pre), esperado, `${secao.id}: ${caminho}`);
-        assert.match(apoio, new RegExp(`\\b${esperado.split("\n").length} linhas\\b`), caminho);
+        assert.match(apoio, new RegExp(`\\b${esperado.split("\n").length} linhas?\\b`), caminho);
       }
     }
   });
@@ -638,7 +638,10 @@ describe("licencas.html", async () => {
   });
 
   it("os commits citados são os da tabela de scripts/baixar-vocabularios.mjs (ADR-7)", () => {
-    const arquivos = VOCABULARIOS.flatMap((vocabulario) => vocabulario.arquivos);
+    // O arquivo escrito pelo projeto (o `NOTICE` do Llama 4) não tem origem a citar.
+    const arquivos = VOCABULARIOS.flatMap((vocabulario) => vocabulario.arquivos).filter(
+      (arquivo) => arquivo.fonte !== "projeto",
+    );
     const citados = [...textoDasSecoes.matchAll(/([\w.-]+\/[\w.-]+), commit ([0-9a-f]{7})\b/g)];
 
     for (const [, repositorio, commit] of citados) {

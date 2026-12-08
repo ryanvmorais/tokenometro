@@ -729,7 +729,7 @@ describe("desenharSeletor", () => {
     assert.deepEqual(selos, [null, "Selo da licença"]);
   });
 
-  it("com o catálogo real, o selo fica só junto do Llama 3, também depois de ele carregar", () => {
+  it("com o catálogo real, o selo fica só junto do Llama 4, também depois de ele carregar", () => {
     const caixa = opcoes();
     /** @param {(id: string) => OpcaoDoSeletor["situacao"]} situacao */
     const doCatalogo = (situacao) =>
@@ -741,7 +741,7 @@ describe("desenharSeletor", () => {
           modelos: entrada.modelos,
           tamanho: formatarMegabytes(entrada.bytesDownload),
           situacao: situacao(entrada.id),
-          marcada: entrada.id === "llama-3",
+          marcada: entrada.id === "llama-4",
           selo: entrada.selo,
         }),
       );
@@ -754,7 +754,7 @@ describe("desenharSeletor", () => {
     const esperado = [
       ["o200k_base", null],
       ["cl100k_base", null],
-      ["Llama 3", "Built with Meta Llama 3"],
+      ["Llama 4", "Built with Llama"],
       ["Qwen3", null],
       ["Mistral Nemo", null],
     ];
@@ -767,7 +767,7 @@ describe("desenharSeletor", () => {
 
     desenharSeletor(
       caixa,
-      doCatalogo((id) => (id === "llama-3" ? "carregado" : "livre")),
+      doCatalogo((id) => (id === "llama-4" ? "carregado" : "livre")),
     );
     assert.deepEqual(selos(), esperado);
   });

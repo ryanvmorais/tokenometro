@@ -71,7 +71,7 @@ describe("catálogo", () => {
         adaptador,
       ]),
       [
-        ["llama-3", "Llama 3", "Meta", "Llama 3 e 3.1", "huggingface"],
+        ["llama-4", "Llama 4", "Meta", "Llama 4 Scout e Maverick", "tiktoken"],
         ["qwen3", "Qwen3", "Alibaba", "Qwen3", "huggingface"],
         ["mistral-nemo", "Mistral Nemo", "Mistral AI", "Mistral Nemo", "huggingface"],
       ],
@@ -79,21 +79,30 @@ describe("catálogo", () => {
     assert.equal(CATALOGO.length, 5);
   });
 
-  it("só o Llama 3 tem selo, com o texto exato que a licença dele exige", () => {
+  it("só o Llama 4 tem selo, com o texto exato que a licença dele exige", () => {
     assert.deepEqual(
       CATALOGO.filter(({ selo }) => selo !== null).map(({ id, selo }) => [id, selo]),
-      [["llama-3", "Built with Meta Llama 3"]],
+      [["llama-4", "Built with Llama"]],
     );
   });
 
   it("cada modelo aberto tem a licença do script de vocabulários, ao lado do vocabulário", () => {
-    for (const { id, licenca } of VOCABULARIOS) {
+    for (const { id, licenca, arquivos } of VOCABULARIOS) {
       const tokenizador = buscarTokenizador(id);
 
       assert.equal(tokenizador?.licenca.nome, licenca, id);
       assert.equal(tokenizador?.licenca.caminho, `vocabularios/${id}/LICENSE`, id);
-      assert.equal(tokenizador?.arquivos[1], `vocabularios/${id}/tokenizer.json`, id);
+      // O vocabulário é o primeiro arquivo da tabela e o último que o worker carrega.
+      assert.equal(tokenizador?.arquivos.at(-1), `vocabularios/${id}/${arquivos[0]?.nome}`, id);
     }
+  });
+
+  it("o Llama 4 conta pelo GptEncoding, com o padrão de divisão e o arquivo de ranks", () => {
+    assert.deepEqual(buscarTokenizador("llama-4")?.arquivos, [
+      "vendor/gpt-tokenizer/esm/GptEncoding.js",
+      "vendor/gpt-tokenizer/esm/encodingParams/constants.js",
+      "vocabularios/llama-4/tokenizer.model.txt",
+    ]);
   });
 
   it("ids únicos e encontrados pela busca", () => {

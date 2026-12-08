@@ -16,9 +16,12 @@ import { describe, it } from "node:test";
 import { Tokenizer } from "@huggingface/tokenizers";
 import * as cl100kBase from "gpt-tokenizer/encoding/cl100k_base";
 import * as o200kBase from "gpt-tokenizer/encoding/o200k_base";
+import * as moduloEncoding from "../node_modules/gpt-tokenizer/esm/GptEncoding.js";
+import * as moduloPadroes from "../node_modules/gpt-tokenizer/esm/encodingParams/constants.js";
 
 import { criarAdaptadorHuggingFace, ehByteLevel } from "../public/js/adaptadores/huggingface.js";
 import { criarAdaptadorOpenAI } from "../public/js/adaptadores/openai.js";
+import { criarAdaptadorTiktoken, lerRanks } from "../public/js/adaptadores/tiktoken.js";
 import { EXEMPLOS } from "../public/js/exemplos.js";
 import { pedacosLegiveis } from "../public/js/pedacos.js";
 
@@ -362,8 +365,7 @@ const lerVocabulario = async (id) =>
     await readFile(new URL(`../public/vocabularios/${id}/tokenizer.json`, import.meta.url), "utf8"),
   );
 
-const [jsonLlama3, jsonQwen3, jsonMistralNemo] = await Promise.all([
-  lerVocabulario("llama-3"),
+const [jsonQwen3, jsonMistralNemo] = await Promise.all([
   lerVocabulario("qwen3"),
   lerVocabulario("mistral-nemo"),
 ]);
@@ -375,7 +377,6 @@ const ClasseTokenizer =
     /** @type {unknown} */ (Tokenizer)
   );
 
-const llama3 = criarAdaptadorHuggingFace(ClasseTokenizer, jsonLlama3);
 const qwen3 = criarAdaptadorHuggingFace(ClasseTokenizer, jsonQwen3);
 const mistralNemo = criarAdaptadorHuggingFace(ClasseTokenizer, jsonMistralNemo);
 
@@ -386,104 +387,7 @@ const mistralNemo = criarAdaptadorHuggingFace(ClasseTokenizer, jsonMistralNemo);
 //   uv run --no-project --python 3.13 --with tokenizers==0.23.3 python -c "import json, sys; \
 //     from tokenizers import Tokenizer; tok = Tokenizer.from_file(sys.argv[2]); print(json.dumps( \
 //     [tok.encode(t, add_special_tokens=False).ids for t in json.load(open(sys.argv[1], \
-//     encoding='utf-8'))]))" textos.json public/vocabularios/llama-3/tokenizer.json
-/** @type {Record<string, { pt: number[], en: number[] }>} */
-const REFERENCIA_LLAMA3 = {
-  email: {
-    pt: [
-      82196, 11, 52636, 0, 10315, 1082, 72, 264, 2047, 28464, 656, 27727, 384, 79311, 82629, 74234,
-      288, 912, 47682, 13255, 64, 25, 264, 79518, 3067, 68831, 70812, 1522, 64, 3429, 297, 18205,
-      220, 868, 11, 264, 312, 16080, 3496, 409, 453, 21538, 10628, 96227, 4415, 934, 34569, 65008,
-      53629, 220, 605, 71, 384, 297, 477, 3209, 10628, 17951, 2172, 37870, 991, 459, 78309, 13, 393,
-      536, 15627, 10832, 8492, 71, 2649, 34435, 409, 50364, 2227, 437, 30, 507, 83132, 2172, 11410,
-      100, 122,
-    ],
-    en: [
-      13347, 52636, 0, 358, 22690, 279, 3016, 596, 14050, 323, 1903, 2380, 4442, 311, 279, 9899, 25,
-      279, 1176, 10474, 374, 1457, 4245, 389, 279, 220, 868, 339, 11, 279, 17632, 6574, 374, 389,
-      7950, 520, 220, 605, 264, 749, 2637, 323, 279, 32828, 8199, 374, 12673, 13, 16910, 499, 1935,
-      264, 1427, 1603, 584, 3708, 433, 30, 11361, 11410, 100, 122,
-    ],
-  },
-  prompt: {
-    pt: [
-      70386, 4046, 4543, 7945, 6960, 1744, 16063, 312, 16080, 12941, 13, 88429, 264, 1380, 745,
-      6027, 89892, 384, 3567, 337, 6723, 25, 320, 16, 8, 439, 34122, 12941, 10390, 11354, 11, 320,
-      17, 8, 439, 259, 548, 15192, 470, 297, 17567, 656, 4294, 44415, 384, 297, 550, 41284, 11, 320,
-      18, 8, 439, 294, 6792, 1325, 300, 1744, 42355, 640, 991, 671, 14200, 13, 5560, 259, 1832,
-      15959, 437, 2917, 43681, 11, 98045, 6723, 991, 2700, 30885, 37930, 384, 12674, 17459, 68,
-      39311, 1744, 12674, 10566, 5697, 4415, 1380, 745, 6027, 13,
-    ],
-    en: [
-      2675, 527, 459, 18328, 430, 94594, 16659, 13, 4557, 279, 36815, 3770, 323, 471, 25, 320, 16,
-      8, 279, 11429, 1903, 11, 320, 17, 8, 279, 9256, 449, 279, 6506, 596, 836, 323, 279, 22143, 11,
-      320, 18, 8, 279, 4860, 2163, 1825, 13, 5560, 2875, 17889, 3585, 11, 3350, 304, 6498, 323, 656,
-      539, 1304, 709, 4205, 430, 374, 539, 304, 279, 36815, 13,
-    ],
-  },
-  codigo: {
-    pt: [
-      322, 32459, 64, 297, 98330, 1620, 470, 951, 66344, 5208, 6632, 512, 322, 1645, 7675, 409, 220,
-      605, 96035, 11, 220, 20, 4, 409, 951, 66344, 26, 1645, 7675, 409, 220, 1135, 11, 220, 717,
-      126437, 1723, 84842, 19918, 7, 31548, 9252, 11, 84842, 4665, 3370, 8, 341, 220, 738, 1437,
-      1564, 284, 64115, 353, 84842, 4665, 3370, 280, 220, 422, 320, 31548, 9252, 871, 220, 1135, 8,
-      471, 1437, 1564, 353, 220, 15, 13, 2421, 280, 220, 422, 320, 31548, 9252, 871, 220, 605, 8,
-      471, 1437, 1564, 353, 220, 15, 13, 2721, 280, 220, 471, 1437, 1564, 280, 92,
-    ],
-    en: [
-      322, 66075, 279, 1620, 3430, 449, 264, 27087, 291, 11336, 512, 322, 927, 220, 605, 3673, 11,
-      220, 20, 4, 1022, 26, 927, 220, 1135, 11, 220, 717, 4, 1022, 627, 1723, 1620, 7117, 91646, 11,
-      5089, 7117, 8, 341, 220, 738, 20547, 284, 12472, 353, 5089, 7117, 280, 220, 422, 320, 13832,
-      871, 220, 1135, 8, 471, 20547, 353, 220, 15, 13, 2421, 280, 220, 422, 320, 13832, 871, 220,
-      605, 8, 471, 20547, 353, 220, 15, 13, 2721, 280, 220, 471, 20547, 280, 92,
-    ],
-  },
-  contrato: {
-    pt: [
-      5176, 1995, 355, 5724, 220, 22, 65005, 25, 1838, 79155, 3496, 13, 20143, 16339, 6754, 81282,
-      29638, 1995, 13208, 118990, 10566, 82751, 66673, 1860, 15782, 27389, 73822, 4247, 3920, 29141,
-      409, 220, 966, 320, 376, 34569, 8, 41470, 13, 15796, 94843, 23095, 5670, 39583, 264, 828,
-      3067, 13208, 285, 3496, 99524, 15117, 437, 409, 22544, 2047, 50922, 4001, 11, 384, 439, 39294,
-      16960, 15607, 409, 2389, 307, 45412, 9252, 8031, 27771, 4415, 2493, 1995, 355, 5724, 220, 20,
-      65005, 11885, 94218, 3496, 991, 56022, 4247, 220, 17, 320, 3055, 285, 8, 38101, 13,
-    ],
-    en: [
-      29582, 220, 22, 25, 10335, 33196, 13, 21663, 4717, 1253, 30754, 420, 9306, 5304, 220, 966,
-      320, 339, 16938, 8, 2919, 6, 4972, 5439, 5406, 13, 8471, 23188, 709, 311, 279, 35508, 2457,
-      4985, 387, 7318, 389, 264, 463, 436, 460, 8197, 11, 323, 279, 65295, 30255, 743, 13544, 304,
-      56897, 220, 20, 4985, 7293, 304, 5457, 369, 220, 17, 320, 20375, 8, 1667, 13,
-    ],
-  },
-  conversa: {
-    pt: [
-      19747, 19747, 12674, 264, 11081, 6491, 1744, 25738, 1560, 593, 82230, 297, 98485, 11843, 84,
-      6723, 409, 39423, 27623, 224, 80684, 523, 869, 8862, 34850, 44676, 11, 30234, 1744, 15925,
-      39904, 264, 2483, 45103, 1028, 15627, 1841, 6863, 30, 3091, 3427, 991, 7120, 220, 868, 1332,
-      11, 32190, 55162, 10415, 277, 409, 453, 6489, 3209, 277,
-    ],
-    en: [
-      60419, 358, 649, 956, 4510, 499, 29695, 701, 48998, 1578, 27623, 224, 433, 596, 51513, 1618,
-      11, 1390, 757, 311, 19336, 555, 323, 3041, 499, 264, 12141, 30, 358, 3358, 387, 1070, 304,
-      1093, 220, 868, 1332, 11, 1120, 25270, 16163,
-    ],
-  },
-  tutorial: {
-    pt: [
-      31305, 1798, 8093, 439, 6904, 64909, 656, 69959, 11, 671, 969, 297, 15372, 4415, 37547, 15473,
-      450, 384, 41761, 297, 50968, 89892, 13, 27039, 326, 5615, 297, 44505, 409, 2242, 5808, 6027,
-      11, 13081, 47484, 439, 44615, 89262, 300, 4541, 1995, 48931, 384, 85008, 264, 37547, 2494,
-      16227, 13, 1369, 56270, 3913, 4543, 37410, 409, 824, 1869, 3496, 11, 2389, 9008, 513, 25738,
-      15833, 58241, 264, 5553, 3496, 656, 6146, 4547, 2649, 912, 63045, 13,
-    ],
-    en: [
-      1271, 4685, 279, 2447, 596, 20113, 11, 1825, 279, 15372, 304, 279, 3789, 8695, 323, 1629, 279,
-      3290, 3770, 13, 1102, 16181, 279, 6683, 1052, 11, 31572, 279, 2631, 20797, 323, 11705, 279,
-      2494, 16227, 8695, 13, 1442, 499, 1518, 264, 8041, 1493, 11, 1817, 430, 499, 527, 1701, 279,
-      6146, 2373, 10212, 304, 279, 63045, 13,
-    ],
-  },
-};
-
+//     encoding='utf-8'))]))" textos.json public/vocabularios/qwen3/tokenizer.json
 /** @type {Record<string, { pt: number[], en: number[] }>} */
 const REFERENCIA_QWEN3 = {
   email: {
@@ -687,26 +591,6 @@ const REFERENCIA_MISTRAL_NEMO = {
   },
 };
 
-describe("adaptador da Hugging Face: Llama 3", () => {
-  conferirExemplos(llama3, REFERENCIA_LLAMA3, "tokenizers");
-
-  it("um token especial escrito no texto conta como a referência: o próprio token", () => {
-    const texto = "<|begin_of_text|> fim";
-    const { ids, bytes, fronteiras } = llama3.contar(texto);
-
-    // Referência: a `tokenizers`, que reconhece o token mesmo sem `add_special_tokens`.
-    assert.deepEqual(Array.from(ids), [128000, 53187]);
-    assert.equal(UTF8.decode(bytes.subarray(0, fronteiras[0])), "<|begin_of_text|>");
-    assert.equal(UTF8.decode(bytes), texto);
-  });
-
-  it("o e-mail: o 🧾 do fim partido em tokens e juntado num pedaço só", () => {
-    const { bytes, fronteiras } = llama3.contar(EXEMPLOS[0]?.pt ?? "");
-
-    assert.deepEqual(pedacosLegiveis(bytes, fronteiras).at(-1)?.texto, " 🧾");
-  });
-});
-
 describe("adaptador da Hugging Face: Qwen3", () => {
   conferirExemplos(qwen3, REFERENCIA_QWEN3, "tokenizers");
 
@@ -736,13 +620,12 @@ describe("adaptador da Hugging Face: Mistral Nemo", () => {
 });
 
 describe("adaptador da Hugging Face: esquema do vocabulário", () => {
-  it("os três vocabulários declaram o esquema byte-level", () => {
-    for (const json of [jsonLlama3, jsonQwen3, jsonMistralNemo]) assert.ok(ehByteLevel(json));
+  it("os dois vocabulários declaram o esquema byte-level", () => {
+    for (const json of [jsonQwen3, jsonMistralNemo]) assert.ok(ehByteLevel(json));
   });
 
   it("cada token acrescentado, escrito no texto, volta como foi escrito", () => {
     for (const [adaptador, json] of /** @type {const} */ ([
-      [llama3, jsonLlama3],
       [qwen3, jsonQwen3],
       [mistralNemo, jsonMistralNemo],
     ])) {
@@ -765,10 +648,211 @@ describe("adaptador da Hugging Face: esquema do vocabulário", () => {
   });
 
   it("texto vazio: nenhum token", () => {
-    const { ids, bytes, fronteiras } = llama3.contar("");
+    const { ids, bytes, fronteiras } = qwen3.contar("");
 
     assert.equal(ids.length, 0);
     assert.equal(bytes.length, 0);
     assert.equal(fronteiras.length, 0);
   });
+});
+
+// ---------------------------------------------------------------------------
+// LLAMA 4 (ADAPTADOR TIKTOKEN)
+// ---------------------------------------------------------------------------
+
+const ranksLlama4 = await readFile(
+  new URL("../public/vocabularios/llama-4/tokenizer.model.txt", import.meta.url),
+  "utf8",
+);
+
+// Os módulos reais têm a tipagem do pacote: o adaptador declara só a forma que usa.
+const llama4 = criarAdaptadorTiktoken(
+  /** @type {import("../public/js/adaptadores/tiktoken.js").ModuloGptEncoding} */ (
+    /** @type {unknown} */ (moduloEncoding)
+  ),
+  moduloPadroes,
+  ranksLlama4,
+);
+
+// Ids de referência do Llama 4, pelo `encode_ordinary` do `tiktoken` 0.14.0 com o
+// `tokenizer.model` e o `O200K_PATTERN` do código da Meta (`models/llama4/tokenizer.py`), sem
+// tokens especiais. Gerados por um script Python que importa `base64`, `json`, `sys` e
+// `tiktoken`, define o `O200K_PATTERN` copiado do `tokenizer.py` da Meta e lê o arquivo como o
+// `load_bpe_file` dela, com as linhas abaixo; ele recebe o `textos.json` do comando do o200k_base
+// e o vocabulário:
+//
+//   ranks = {base64.b64decode(t): int(r) for t, r in (l.split() for l in open(sys.argv[2],
+//     encoding="utf-8").read().splitlines() if l.strip())}
+//   enc = tiktoken.Encoding(name="llama4", pat_str=O200K_PATTERN, mergeable_ranks=ranks,
+//     special_tokens={})
+//   print(json.dumps([enc.encode_ordinary(t) for t in json.load(open(sys.argv[1],
+//     encoding="utf-8"))]))
+//
+//   uv run --no-project --python 3.13 --with tiktoken==0.14.0 python -I <script> \
+//     textos.json public/vocabularios/llama-4/tokenizer.model.txt
+/** @type {Record<string, { pt: number[], en: number[] }>} */
+const REFERENCIA_LLAMA4 = {
+  email: {
+    pt: [
+      92207, 24, 62426, 13, 13614, 1168, 85, 262, 49533, 641, 29742, 325, 27037, 29549, 116224, 916,
+      186588, 38, 262, 51738, 1166, 30868, 25082, 56168, 1233, 289, 11551, 220, 859, 24, 262,
+      100284, 336, 156563, 3812, 54019, 1181, 60487, 25699, 19011, 220, 580, 84, 325, 289, 140067,
+      18093, 1055, 58125, 881, 147132, 26, 97575, 5504, 3451, 2755, 101632, 13938, 336, 48972,
+      89795, 43, 62744, 183442, 9522, 113, 135,
+    ],
+    en: [
+      25181, 62426, 13, 372, 38729, 290, 139983, 30204, 341, 3505, 2729, 5777, 328, 290, 16974, 38,
+      290, 1660, 8028, 373, 2766, 4514, 436, 290, 220, 859, 418, 24, 290, 27206, 14803, 373, 436,
+      19953, 552, 220, 580, 262, 1033, 1830, 341, 290, 52088, 12490, 373, 18672, 26, 38554, 650,
+      3373, 262, 2686, 3020, 675, 6704, 536, 43, 21401, 9522, 113, 135,
+    ],
+  },
+  prompt: {
+    pt: [
+      71599, 1119, 1446, 11981, 2276, 682, 40855, 186591, 26, 146428, 262, 1284, 196323, 47403, 325,
+      2422, 337, 2773, 38, 330, 29, 21, 486, 89532, 152687, 24, 330, 30, 21, 486, 107334, 461, 289,
+      15400, 641, 61801, 325, 289, 44646, 24, 330, 31, 21, 486, 120906, 682, 184088, 881, 104900,
+      26, 5787, 260, 163766, 3614, 20244, 24, 64708, 2773, 881, 106024, 325, 4589, 23545, 81, 23676,
+      682, 4589, 93388, 1181, 1284, 196323, 26,
+    ],
+    en: [
+      4662, 583, 315, 43910, 511, 86648, 37125, 26, 8671, 290, 62372, 3649, 341, 677, 38, 330, 29,
+      21, 290, 18697, 3505, 24, 330, 30, 21, 290, 13725, 517, 290, 174553, 1327, 341, 290, 48712,
+      24, 330, 31, 21, 290, 5808, 3632, 3224, 26, 5787, 4243, 34568, 3762, 24, 5210, 310, 10404,
+      341, 641, 702, 2170, 1020, 10316, 511, 373, 702, 310, 290, 62372, 26,
+    ],
+  },
+  codigo: {
+    pt: [
+      405, 6173, 77, 289, 45654, 1926, 461, 157003, 9138, 3532, 36419, 55104, 336, 220, 580, 84224,
+      24, 220, 33, 17, 336, 157003, 39, 55104, 336, 220, 1175, 24, 220, 738, 20290, 3333, 101472,
+      16000, 20, 26950, 3541, 24, 101472, 7690, 3190, 21, 414, 220, 960, 145792, 319, 51910, 492,
+      101472, 7690, 3190, 308, 220, 563, 330, 26950, 3541, 1299, 220, 1175, 21, 677, 145792, 492,
+      220, 28, 26, 3442, 308, 220, 563, 330, 26950, 3541, 1299, 220, 580, 21, 677, 145792, 492, 220,
+      28, 26, 3461, 308, 220, 677, 145792, 308, 105,
+    ],
+    en: [
+      405, 157114, 290, 1926, 4120, 517, 262, 42546, 303, 16145, 36419, 1278, 220, 580, 5990, 24,
+      220, 33, 17, 1835, 39, 1278, 220, 1175, 24, 220, 738, 17, 1835, 335, 3333, 1926, 9527, 20,
+      20046, 24, 4183, 9527, 21, 414, 220, 960, 24533, 319, 12718, 492, 4183, 9527, 308, 220, 563,
+      330, 20046, 1299, 220, 1175, 21, 677, 24533, 492, 220, 28, 26, 3442, 308, 220, 563, 330,
+      20046, 1299, 220, 580, 21, 677, 24533, 492, 220, 28, 26, 3461, 308, 220, 677, 24533, 308, 105,
+    ],
+  },
+  contrato: {
+    pt: [
+      1387, 96026, 2758, 220, 35, 18970, 38, 2252, 57641, 932, 26, 12572, 10556, 2345, 31262, 54292,
+      642, 78181, 388, 3759, 34767, 23179, 119081, 9633, 36558, 1429, 62677, 336, 220, 1028, 330,
+      497, 14290, 21, 24449, 26, 10826, 35131, 13715, 2049, 14443, 262, 1049, 1166, 642, 57641, 932,
+      43716, 80003, 336, 7376, 127072, 24, 325, 486, 166956, 336, 115840, 12727, 3541, 117421, 1181,
+      2231, 96026, 2758, 220, 33, 18970, 91736, 932, 881, 60627, 1429, 220, 30, 330, 2128, 280, 21,
+      14592, 26,
+    ],
+    en: [
+      51869, 220, 35, 38, 12053, 3074, 26, 56188, 12537, 1719, 60611, 544, 16225, 9627, 220, 1028,
+      330, 64498, 21, 4675, 19, 7247, 8279, 14164, 26, 13584, 45910, 1020, 328, 290, 60970, 4282,
+      9608, 446, 12486, 436, 262, 434, 62599, 9362, 24, 341, 290, 137362, 46205, 910, 28340, 310,
+      129154, 220, 33, 9608, 15416, 310, 5581, 393, 220, 30, 330, 21248, 21, 2711, 26,
+    ],
+  },
+  conversa: {
+    pt: [
+      15070, 15070, 4589, 71732, 2466, 682, 11367, 185750, 27292, 289, 85335, 11868, 79775, 336,
+      27527, 51358, 224, 24331, 522, 569, 3848, 16927, 35379, 24, 13229, 682, 11230, 32463, 103976,
+      9890, 787, 5504, 1734, 4536, 43, 1258, 1561, 881, 5521, 220, 859, 1369, 24, 11935, 55997,
+      81281, 336, 450, 3615, 53363,
+    ],
+    en: [
+      97272, 372, 12337, 11081, 650, 40638, 913, 122699, 3357, 51358, 224, 5749, 134996, 2863, 24,
+      2734, 768, 328, 42552, 618, 341, 5290, 650, 262, 23886, 43, 27088, 446, 1609, 310, 1933, 220,
+      859, 1369, 24, 1910, 58137, 33941,
+    ],
+  },
+  tutorial: {
+    pt: [
+      14963, 65615, 486, 4094, 21090, 641, 34038, 24, 106554, 289, 15752, 1181, 41797, 139154, 325,
+      59879, 289, 50836, 47403, 26, 16655, 135571, 289, 59117, 336, 110668, 24, 73596, 486, 29276,
+      130573, 118105, 325, 105238, 262, 41797, 4550, 39117, 26, 1562, 77476, 1446, 64460, 336, 6395,
+      36300, 24, 177470, 459, 11367, 6005, 42935, 262, 68888, 641, 11181, 182688, 916, 63453, 26,
+    ],
+    en: [
+      1361, 5372, 290, 109612, 21250, 24, 3224, 290, 15752, 310, 290, 5608, 13899, 341, 2491, 290,
+      5712, 3649, 26, 1573, 31233, 290, 8597, 2017, 24, 68282, 290, 3854, 30662, 341, 19971, 290,
+      4550, 39117, 13899, 26, 1862, 650, 2556, 262, 21122, 2643, 24, 2797, 511, 650, 583, 1723, 290,
+      11181, 4518, 15882, 310, 290, 63453, 26,
+    ],
+  },
+};
+
+describe("adaptador tiktoken: Llama 4", () => {
+  conferirExemplos(llama4, REFERENCIA_LLAMA4, "tiktoken");
+
+  it("o nome de um token especial é contado como texto, sem o token especial", () => {
+    const texto = "<|begin_of_text|> fim";
+    const { ids, bytes } = llama4.contar(texto);
+
+    // Referência: o `encode_ordinary`, que conta o nome como texto comum.
+    assert.deepEqual(Array.from(ids), [40, 104, 5286, 10207, 9786, 159276, 33661]);
+    assert.equal(UTF8.decode(bytes), texto);
+  });
+
+  it("o 🧾 partido em três tokens e juntado num pedaço só", () => {
+    const { ids, bytes, fronteiras } = llama4.contar(" 🧾");
+
+    assert.deepEqual(Array.from(ids), [9522, 113, 135]);
+    assert.deepEqual(
+      pedacosLegiveis(bytes, fronteiras).map((pedaco) => pedaco.texto),
+      [" 🧾"],
+    );
+  });
+
+  it("texto vazio: nenhum token", () => {
+    const { ids, bytes, fronteiras } = llama4.contar("");
+
+    assert.equal(ids.length, 0);
+    assert.equal(bytes.length, 0);
+    assert.equal(fronteiras.length, 0);
+  });
+
+  it("o vocabulário tem os 200 mil ranks, de 0 a 199999", () => {
+    const ranks = lerRanks(ranksLlama4);
+
+    assert.equal(ranks.length, 200_000);
+    assert.equal(ranks[199_999], "(ge");
+  });
+});
+
+describe("lerRanks: o arquivo no formato do tiktoken", () => {
+  // "a", "b", "ab", um byte que não é UTF-8 (0xFF) e o U+FEFF (EF BB BF).
+  const BEM_FORMADO = "YQ== 0\nYg== 1\nYWI= 2\n/w== 3\n77u/ 4\n";
+
+  it("lê cada linha como texto, ou como bytes quando não é UTF-8 válido", () => {
+    const ranks = lerRanks(BEM_FORMADO);
+
+    assert.deepEqual(ranks.slice(0, 3), ["a", "b", "ab"]);
+    assert.deepEqual(ranks[3], new Uint8Array([0xff]));
+    assert.equal(ranks[4], "\uFEFF");
+  });
+
+  it("aceita o arquivo sem a quebra de linha do fim", () => {
+    assert.deepEqual(lerRanks("YQ== 0\nYg== 1"), ["a", "b"]);
+  });
+
+  for (const [rotulo, texto, erro] of /** @type {const} */ ([
+    ["dois espaços", "YQ==  0\n", /linha 1 fora do formato/],
+    ["sem espaço", "YQ==0\n", /linha 1 fora do formato/],
+    ["rank negativo", "YQ== -1\n", /linha 1 fora do formato/],
+    ["rank com zero à esquerda", "YQ== 0\nYg== 01\n", /linha 2 fora do formato/],
+    ["linha em branco no meio", "YQ== 0\n\nYg== 1\n", /linha 2 fora do formato/],
+    ["fim de linha CRLF", "YQ== 0\r\nYg== 1\r\n", /linha 1 fora do formato/],
+    ["rank pulado", "YQ== 0\nYg== 2\n", /linha 2: rank 2 fora de ordem \(esperado 1\)/],
+    ["rank repetido", "YQ== 0\nYg== 0\n", /linha 2: rank 0 fora de ordem/],
+    ["base64 que não decodifica", "YQ== 0\nY 1\n", /linha 2: base64 inválido/],
+    ["arquivo vazio", "", /arquivo de ranks vazio/],
+  ])) {
+    it(`recusa ${rotulo}; controle: o bem formado passa`, () => {
+      assert.throws(() => lerRanks(texto), erro);
+      assert.equal(lerRanks(BEM_FORMADO).length, 5);
+    });
+  }
 });

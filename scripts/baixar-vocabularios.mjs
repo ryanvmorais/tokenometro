@@ -5,8 +5,8 @@
  * Cada arquivo vem de um endereço fixado num commit e só é gravado se o SHA-256 bater com o da
  * tabela. Os arquivos ficam versionados: trocar um vocabulário é mudar a tabela e rodar o script
  * de novo, e a troca aparece no diff. Ao lado de cada vocabulário vai a licença dele, porque
- * servir o arquivo é redistribuí-lo; o do Llama 3 leva também a política de uso aceitável, que a
- * licença incorpora.
+ * servir o arquivo é redistribuí-lo; o do Llama 4 leva também a política de uso aceitável, que a
+ * licença incorpora, e o `NOTICE` que ela exige, escrito pelo projeto e só conferido aqui.
  *
  * Um arquivo marcado com `compactar` é gravado em JSON compacto, sem os espaços do publicado,
  * para caber no limite por arquivo da hospedagem. O conteúdo não muda: o script confere o hash do
@@ -35,7 +35,9 @@ import { isDeepStrictEqual } from "node:util";
 // ---------------------------------------------------------------------------
 
 /**
- * @typedef {object} ArquivoDeVocabulario
+ * Um arquivo baixado da origem.
+ *
+ * @typedef {object} ArquivoPublicado
  * @property {string} nome O nome gravado na pasta do vocabulário.
  * @property {"huggingface" | "github"} fonte Onde o arquivo está publicado.
  * @property {string} repositorio O repositório de origem, como `dono/nome`.
@@ -47,6 +49,19 @@ import { isDeepStrictEqual } from "node:util";
  */
 
 /**
+ * Um arquivo escrito pelo projeto e versionado ao lado do vocabulário, como o `NOTICE` que a
+ * licença do Llama 4 exige e a origem não traz (ADR-10 da spec 003). O script não o baixa nem o
+ * grava: só confere o hash do que está no disco.
+ *
+ * @typedef {object} ArquivoDoProjeto
+ * @property {string} nome O nome do arquivo na pasta do vocabulário.
+ * @property {"projeto"} fonte Marca o arquivo como do projeto.
+ * @property {string} sha256 O hash do arquivo versionado, em hexadecimal.
+ */
+
+/** @typedef {ArquivoPublicado | ArquivoDoProjeto} ArquivoDeVocabulario */
+
+/**
  * @typedef {object} Vocabulario
  * @property {string} id O id do catálogo, também o nome da pasta.
  * @property {string} licenca O nome da licença.
@@ -56,41 +71,48 @@ import { isDeepStrictEqual } from "node:util";
 /**
  * Os vocabulários abertos, com o commit e o hash de cada arquivo.
  *
- * O repositório do Llama 3 é uma cópia sem cadastro do vocabulário oficial, que traz a licença,
- * mas não a política de uso: ela vem do repositório oficial da Meta no GitHub. O repositório do
- * Mistral Nemo declara a Apache-2.0 sem trazer o texto dela, que vem do `mistral-common`, a
- * biblioteca de tokenização da própria Mistral AI, sob a mesma licença.
+ * O Llama 4 vem do repositório oficial da Meta no GitHub, publicado sem aceite, no formato do
+ * `tiktoken` (ADR-4 da spec 003). O `tokenizer.model` é gravado byte a byte com o nome
+ * `tokenizer.model.txt`: a hospedagem só comprime o arquivo com um tipo de texto, e é pela
+ * extensão que ela dá o tipo (sem ela, o arquivo sai sem compressão, com o dobro do tamanho). O
+ * repositório do Mistral Nemo declara a Apache-2.0 sem trazer o texto dela, que vem do
+ * `mistral-common`, a biblioteca de tokenização da própria Mistral AI, sob a mesma licença.
  *
  * @type {readonly Vocabulario[]}
  */
 export const VOCABULARIOS = Object.freeze([
   {
-    id: "llama-3",
-    licenca: "Llama 3 Community License",
+    id: "llama-4",
+    licenca: "Llama 4 Community License",
     arquivos: [
       {
-        nome: "tokenizer.json",
-        fonte: "huggingface",
-        repositorio: "Xenova/llama3-tokenizer",
-        commit: "72bff9ee09897a16b3b4b2b9995fecb0bfa7dbe6",
-        caminho: "tokenizer.json",
-        sha256: "c05a3c2174e9edd5be19dc5a0748c42a9037bec2811ce062728bfd71f8702d78",
+        nome: "tokenizer.model.txt",
+        fonte: "github",
+        repositorio: "meta-llama/llama-models",
+        commit: "0e0b8c519242d5833d8c11bffc1232b77ad7f301",
+        caminho: "models/llama4/tokenizer.model",
+        sha256: "d0bdbaf59b0762c8c807617e2d8ea51420eb1b1de266df2495be755c8e0ed6ed",
       },
       {
         nome: "LICENSE",
-        fonte: "huggingface",
-        repositorio: "Xenova/llama3-tokenizer",
-        commit: "72bff9ee09897a16b3b4b2b9995fecb0bfa7dbe6",
-        caminho: "LICENSE",
-        sha256: "475211637354ce4c14b9c3dacccbefbaba735fe1b0db97d6c4fd11cd1356819f",
+        fonte: "github",
+        repositorio: "meta-llama/llama-models",
+        commit: "0e0b8c519242d5833d8c11bffc1232b77ad7f301",
+        caminho: "models/llama4/LICENSE",
+        sha256: "6b346865267ef58a4592287a99e9417178223c9300e9da361ce7801be6dea61f",
       },
       {
         nome: "USE_POLICY.md",
         fonte: "github",
-        repositorio: "meta-llama/llama3",
-        commit: "223e08fc54cf48f41de35747892f8f775ad09cf5",
-        caminho: "USE_POLICY.md",
-        sha256: "716a6b46e9bc75220c7b78f27382f7d0b8ca4c95818661a0936c081708f87f7c",
+        repositorio: "meta-llama/llama-models",
+        commit: "0e0b8c519242d5833d8c11bffc1232b77ad7f301",
+        caminho: "models/llama4/USE_POLICY.md",
+        sha256: "bbf009b29f1dc413c2b3c9abb12637b0cdffa350cd0a3bd6eba89b270fc9e83f",
+      },
+      {
+        nome: "NOTICE",
+        fonte: "projeto",
+        sha256: "b550af6a77c08f976bdfd836062bf9fee8411a13d2d8e5d69236644578008062",
       },
     ],
   },
@@ -156,7 +178,7 @@ export const LIMITE_POR_ARQUIVO = 25 * 1024 * 1024;
 /**
  * Monta o endereço de um arquivo, fixado no commit da tabela.
  *
- * @param {ArquivoDeVocabulario} arquivo O arquivo da tabela.
+ * @param {ArquivoPublicado} arquivo O arquivo da tabela.
  * @returns {string} O endereço do conteúdo bruto do arquivo naquele commit.
  */
 export const enderecoDoArquivo = ({ fonte, repositorio, commit, caminho }) =>
@@ -176,11 +198,12 @@ export const calcularSha256 = (conteudo) => createHash("sha256").update(conteudo
  * Diz qual hash o arquivo gravado em `public/vocabularios/` tem de ter.
  *
  * @param {ArquivoDeVocabulario} arquivo O arquivo da tabela.
- * @returns {string | undefined} O `sha256Salvo` se o arquivo é compactado, senão o `sha256`;
- *   `undefined` se a tabela marca `compactar` sem o `sha256Salvo`.
+ * @returns {string | undefined} O `sha256Salvo` se o arquivo é compactado, senão o `sha256`
+ *   (também o de um arquivo do projeto); `undefined` se a tabela marca `compactar` sem o
+ *   `sha256Salvo`.
  */
-export const hashGravado = ({ compactar, sha256, sha256Salvo }) =>
-  compactar ? sha256Salvo : sha256;
+export const hashGravado = (arquivo) =>
+  arquivo.fonte !== "projeto" && arquivo.compactar ? arquivo.sha256Salvo : arquivo.sha256;
 
 // O publicado tem de ser UTF-8 válido: um byte errado viraria "�" em silêncio, e o compacto
 // deixaria de ser o mesmo conteúdo.
@@ -264,6 +287,13 @@ export const baixarVocabularios = async ({
       if (noDisco !== null && calcularSha256(noDisco) === esperadoNoDisco) {
         resultados.push({ id, nome: arquivo.nome, situacao: "igual", bytes: noDisco.length });
         continue;
+      }
+      // O arquivo do projeto não tem de onde baixar: ausente ou diferente, a rodada para.
+      if (arquivo.fonte === "projeto") {
+        throw new Error(
+          `${id}/${arquivo.nome}: arquivo do projeto ausente ou com o SHA-256 diferente do da ` +
+            `tabela (${arquivo.sha256}); ele não vem da origem. Nada foi gravado.`,
+        );
       }
 
       const endereco = enderecoDoArquivo(arquivo);

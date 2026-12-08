@@ -50,15 +50,15 @@ Bloqueada por: nenhuma.
 
 Bloqueada por: Etapa 0.
 
-- [ ] `scripts/copiar-dependencias.mjs`: o `GptEncoding.js` e o módulo das constantes de padrão do `gpt-tokenizer` entre as entradas; o teste com os pacotes de verdade importa a cópia isolada. — ADR-4
-- [ ] `public/js/adaptadores/tiktoken.js`: o leitor de ranks (`<base64> <rank>` por linha), que recusa linha fora do formato e rank fora de ordem, e o adaptador que monta o `GptEncoding` com o `O200K_TOKEN_SPLIT_REGEX` e nenhum token especial. `tokenizador.worker.js` escolhe o adaptador `tiktoken`. — ADR-4
-- [ ] `scripts/baixar-vocabularios.mjs`: a entrada do Llama 4 (`tokenizer.model`, `LICENSE` e `USE_POLICY.md` de `meta-llama/llama-models`, `models/llama4/`, fixados num commit) e o `NOTICE` marcado como do projeto; a do Llama 3 sai. Rodar `pnpm vocabularios:baixar`. — RF-02, ADR-4, ADR-10, ADR-12
-- [ ] `public/vocabularios/llama-4/NOTICE` com o texto que a licença fixa; `test/vocabularios.test.js` o compara com a frase. — ADR-10
-- [ ] `test/adaptadores.test.js`: os ids do Llama 4 para os doze textos, gerados uma vez pelo `encode_ordinary` do `tiktoken` com o `tokenizer.model` e o `O200K_PATTERN` (o comando num comentário), e a ida e volta dos bytes; o leitor de ranks com um texto montado, nos casos bom e ruins. — RNF-04, ADR-4
-- [ ] `public/js/catalogo.js`: o Llama 4 no lugar do Llama 3 (adaptador `tiktoken`, "Llama 4 Scout e Maverick", selo "Built with Llama", licença), com o `bytesDownload` medido; `test/catalogo.test.js` acompanha. — RF-01, RF-03, ADR-13 da spec 001
-- [ ] `public/licencas.html`: a seção do Llama 4 com o repositório, o commit, o contrato, a política de uso e o `NOTICE`; a do Llama 3 sai. `test/paginas.test.js` acompanha. — RF-02, RF-04
-- [ ] O card do Llama 4, com o selo, igual ao desenho de referência a 390 e 1280 px, nos dois temas. Anotar o tempo de carregamento do vocabulário num celular. — RNF-06, RF-03
-- [ ] Portão de qualidade.
+- [x] `scripts/copiar-dependencias.mjs`: o `GptEncoding.js` e o módulo das constantes de padrão do `gpt-tokenizer` entre as entradas; o teste com os pacotes de verdade importa a cópia isolada. — ADR-4
+- [x] `public/js/adaptadores/tiktoken.js`: o leitor de ranks (`<base64> <rank>` por linha), que recusa linha fora do formato e rank fora de ordem, e o adaptador que monta o `GptEncoding` com o `O200K_TOKEN_SPLIT_REGEX` e nenhum token especial. `tokenizador.worker.js` escolhe o adaptador `tiktoken`. — ADR-4
+- [x] `scripts/baixar-vocabularios.mjs`: a entrada do Llama 4 (`tokenizer.model`, `LICENSE` e `USE_POLICY.md` de `meta-llama/llama-models`, `models/llama4/`, fixados num commit) e o `NOTICE` marcado como do projeto; a do Llama 3 sai. Rodar `pnpm vocabularios:baixar`. — RF-02, ADR-4, ADR-10, ADR-12 — Servido como `tokenizer.model.txt` (desvio 3 do design).
+- [x] `public/vocabularios/llama-4/NOTICE` com o texto que a licença fixa; `test/vocabularios.test.js` o compara com a frase. — ADR-10
+- [x] `test/adaptadores.test.js`: os ids do Llama 4 para os doze textos, gerados uma vez pelo `encode_ordinary` do `tiktoken` com o `tokenizer.model` e o `O200K_PATTERN` (o comando num comentário), e a ida e volta dos bytes; o leitor de ranks com um texto montado, nos casos bom e ruins. — RNF-04, ADR-4
+- [x] `public/js/catalogo.js`: o Llama 4 no lugar do Llama 3 (adaptador `tiktoken`, "Llama 4 Scout e Maverick", selo "Built with Llama", licença), com o `bytesDownload` medido; `test/catalogo.test.js` acompanha. — RF-01, RF-03, ADR-13 da spec 001
+- [x] `public/licencas.html`: a seção do Llama 4 com o repositório, o commit, o contrato, a política de uso e o `NOTICE`; a do Llama 3 sai. `test/paginas.test.js` acompanha. — RF-02, RF-04
+- [x] O card do Llama 4, com o selo, igual ao desenho de referência a 390 e 1280 px, nos dois temas. Anotar o tempo de carregamento do vocabulário num celular. — RNF-06, RF-03 — Zero diferença nos 4 pares. Da escolha à contagem: 0,9 s com a CPU 4 vezes mais lenta, em localhost (emulação; nas notas do design).
+- [x] Portão de qualidade. — Prettier, ESLint e `tsc` sem erro; 623 testes, 623 passando.
 
 ## Etapa 3 — Qwen4 e Mistral Large 4
 

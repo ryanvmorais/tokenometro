@@ -725,7 +725,7 @@ details[open] > .menu-botao::before {
   line-height: 1.25;
 }
 
-/* O selo que a licença do Llama 3 exige junto do nome (RF-13), na linha de baixo do cartão. */
+/* O selo que a licença do Llama 4 exige junto do nome (RF-03), na linha de baixo do cartão. */
 .selo {
   grid-column: 1 / -1;
   justify-self: start;
@@ -1264,7 +1264,7 @@ details[open] > .menu-botao::before {
   gap: 16px;
 }
 
-/* O Llama 3 é o único com obrigação além da licença: a borda de cima na cor do sinal. */
+/* O Llama 4 é o único com obrigação além da licença: a borda de cima na cor do sinal. */
 .licenca-destaque {
   border-top: 4px solid var(--acao);
 }

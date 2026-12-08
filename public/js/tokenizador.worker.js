@@ -11,12 +11,15 @@
 
 import { criarAdaptadorHuggingFace } from "./adaptadores/huggingface.js";
 import { criarAdaptadorOpenAI } from "./adaptadores/openai.js";
+import { criarAdaptadorTiktoken } from "./adaptadores/tiktoken.js";
 import { buscarTokenizador } from "./catalogo.js";
 import { criarTratador } from "./mensagens.js";
 
 /** @typedef {import("./mensagens.js").Adaptador} Adaptador */
 /** @typedef {import("./mensagens.js").PedidoAoWorker} PedidoAoWorker */
 /** @typedef {import("./adaptadores/openai.js").ModuloOpenAI} ModuloOpenAI */
+/** @typedef {import("./adaptadores/tiktoken.js").ModuloGptEncoding} ModuloGptEncoding */
+/** @typedef {import("./adaptadores/tiktoken.js").ModuloPadroes} ModuloPadroes */
 /** @typedef {import("./adaptadores/huggingface.js").ClasseTokenizer} ClasseTokenizer */
 
 /**
@@ -49,6 +52,22 @@ const carregarAdaptador = async (id) => {
 
   if (tokenizador.adaptador === "openai") {
     return criarAdaptadorOpenAI(/** @type {ModuloOpenAI} */ (await import(doSite(modulo))));
+  }
+
+  if (tokenizador.adaptador === "tiktoken") {
+    // O `GptEncoding`, o módulo dos padrões de divisão e o arquivo de ranks, ao mesmo tempo.
+    const [, padroes = "", ranks = ""] = tokenizador.arquivos;
+    const [moduloEncoding, moduloPadroes, resposta] = await Promise.all([
+      import(doSite(modulo)),
+      import(doSite(padroes)),
+      fetch(doSite(ranks)),
+    ]);
+    if (!resposta.ok) throw new Error(`vocabulário respondeu ${resposta.status}`);
+    return criarAdaptadorTiktoken(
+      /** @type {ModuloGptEncoding} */ (moduloEncoding),
+      /** @type {ModuloPadroes} */ (moduloPadroes),
+      await resposta.text(),
+    );
   }
 
   // Modelo aberto: a biblioteca e o `tokenizer.json` chegam ao mesmo tempo.

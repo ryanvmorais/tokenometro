@@ -11,7 +11,7 @@
 // @ts-check
 
 /**
- * @typedef {"o200k_base" | "cl100k_base" | "llama-3" | "qwen3" | "mistral-nemo"} IdDoTokenizador
+ * @typedef {"o200k_base" | "cl100k_base" | "llama-4" | "qwen3" | "mistral-nemo"} IdDoTokenizador
  */
 
 /**
@@ -26,10 +26,11 @@
  * @property {string} nome O nome mostrado.
  * @property {"OpenAI" | "Meta" | "Alibaba" | "Mistral AI"} familia Quem publica o tokenizador.
  * @property {string} modelos Os modelos que o usam, como a página os mostra.
- * @property {"openai" | "huggingface"} adaptador Qual adaptador conta com ele
+ * @property {"openai" | "tiktoken" | "huggingface"} adaptador Qual adaptador conta com ele
  *   (`public/js/adaptadores/`).
  * @property {string[]} arquivos O que o worker carrega, relativo à raiz do site: no adaptador
- *   `openai`, o módulo do encoding; no `huggingface`, a biblioteca e o `tokenizer.json`, nessa
+ *   `openai`, o módulo do encoding; no `tiktoken`, o `GptEncoding`, o módulo dos padrões de
+ *   divisão e o arquivo de ranks; no `huggingface`, a biblioteca e o `tokenizer.json`, nessa
  *   ordem.
  * @property {number} bytesDownload O que o visitante baixa: os arquivos e o que eles importam,
  *   comprimidos em brotli de nível 4 (ADR-13).
@@ -72,20 +73,28 @@ export const CATALOGO = Object.freeze([
     licenca: { nome: "MIT", caminho: "vendor/gpt-tokenizer/LICENSE" },
     selo: null,
   },
-  // Os modelos abertos: a mesma biblioteca lê o `tokenizer.json` de cada um, versionado em
-  // `vocabularios/` (ADR-7). O tamanho soma a biblioteca, que o navegador baixa uma vez só.
+  // Os modelos abertos, com os vocabulários versionados em `vocabularios/` (ADR-7). O tamanho
+  // soma o que lê cada um, que o navegador baixa uma vez só.
   {
-    id: "llama-3",
-    nome: "Llama 3",
+    id: "llama-4",
+    nome: "Llama 4",
     familia: "Meta",
-    modelos: "Llama 3 e 3.1",
-    adaptador: "huggingface",
-    arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/llama-3/tokenizer.json"],
-    bytesDownload: 2_217_685,
-    licenca: { nome: "Llama 3 Community License", caminho: "vocabularios/llama-3/LICENSE" },
-    // A licença exige o selo à vista em quem distribui o vocabulário (RF-13).
-    selo: "Built with Meta Llama 3",
+    modelos: "Llama 4 Scout e Maverick",
+    adaptador: "tiktoken",
+    // O vocabulário da Meta, no formato do `tiktoken`, contado pelo `GptEncoding` do
+    // `gpt-tokenizer` com o padrão de divisão do o200k_base (ADR-4 da spec 003). Os dois
+    // módulos importam mais 19, todos sem vocabulário.
+    arquivos: [
+      "vendor/gpt-tokenizer/esm/GptEncoding.js",
+      "vendor/gpt-tokenizer/esm/encodingParams/constants.js",
+      "vocabularios/llama-4/tokenizer.model.txt",
+    ],
+    bytesDownload: 1_728_034,
+    licenca: { nome: "Llama 4 Community License", caminho: "vocabularios/llama-4/LICENSE" },
+    // A licença exige o selo à vista em quem distribui o vocabulário (RF-03).
+    selo: "Built with Llama",
   },
+  // A mesma biblioteca lê o `tokenizer.json` dos outros modelos abertos.
   {
     id: "qwen3",
     nome: "Qwen3",
