@@ -25,6 +25,9 @@ pnpm dependencias:copiar
 # Baixa os vocabulários abertos da tabela do script e confere o SHA-256 (só o que falta ou mudou)
 pnpm vocabularios:baixar
 
+# Confere o site no ar contra public/ (precisa do public/vendor/ copiado; usa a rede)
+pnpm hospedagem:conferir
+
 # Roda todos os testes
 pnpm test
 
