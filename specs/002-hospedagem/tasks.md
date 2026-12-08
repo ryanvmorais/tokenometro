@@ -52,12 +52,12 @@ Bloqueada por: Etapa 1, Etapa 2.
 
 Entrega: o merge na `main` com o CI verde publica, confere e mede o endereço real; a suíte barra o workflow que alcance o segredo fora da `main`.
 
-- [ ] `.github/workflows/deploy.yml`: os passos do design, com `WRANGLER_VERSION` e `LHCI_VERSION` na versão mais nova publicada há mais de 7 dias no dia (conferida em `npm view <pacote> time`), `npm_config_min_release_age: "7"`, o ambiente `producao` e a concorrência sem cancelamento. — RF-02, RF-07, RNF-06, ADR-6
-- [ ] `.github/lighthouse/producao-mobile.json` e `producao-desktop.json`: o endereço da rota e as asserções do design. — RF-09, ADR-8
-- [ ] `test/workflow-deploy.test.js`: `uses:` por SHA, `ubuntu-26.04`, `persist-credentials: false`, os gatilhos só `workflow_run` do `CI` na `main` e `workflow_dispatch`, a condição de sucesso, `push` e repositório, `contents: read`, os segredos só no passo do deploy, o `--prod`, as versões fixas e a carência. Um texto de workflow com `pull_request` reprova. — RF-02, RF-07, RF-12, RNF-06
-- [ ] `test/descoberta.test.js`: o endereço dos limites do Lighthouse igual ao da rota. — RF-10, ADR-2
-- [ ] `CLAUDE.md` e `docs/stack.md`: Workers Static Assets, o `wrangler.json`, o `_headers`, o deploy, a conferência, o Lighthouse de produção, o ambiente e os nomes dos segredos, e a revisão manual das versões do `npx`. — RF-11, RNF-03
-- [ ] Portão de qualidade.
+- [x] `.github/workflows/deploy.yml`: os passos do design, com `WRANGLER_VERSION` e `LHCI_VERSION` na versão mais nova publicada há mais de 7 dias no dia (conferida em `npm view <pacote> time`), `npm_config_min_release_age: "7"`, o ambiente `producao` e a concorrência sem cancelamento. — RF-02, RF-07, RNF-06, ADR-6
+- [x] `.github/lighthouse/producao-mobile.json` e `producao-desktop.json`: o endereço da rota e as asserções do design. — RF-09, ADR-8
+- [x] `test/workflow-deploy.test.js`: `uses:` por SHA, `ubuntu-26.04`, `persist-credentials: false`, os gatilhos só `workflow_run` do `CI` na `main` e `workflow_dispatch`, a condição de sucesso, `push` e repositório, `contents: read`, os segredos só no passo do deploy, o `--prod`, as versões fixas e a carência. Um texto de workflow com `pull_request` reprova. — RF-02, RF-07, RF-12, RNF-06
+- [x] `test/descoberta.test.js`: o endereço dos limites do Lighthouse igual ao da rota. — RF-10, ADR-2
+- [x] `CLAUDE.md` e `docs/stack.md`: Workers Static Assets, o `wrangler.json`, o `_headers`, o deploy, a conferência, o Lighthouse de produção, o ambiente e os nomes dos segredos, e a revisão manual das versões do `npx`. — RF-11, RNF-03
+- [x] Portão de qualidade.
 
 ## Etapa 4 — No ar
 
