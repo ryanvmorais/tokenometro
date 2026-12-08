@@ -16,40 +16,13 @@ import { describe, it } from "node:test";
 
 import { parseHTML } from "linkedom";
 
+import { lerRegras } from "../scripts/conferir-hospedagem.mjs";
+
 // ---------------------------------------------------------------------------
 // APOIO
 // ---------------------------------------------------------------------------
 
 const PUBLIC = new URL("../public/", import.meta.url);
-
-/**
- * Lê as regras de um arquivo `_headers`: o caminho sem recuo, os cabeçalhos recuados embaixo
- * dele. Linha começada por `#` é comentário, e linha em branco separa as regras.
- *
- * @param {string} texto O conteúdo do arquivo.
- * @returns {Map<string, Map<string, string>>} Caminho → nome do cabeçalho (minúsculo) → valor.
- * @throws {Error} Se um cabeçalho aparece antes de qualquer caminho ou se repete na regra.
- */
-const lerRegras = (texto) => {
-  /** @type {Map<string, Map<string, string>>} */
-  const regras = new Map();
-  /** @type {Map<string, string> | undefined} */
-  let atual;
-  for (const linha of texto.split(/\r?\n/)) {
-    if (linha.trim() === "" || linha.trimStart().startsWith("#")) continue;
-    if (!/^\s/.test(linha)) {
-      atual = new Map();
-      regras.set(linha.trim(), atual);
-      continue;
-    }
-    if (atual === undefined) throw new Error(`cabeçalho fora de regra: ${linha.trim()}`);
-    const separador = linha.indexOf(":");
-    const nome = linha.slice(0, separador).trim().toLowerCase();
-    if (atual.has(nome)) throw new Error(`cabeçalho repetido: ${nome}`);
-    atual.set(nome, linha.slice(separador + 1).trim());
-  }
-  return regras;
-};
 
 /**
  * Lê a CSP da `<meta http-equiv>` de uma página.

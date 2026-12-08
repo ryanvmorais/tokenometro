@@ -17,7 +17,8 @@
     "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage",
     "dependencias:copiar": "node scripts/copiar-dependencias.mjs",
-    "vocabularios:baixar": "node scripts/baixar-vocabularios.mjs"
+    "vocabularios:baixar": "node scripts/baixar-vocabularios.mjs",
+    "hospedagem:conferir": "node scripts/conferir-hospedagem.mjs"
   },
   "dependencies": {
     "@fontsource-variable/chivo": "5.3.0",
