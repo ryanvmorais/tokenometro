@@ -668,10 +668,18 @@ describe("conferirComEspera", () => {
     assert.equal(resultado.tentativa, 3);
     assert.equal(resultado.tentativas, TENTATIVAS);
     assert.deepEqual(borda.pausas, [PAUSA_ENTRE_TENTATIVAS_MS, PAUSA_ENTRE_TENTATIVAS_MS]);
-    assert.deepEqual(borda.avisos, [
-      `Tentativa 1 de ${TENTATIVAS} falhou (1. Página inicial); de novo em 30 s.`,
-      `Tentativa 2 de ${TENTATIVAS} falhou (1. Página inicial); de novo em 30 s.`,
-    ]);
+    // Cada tentativa que falhou deixa a linha e a tabela dela: o detalhe da falha que a
+    // tentativa seguinte resolveu só fica no log.
+    assert.equal(borda.avisos.length, 4);
+    for (const [indice, tentativa] of [1, 2].entries()) {
+      assert.equal(
+        borda.avisos[2 * indice],
+        `Tentativa ${tentativa} de ${TENTATIVAS} falhou (1. Página inicial); de novo em 30 s.`,
+      );
+      const tabela = borda.avisos[2 * indice + 1] ?? "";
+      assert.match(tabela, /^## Conferência da hospedagem\n/);
+      assert.match(tabela, /\n\| 1\. Página inicial \| falhou \| index\.html: corpo diferente/);
+    }
   });
 
   it("um defeito que não passa reprova depois de todas as tentativas", async () => {
