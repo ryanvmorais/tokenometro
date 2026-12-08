@@ -382,7 +382,9 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar, catalogo = C
       problemas.push(`não abriu: ${erro instanceof Error ? erro.message : String(erro)}`);
     }
     const ok = problemas.length === 0;
-    verificacoes.push({ nome, ok, detalhe: [...problemas, resumo].filter(Boolean).join("; ") });
+    // Na falha, só os problemas: o resumo é o que a verificação diz quando passa ("corpo e
+    // cabeçalhos iguais") e contradiria o problema na mesma linha.
+    verificacoes.push({ nome, ok, detalhe: ok ? resumo : problemas.join("; ") });
   };
 
   /**
@@ -500,8 +502,13 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar, catalogo = C
         emBrotli += medida.cru;
       }
       const prometido = tokenizador.bytesDownload;
+      const proporcao = ((emBrotli / prometido) * 100).toFixed(1).replace(".", ",");
+      const medida = `br: ${formatarBytes(emBrotli)}, ${proporcao}% dos ${formatarBytes(prometido)}`;
       if (emBrotli > prometido * MARGEM_DA_COMPRESSAO) {
-        problemas.push(`acima de ${Math.round(MARGEM_DA_COMPRESSAO * 100)}% do catálogo`);
+        // A medida vai no problema: na falha, o resumo, que também a traz, não aparece.
+        problemas.push(
+          `acima de ${Math.round(MARGEM_DA_COMPRESSAO * 100)}% do catálogo: ${medida}`,
+        );
       }
 
       let comoChrome = 0;
@@ -512,11 +519,9 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar, catalogo = C
         comoChrome += medida.cru;
         codificacoes.add(medida.codificacao);
       }
-      const proporcao = ((emBrotli / prometido) * 100).toFixed(1).replace(".", ",");
       return (
-        `${arquivos.length} arquivos; br: ${formatarBytes(emBrotli)}, ${proporcao}% dos ` +
-        `${formatarBytes(prometido)} do catálogo; como o Chrome: ${formatarBytes(comoChrome)} ` +
-        `(${[...codificacoes].sort().join(", ")})`
+        `${arquivos.length} arquivos; ${medida} do catálogo; como o Chrome: ` +
+        `${formatarBytes(comoChrome)} (${[...codificacoes].sort().join(", ")})`
       );
     });
   }

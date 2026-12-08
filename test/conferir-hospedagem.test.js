@@ -540,11 +540,21 @@ describe("conferirHospedagem", () => {
     ["o http:// servido com 200", { httpCom200: true }, "8. http:// não é servido"],
   ];
 
+  /** @type {Promise<Awaited<ReturnType<typeof conferir>>> | undefined} */
+  let controle;
+
   for (const [defeito, defeitos, nome] of DEFEITOS) {
     it(`${defeito} reprova só a verificação ${nome}`, async () => {
       const resultado = await conferir(defeitos);
       assert.deepEqual(vermelhas(resultado), [nome]);
       assert.equal(resultado.ok, false);
+      // A falha diz só o que falhou: o resumo que a verificação dá quando passa ("corpo e
+      // cabeçalhos iguais") não entra, para não contradizer o problema na mesma linha.
+      controle ??= conferir({});
+      const resumoDoControle = detalheDe(await controle, nome);
+      const detalhe = detalheDe(resultado, nome);
+      assert.ok(resumoDoControle !== "" && detalhe !== "", `${nome}: detalhe vazio`);
+      assert.ok(!detalhe.includes(resumoDoControle), `${nome}: ${detalhe}`);
     });
   }
 
@@ -590,7 +600,11 @@ describe("conferirHospedagem", () => {
     it("111% do catálogo reprova só o tokenizador", async () => {
       const resultado = await conferir({}, await catalogoCom(1.11));
       assert.deepEqual(vermelhas(resultado), ["5. Vocabulário cl100k_base"]);
-      assert.match(detalheDe(resultado, "5. Vocabulário cl100k_base"), /^acima de 110%/);
+      // A medida vai na mensagem do problema, porque o resumo da verificação sai na falha.
+      assert.match(
+        detalheDe(resultado, "5. Vocabulário cl100k_base"),
+        /^acima de 110% do catálogo: br: [\d.]+ B, 111,0% dos [\d.]+ B$/,
+      );
     });
   });
 
