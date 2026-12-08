@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" role="img" aria-label="Tokenômetro">
+  <title>Tokenômetro</title>
+  <rect width="36" height="36" rx="8" fill="#17181a" />
+  <g transform="translate(0 -3)">
+    <path d="M5 27 A13 13 0 0 1 31 27" fill="none" stroke="#f0f0ee" stroke-width="4" />
+    <path d="M5 27 A13 13 0 0 1 8.4 18.2" fill="none" stroke="#ff6a13" stroke-width="4" />
+    <line x1="18" y1="27" x2="9.5" y2="20" stroke="#ff6a13" stroke-width="3.4" stroke-linecap="round" />
+    <circle cx="18" cy="27" r="3.4" fill="#f0f0ee" />
+  </g>
+</svg>

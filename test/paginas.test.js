@@ -10,6 +10,10 @@
  * Na página de licenças (RF-12), cada texto é conferido contra o arquivo que a seção aponta, e
  * as versões e os commits citados, contra o `package.json` e a tabela dos vocabulários: subir uma
  * dependência ou trocar um vocabulário sem atualizar a página reprova aqui.
+ *
+ * A 404 aparece em qualquer endereço, então tudo o que ela carrega e cada link do site partem da
+ * raiz. Os ícones e a imagem social que as páginas citam precisam existir, com as medidas do
+ * design (desvio 8).
  */
 
 // @ts-check
@@ -278,7 +282,7 @@ describe("licencas.html", async () => {
       el.getAttribute("href"),
     );
 
-    assert.deepEqual(folhas, ["css/pagina.css"]);
+    assert.deepEqual(folhas, ["favicon.svg", "apple-touch-icon.png", "css/pagina.css"]);
     for (const folha of folhas) await access(new URL(folha ?? "", PUBLIC));
   });
 
@@ -379,6 +383,111 @@ describe("licencas.html", async () => {
       [...new Set(citados.map((achado) => achado[1]))].sort(),
       [...new Set(arquivos.map((a) => a.repositorio))].sort(),
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// PÁGINA 404, ÍCONES E PRÉVIA SOCIAL
+// ---------------------------------------------------------------------------
+
+/**
+ * Lê a largura e a altura de um PNG, do cabeçalho `IHDR`.
+ *
+ * @param {Buffer} png O arquivo.
+ * @returns {[number, number]} A largura e a altura, em pixels.
+ */
+const medidasDoPng = (png) => {
+  assert.equal(png.subarray(1, 4).toString("latin1"), "PNG");
+  return [png.readUInt32BE(16), png.readUInt32BE(20)];
+};
+
+describe("404.html", async () => {
+  const html = await readFile(new URL("404.html", PUBLIC), "utf8");
+  const { document } = parseHTML(html);
+
+  it("declara a CSP do design, não carrega nada de fora e não tem script (RNF-02)", () => {
+    assert.equal(lerCsp(html)?.replace(/\s+/g, " ").trim(), CSP);
+    assert.deepEqual(conferirHtml(html), []);
+    assert.equal(document.querySelector("script"), null);
+  });
+
+  it("carrega a folha e os ícones a partir da raiz, e eles existem em public/", async () => {
+    const recursos = [...document.querySelectorAll("link[href]")].map((el) =>
+      el.getAttribute("href"),
+    );
+
+    // Servida em qualquer endereço, ela não pode ter caminho relativo: em /a/b, o "css/"
+    // apontaria para /a/css/.
+    assert.deepEqual(recursos, ["/favicon.svg", "/apple-touch-icon.png", "/css/pagina.css"]);
+    for (const recurso of recursos) await access(new URL(`.${recurso}`, PUBLIC));
+  });
+
+  it("os links do próprio site partem da raiz e levam a páginas que existem", async () => {
+    const internos = [...document.querySelectorAll("a[href]:not([target])")].map(
+      (link) => link.getAttribute("href") ?? "",
+    );
+
+    assert.deepEqual(internos, ["/", "/#como-funciona", "/licencas.html", "/"]);
+    for (const link of internos) {
+      const caminho = link.replace(/#.*$/, "");
+      await access(new URL(caminho === "/" ? "index.html" : `.${caminho}`, PUBLIC));
+    }
+  });
+
+  it("os links que abrem em nova aba levam rel=noopener e o aviso para o leitor de tela", () => {
+    const externos = [...document.querySelectorAll('a[target="_blank"]')];
+
+    assert.ok(externos.length > 0);
+    for (const link of externos) {
+      assert.match(link.getAttribute("rel") ?? "", /\bnoopener\b/, link.textContent ?? "");
+      assert.equal(link.querySelector(".so-leitor")?.textContent, " (abre em nova aba)");
+    }
+  });
+});
+
+describe("ícones e prévia social (desvio 8 do design)", async () => {
+  const paginas = await Promise.all(
+    ["index.html", "licencas.html", "404.html"].map(async (nome) => ({
+      nome,
+      document: parseHTML(await readFile(new URL(nome, PUBLIC), "utf8")).document,
+    })),
+  );
+
+  it("cada página aponta o favicon em SVG e o ícone de app", () => {
+    for (const { nome, document } of paginas) {
+      const icone = document.querySelector('link[rel="icon"]');
+      assert.equal(icone?.getAttribute("type"), "image/svg+xml", nome);
+      assert.match(icone?.getAttribute("href") ?? "", /^\/?favicon\.svg$/, nome);
+      assert.match(
+        document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href") ?? "",
+        /^\/?apple-touch-icon\.png$/,
+        nome,
+      );
+    }
+  });
+
+  it("o ícone de app tem 180 × 180 e a imagem social, 1280 × 640", async () => {
+    assert.deepEqual(
+      medidasDoPng(await readFile(new URL("apple-touch-icon.png", PUBLIC))),
+      [180, 180],
+    );
+    assert.deepEqual(medidasDoPng(await readFile(new URL("social.png", PUBLIC))), [1280, 640]);
+  });
+
+  it("a página principal declara a prévia grande, com a imagem que existe em public/", async () => {
+    const { document } = /** @type {(typeof paginas)[number]} */ (paginas[0]);
+    /** @param {string} nome */
+    const meta = (nome) =>
+      document
+        .querySelector(`meta[property="${nome}"], meta[name="${nome}"]`)
+        ?.getAttribute("content");
+
+    assert.equal(meta("twitter:card"), "summary_large_image");
+    assert.equal(meta("og:title"), document.querySelector("title")?.textContent);
+    assert.ok(meta("og:description"));
+    assert.ok(meta("og:image:alt"));
+    assert.deepEqual([meta("og:image:width"), meta("og:image:height")], ["1280", "640"]);
+    await access(new URL(meta("og:image") ?? "", PUBLIC));
   });
 });
 

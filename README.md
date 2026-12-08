@@ -12,7 +12,17 @@ As APIs de modelos de IA cobram por token e medem o limite de contexto em tokens
 
 Ele é feito para quem usa a API de um modelo de IA e quer entender a conta, e para quem ensina ou estuda como esses modelos leem um texto. É JavaScript puro, sem build e sem servidor: o texto colado não sai do navegador.
 
-> **Status:** em construção. A página ainda não está no ar. O que existe hoje é a página principal completa, com cinco tokenizadores: o `o200k_base` (GPT-4o, GPT-4.1 e GPT-5) e o `cl100k_base` (GPT-4 e GPT-3.5), da OpenAI, e os dos modelos abertos Llama 3, Qwen3 e Mistral Nemo, carregados só quando escolhidos. Ela traz os dois campos quebrados em tokens no navegador, o imposto do português na faixa de abertura, seis exemplos prontos e a tabela que compara os tokenizadores carregados, com os testes e o CI. A página de licenças traz o texto completo da licença de cada vocabulário, biblioteca e fonte servidos.
+> **Status:** em construção. A página ainda não está no ar; tudo o que está descrito abaixo já funciona e tem testes.
+
+## O que ele faz
+
+- **Compara português e inglês:** dois campos, um para cada língua, com até 10.000 caracteres cada. A contagem de tokens e de caracteres de cada campo se atualiza logo que você para de escrever.
+- **Mostra cada token:** o texto aparece quebrado em blocos, um por token, com cores alternadas e borda. Espaços, quebras de linha e tabulações ganham um sinal visível, e um caractere que o tokenizador parte em mais de um token fica num bloco tracejado que diz quantos tokens são.
+- **Mede o imposto do português:** um mostrador na abertura da página diz quantos por cento a mais de tokens o português usa para dizer o mesmo que o inglês.
+- **Cinco tokenizadores:** o `o200k_base` (GPT-4o, GPT-4.1 e GPT-5) e o `cl100k_base` (GPT-4 e GPT-3.5), da OpenAI, e os dos modelos abertos Llama 3, Qwen3 e Mistral Nemo. Cada um só é baixado quando escolhido, com o tamanho mostrado antes, e uma tabela compara as contagens de todos os que já foram carregados.
+- **Seis exemplos prontos:** e-mail de trabalho, prompt para IA, código comentado, cláusula de contrato, conversa informal e trecho de tutorial, escritos para o projeto nas duas línguas.
+- **Não manda o seu texto a lugar nenhum:** a contagem roda no navegador, num worker por tokenizador. O site não usa cookies, não guarda o texto e não carrega nada de terceiros: vocabulários, bibliotecas e fontes são servidos por ele mesmo.
+- **Mostra as licenças:** a página de licenças traz o texto completo da licença de cada vocabulário, biblioteca e fonte servidos.
 
 ## Desenvolvimento
 

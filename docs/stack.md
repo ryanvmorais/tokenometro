@@ -2,12 +2,12 @@
 
 Cada tecnologia que sustenta o Tokenômetro: o que faz, por que foi escolhida no lugar da alternativa e os poucos conceitos que valem estudar primeiro.
 
-Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml`. Aqui está a forma do projeto e o raciocínio por trás de cada peça. Ele cobre o que existe hoje no repositório: o esqueleto, os portões de qualidade, o CI e a cópia das dependências do navegador.
+Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml`. Aqui está a forma do projeto e o raciocínio por trás de cada peça. Ele cobre o que existe hoje no repositório: a página com os cinco tokenizadores, a página de licenças, os portões de qualidade, o CI e a cópia das dependências do navegador.
 
 O projeto é JavaScript sem build, mais ferramentas que rodam só na máquina de quem desenvolve:
 
 ```text
-node_modules/ (gpt-tokenizer, @huggingface/tokenizers)
+node_modules/ (gpt-tokenizer, @huggingface/tokenizers, Chivo e Chivo Mono)
         │ pnpm dependencias:copiar
         ▼
 public/vendor/ (módulos ES e licenças, gerado)  ──►  o navegador carrega direto
@@ -87,6 +87,30 @@ O script `scripts/baixar-vocabularios.mjs` (`pnpm vocabularios:baixar`) baixa o 
 
 ---
 
+## Na página
+
+### Web Workers de módulo
+
+Cada tokenizador carrega o vocabulário e conta os tokens num worker próprio (`public/js/tokenizador.worker.js`, aberto com `type: "module"`), criado na primeira vez que ele é escolhido. A página manda o texto do campo 150 ms depois da última tecla, com um número de sequência por campo, e descarta a resposta que chega depois de uma mais nova. O worker devolve os bytes dos tokens e onde cada um termina, transferidos sem cópia. A página escreve a contagem na hora e monta os blocos na thread principal logo depois do quadro pintado, para o número novo não esperar o leiaute de milhares de blocos.
+
+**Por que estes:** montar um vocabulário aberto leva até 1 s e ocupa de 90 a 190 MB; na thread principal, isso travaria a digitação. Com um worker por tokenizador, uma falha em um não derruba os outros, dois carregam ao mesmo tempo, e encerrar um devolve a memória dele. Alternativas descartadas: um worker para todos e a contagem na thread principal.
+
+**Estudar:** `new Worker(url, { type: "module" })`, `postMessage` com objetos transferíveis (`ArrayBuffer`), espera de digitação (_debounce_) e descarte de resposta velha por número de sequência, por que trabalho longo na thread principal trava a página.
+
+**Docs:** [MDN: usando Web Workers](https://developer.mozilla.org/pt-BR/docs/Web/API/Web_Workers_API/Using_web_workers).
+
+### Chivo e Chivo Mono (`@fontsource-variable`)
+
+As duas fontes da página, em versão variável (pesos de 100 a 900 num arquivo só), da OFL-1.1. O script de cópia leva os arquivos `woff2` dos subconjuntos latinos para `public/vendor/`, e a folha `public/css/pagina.css` declara o próprio `@font-face`, com `font-display: swap`.
+
+**Por que estes:** o site serve as fontes sem depender de terceiros, e uma fonte variável cobre os pesos 400, 700 e 900 com um arquivo: 33 KB do Chivo e 26 KB do Chivo Mono no subconjunto latino, que já cobre o português. Alternativas descartadas: Google Fonts, que levaria o visitante a outro servidor, e só as fontes do sistema, que mudariam o desenho.
+
+**Estudar:** `@font-face`, `font-display`, `unicode-range` e subconjuntos, fontes variáveis e o eixo `wght`.
+
+**Docs:** [Fontsource: Chivo](https://fontsource.org/fonts/chivo); [MDN: @font-face](https://developer.mozilla.org/pt-BR/docs/Web/CSS/@font-face).
+
+---
+
 ## Ferramentas de desenvolvimento
 
 ### Node 26 e `node:test`
@@ -98,6 +122,16 @@ O Node só roda as ferramentas e os testes; ele não está no site. O runner nat
 **Estudar:** `describe`/`it`, `node:assert/strict`, tabelas de casos (um array de pares entrada/saída percorrido num laço).
 
 **Docs:** [Node.js: test runner](https://nodejs.org/api/test.html).
+
+### linkedom
+
+Um DOM sem navegador, só nos testes: `test/tela.test.js` monta um documento com ele e confere o que `public/js/tela.js` constrói (blocos de token, contagem, mostrador, seletor e tabela), e `test/paginas.test.js` lê o HTML das páginas. Leiaute, temas e comportamento de verdade são conferidos num navegador.
+
+**Por que este:** medido na concepção contra o jsdom e o happy-dom, com o mesmo resultado no uso da tela: instala 7 MB contra 21 MB dos outros dois, monta o documento em 213 ms contra 747 ms do jsdom e teve 3 versões no último ano. O happy-dom saiu por 7 avisos de segurança altos ou críticos desde 2024. Trade-off: fora da fatia que a tela usa (`createElement`, `textContent`, classes e `aria-*`), ele é menos fiel à especificação que o jsdom.
+
+**Estudar:** `parseHTML` do linkedom, `createElement`/`createElementNS` e `textContent` contra `innerHTML`, o que um DOM simulado prova e o que só o navegador prova.
+
+**Docs:** [linkedom no GitHub](https://github.com/WebReflection/linkedom).
 
 ### pnpm 12
 
