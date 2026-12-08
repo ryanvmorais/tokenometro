@@ -1,6 +1,6 @@
 ---
 feature: Modelos atuais (Claude, Gemma 4 e os tokenizadores mais novos, com a página revista)
-status: aprovado
+status: em andamento
 date: 2026-12-08
 related:
   - 003-modelos-atuais/requirements.md
@@ -24,10 +24,10 @@ Cada etapa é publicada no merge e deixa a página coerente: nenhuma etapa mostr
 
 Bloqueada por: nenhuma.
 
-- [ ] `scripts/baixar-vocabularios.mjs`: campos `compactar` e `sha256Salvo` na tabela. Com `compactar`, o script confere o `sha256` do publicado, compacta com `JSON.stringify(JSON.parse(texto))`, confere que o compacto lido é igual ao original lido e confere o `sha256Salvo`; só grava se tudo passar. — ADR-3
-- [ ] `test/vocabularios.test.js` e o teste do script: com `fetch` injetado, a compactação que preserva o conteúdo, os dois hashes, o `sha256Salvo` errado que aborta sem gravar (controle: o certo grava) e o arquivo sem `compactar` gravado byte a byte. — ADR-3, RNF-04
-- [ ] `test/vocabularios.test.js`: nenhum arquivo de `public/vocabularios/` passa de 25 MiB (controle positivo: o teste reprova um tamanho montado acima do limite). — RNF-03
-- [ ] Portão de qualidade.
+- [x] `scripts/baixar-vocabularios.mjs`: campos `compactar` e `sha256Salvo` na tabela. Com `compactar`, o script confere o `sha256` do publicado, compacta com `JSON.stringify(JSON.parse(texto))`, confere que o compacto lido é igual ao original lido e confere o `sha256Salvo`; só grava se tudo passar. — ADR-3
+- [x] `test/vocabularios.test.js` e o teste do script: com `fetch` injetado, a compactação que preserva o conteúdo, os dois hashes, o `sha256Salvo` errado que aborta sem gravar (controle: o certo grava) e o arquivo sem `compactar` gravado byte a byte. — ADR-3, RNF-04
+- [x] `test/vocabularios.test.js`: nenhum arquivo de `public/vocabularios/` passa de 25 MiB (controle positivo: o teste reprova um tamanho montado acima do limite). — RNF-03
+- [x] Portão de qualidade.
 
 ## Etapa 1 — A página revista: cabeçalho, menu, "Como funciona", garantias e rodapé
 
