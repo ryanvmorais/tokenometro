@@ -618,7 +618,8 @@ const esperarMs = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
  * @param {number} [espera.pausaMs=PAUSA_ENTRE_TENTATIVAS_MS] A pausa entre duas delas.
  * @param {(ms: number) => Promise<void>} [espera.esperar] Faz a pausa; os testes não esperam.
  * @param {(texto: string) => void} [espera.aviso=console.log] Diz no terminal cada tentativa
- *   que falhou.
+ *   que falhou, com a tabela dela: a tentativa seguinte pode passar, e o detalhe do que falhou
+ *   só fica no log.
  * @returns {Promise<ResultadoConferencia>} O resultado da última tentativa, com o número dela.
  * @throws {Error} O que `conferirHospedagem` lança: uma pasta incompleta não melhora esperando.
  */
@@ -639,6 +640,7 @@ export const conferirComEspera = async (
     aviso(
       `Tentativa ${tentativa} de ${tentativas} falhou (${nomes}); de novo em ${pausaMs / 1000} s.`,
     );
+    aviso(formatarTabela(resultado));
     await esperar(pausaMs);
   }
 };
