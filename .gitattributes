@@ -8,3 +8,8 @@
 *.ico binary
 *.woff binary
 *.woff2 binary
+
+# Os vocabulários abertos e as licenças deles ficam byte a byte como publicados: o teste confere
+# o SHA-256 de cada um (ADR-7), e trocar o fim de linha mudaria o hash. Sem diff de texto: o
+# vocabulário tem de 9 a 11 MB numa linha só.
+public/vocabularios/** -text -diff

@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage",
-    "dependencias:copiar": "node scripts/copiar-dependencias.mjs"
+    "dependencias:copiar": "node scripts/copiar-dependencias.mjs",
+    "vocabularios:baixar": "node scripts/baixar-vocabularios.mjs"
   },
   "dependencies": {
     "@fontsource-variable/chivo": "5.3.0",

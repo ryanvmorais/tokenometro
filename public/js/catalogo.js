@@ -11,7 +11,7 @@
 // @ts-check
 
 /**
- * @typedef {"o200k_base" | "cl100k_base"} IdDoTokenizador
+ * @typedef {"o200k_base" | "cl100k_base" | "llama-3" | "qwen3" | "mistral-nemo"} IdDoTokenizador
  */
 
 /**
@@ -24,15 +24,22 @@
  * @typedef {object} Tokenizador
  * @property {IdDoTokenizador} id Identificador, igual ao nome do encoding ou do modelo.
  * @property {string} nome O nome mostrado.
- * @property {"OpenAI"} familia Quem publica o tokenizador.
+ * @property {"OpenAI" | "Meta" | "Alibaba" | "Mistral AI"} familia Quem publica o tokenizador.
  * @property {string} modelos Os modelos que o usam, como a página os mostra.
- * @property {"openai"} adaptador Qual adaptador conta com ele (`public/js/adaptadores/`).
- * @property {string[]} arquivos O que o worker importa, relativo à raiz do site.
+ * @property {"openai" | "huggingface"} adaptador Qual adaptador conta com ele
+ *   (`public/js/adaptadores/`).
+ * @property {string[]} arquivos O que o worker carrega, relativo à raiz do site: no adaptador
+ *   `openai`, o módulo do encoding; no `huggingface`, a biblioteca e o `tokenizer.json`, nessa
+ *   ordem.
  * @property {number} bytesDownload O que o visitante baixa: os arquivos e o que eles importam,
  *   comprimidos em brotli de nível 4 (ADR-13).
  * @property {Licenca} licenca A licença do vocabulário.
  * @property {string | null} selo O selo que a licença exige junto da opção, ou `null`.
  */
+
+// A biblioteca que lê os vocabulários abertos, copiada para `vendor/` por
+// `pnpm dependencias:copiar`.
+const BIBLIOTECA_HUGGINGFACE = "vendor/@huggingface/tokenizers/dist/tokenizers.min.mjs";
 
 /**
  * Os tokenizadores, na ordem do seletor. O primeiro é o que a página carrega ao abrir (RF-04).
@@ -63,6 +70,42 @@ export const CATALOGO = Object.freeze([
     arquivos: ["vendor/gpt-tokenizer/esm/encoding/cl100k_base.js"],
     bytesDownload: 440_985,
     licenca: { nome: "MIT", caminho: "vendor/gpt-tokenizer/LICENSE" },
+    selo: null,
+  },
+  // Os modelos abertos: a mesma biblioteca lê o `tokenizer.json` de cada um, versionado em
+  // `vocabularios/` (ADR-7). O tamanho soma a biblioteca, que o navegador baixa uma vez só.
+  {
+    id: "llama-3",
+    nome: "Llama 3",
+    familia: "Meta",
+    modelos: "Llama 3 e 3.1",
+    adaptador: "huggingface",
+    arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/llama-3/tokenizer.json"],
+    bytesDownload: 2_217_685,
+    licenca: { nome: "Llama 3 Community License", caminho: "vocabularios/llama-3/LICENSE" },
+    // A licença exige o selo à vista em quem distribui o vocabulário (RF-13).
+    selo: "Built with Meta Llama 3",
+  },
+  {
+    id: "qwen3",
+    nome: "Qwen3",
+    familia: "Alibaba",
+    modelos: "Qwen3",
+    adaptador: "huggingface",
+    arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/qwen3/tokenizer.json"],
+    bytesDownload: 2_117_169,
+    licenca: { nome: "Apache-2.0", caminho: "vocabularios/qwen3/LICENSE" },
+    selo: null,
+  },
+  {
+    id: "mistral-nemo",
+    nome: "Mistral Nemo",
+    familia: "Mistral AI",
+    modelos: "Mistral Nemo",
+    adaptador: "huggingface",
+    arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/mistral-nemo/tokenizer.json"],
+    bytesDownload: 2_375_220,
+    licenca: { nome: "Apache-2.0", caminho: "vocabularios/mistral-nemo/LICENSE" },
     selo: null,
   },
 ]);

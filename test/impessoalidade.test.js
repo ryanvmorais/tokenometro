@@ -42,7 +42,12 @@ const listarVersionados = () => {
   return saida.split("\0").filter(Boolean);
 };
 
-const versionados = listarVersionados();
+// Os vocabulários abertos e as licenças deles são de terceiros, versionados byte a byte como
+// foram publicados (ADR-7): não são texto do projeto, e um vocabulário tem nomes próprios como
+// tokens.
+const DE_TERCEIROS = /^public\/vocabularios\//;
+
+const versionados = listarVersionados()?.filter((arquivo) => !DE_TERCEIROS.test(arquivo)) ?? null;
 const opcoes = { skip: versionados === null ? "sem repositório git" : false };
 
 // ---------------------------------------------------------------------------

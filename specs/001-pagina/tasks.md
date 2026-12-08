@@ -114,16 +114,16 @@ Bloqueada por: Etapa 2.
 
 Entrega: o Llama 3, o Qwen3 e o Mistral Nemo carregam sob demanda, com o selo do Llama 3. A página principal fica completa.
 
-- [ ] `scripts/baixar-vocabularios.mjs` e `test/vocabularios.test.js`:
+- [x] `scripts/baixar-vocabularios.mjs` e `test/vocabularios.test.js`:
   - a tabela com repositório, commit, arquivo, SHA-256 e licença;
   - o teste usa um `fetch` injetado e cobre o caso de hash errado, que aborta sem gravar;
   - rodar de novo com os arquivos certos não muda nada.
 
   — ADR-7, RF-14
 
-- [ ] `package.json` e `public/vocabularios/`: o script `vocabularios:baixar`, rodado uma vez. Os arquivos ficam versionados, com o `LICENSE` de cada pasta e a política de uso aceitável do Llama 3. — ADR-7, RF-12
-- [ ] `test/vocabularios.test.js`: o SHA-256 de cada arquivo versionado bate com a tabela do script, e a licença está ao lado. — ADR-7
-- [ ] `public/js/adaptadores/huggingface.js` e `test/adaptadores.test.js`:
+- [x] `package.json` e `public/vocabularios/`: o script `vocabularios:baixar`, rodado uma vez. Os arquivos ficam versionados, com o `LICENSE` de cada pasta e a política de uso aceitável do Llama 3. — ADR-7, RF-12
+- [x] `test/vocabularios.test.js`: o SHA-256 de cada arquivo versionado bate com a tabela do script, e a licença está ao lado. — ADR-7
+- [x] `public/js/adaptadores/huggingface.js` e `test/adaptadores.test.js`:
   - `contar` com `add_special_tokens: false`;
   - os bytes de cada token pelo esquema declarado no `tokenizer.json`;
   - os ids dos doze textos, gravados a partir da biblioteca `tokenizers`;
@@ -131,18 +131,18 @@ Entrega: o Llama 3, o Qwen3 e o Mistral Nemo carregam sob demanda, com o selo do
 
   — RNF-04, ADR-3, ADR-5, RF-14
 
-- [ ] `public/js/catalogo.js` e o teste:
+- [x] `public/js/catalogo.js` e o teste:
   - as três entradas, com o `bytesDownload` conferido;
   - o selo do Llama 3 com o texto exato "Built with Meta Llama 3";
   - a licença de cada uma.
 
   — RF-03, RF-13, ADR-13
 
-- [ ] `public/js/tela.js` e o teste: o selo aparece só junto da opção do Llama 3. — RF-13
-- [ ] `NOTICE`: os vocabulários e as fontes servidos, com as licenças. — RF-12
+- [x] `public/js/tela.js` e o teste: o selo aparece só junto da opção do Llama 3. — RF-13
+- [x] `NOTICE`: os vocabulários e as fontes servidos, com as licenças. — RF-12
 - [ ] A memória com os cinco tokenizadores carregados, medida num celular de verdade. Se passar do aceitável, a mitigação dos Riscos do design. — ADR-4
-- [ ] A página inteira igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento, nos estados pronto, carregando, vazio, erro e limite. — RF-01 a RF-11, RF-13, RF-15, RNF-06
-- [ ] Portão de qualidade.
+- [x] A página inteira igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento, nos estados pronto, carregando, vazio, erro e limite. — RF-01 a RF-11, RF-13, RF-15, RNF-06
+- [x] Portão de qualidade: Prettier, ESLint e `tsc` verdes; 415 testes, 415 passaram.
 
 ## Etapa 4 — Página de licenças
 

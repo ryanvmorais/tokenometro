@@ -8,7 +8,7 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 Stack: JavaScript puro (módulos ES, sem build), HTML e CSS, Node 26 e pnpm 12 para as ferramentas de desenvolvimento. As bibliotecas de tokenização (`gpt-tokenizer` para os encodings da OpenAI, `@huggingface/tokenizers` para os `tokenizer.json` dos modelos abertos) são copiadas de `node_modules` para `public/vendor/` e carregadas direto pelo navegador. Público, Apache-2.0. Não tem versão numerada: é uma página que se atualiza a cada merge na `main`.
 
-Estado atual: a página com os dois tokenizadores da OpenAI, o `o200k_base` e o `cl100k_base` (etapas 1 e 2 da spec 001): seletor, exemplos, campos, tokens, contagens, faixa com o imposto, tabela dos carregados, limite e falha de carregamento. Os modelos abertos e a página de licenças estão nas etapas seguintes da spec.
+Estado atual: a página principal completa, com os cinco tokenizadores (etapas 1 a 3 da spec 001): o `o200k_base` e o `cl100k_base` da OpenAI e os modelos abertos Llama 3, Qwen3 e Mistral Nemo, cujos `tokenizer.json` ficam versionados em `public/vocabularios/`. Seletor, exemplos, campos, tokens, contagens, faixa com o imposto, tabela dos carregados, limite e falha de carregamento. A página de licenças está na etapa seguinte da spec.
 
 ## Comandos comuns
 
@@ -21,6 +21,9 @@ git config core.hooksPath .githooks
 
 # Copia para public/vendor/ as bibliotecas que o navegador carrega (apaga e recria a pasta)
 pnpm dependencias:copiar
+
+# Baixa os vocabulários abertos da tabela do script e confere o SHA-256 (só o que falta ou mudou)
+pnpm vocabularios:baixar
 
 # Roda todos os testes
 pnpm test
@@ -71,6 +74,8 @@ Camadas: o que vai ao navegador é código do repositório, em `public/`, mais a
 > ⚠️ **Não regredir: o texto do visitante é dado, não marcação.** A página devolve na tela o texto colado, token por token, e ele pode conter `<script>`. Em `public/**`, texto vira nó só por `createElement` e `textContent`: a regra de lint barra `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `setHTMLUnsafe`, `createContextualFragment`, `srcdoc`, `document.write`, `eval` e `new Function` (`test/lint-dom.test.js`).
 
 > ⚠️ **Não regredir: `public/vendor/` é gerado.** Ele sai de `pnpm dependencias:copiar` e não é versionado; o hook `proteger-gerados` bloqueia a edição manual (e a do `pnpm-lock.yaml`). Biblioteca nova para o navegador entra em `DEPENDENCIAS` de `scripts/copiar-dependencias.mjs`, com as entradas que a página importa, e precisa ser módulo ES com imports relativos: o script recusa o resto, e o teste com os pacotes de verdade importa a cópia de uma pasta isolada.
+
+> ⚠️ **Não regredir: `public/vocabularios/` fica byte a byte como foi publicado.** Os vocabulários e as licenças deles são de terceiros e versionados: o `.gitattributes` os tira da conversão de fim de linha, o Prettier e o teste de impessoalidade não os leem, e o `test/vocabularios.test.js` confere o SHA-256 de cada um contra a tabela de `scripts/baixar-vocabularios.mjs`. Trocar um vocabulário é mudar a tabela (commit e hash) e rodar `pnpm vocabularios:baixar`, nunca editar o arquivo.
 
 ## Convenções
 

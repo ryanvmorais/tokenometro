@@ -1,10 +1,11 @@
 /**
  * @file Testes do catálogo de tokenizadores (`public/js/catalogo.js`).
  *
- * Os arquivos de cada tokenizador são do próprio site e chegam a `public/vendor/` pela cópia das
- * dependências (RNF-01, RNF-02); o tamanho do download bate com os arquivos reais, comprimidos
- * no nível do ADR-13. Os arquivos são lidos de `node_modules`, de onde a cópia os tira: o teste
- * não depende de `pnpm dependencias:copiar` ter rodado.
+ * Os arquivos de cada tokenizador são do próprio site (RNF-01, RNF-02): as bibliotecas chegam a
+ * `public/vendor/` pela cópia das dependências, e os vocabulários abertos estão versionados em
+ * `public/vocabularios/`, pelo script que os baixa. O tamanho do download bate com os arquivos
+ * reais, comprimidos no nível do ADR-13. As bibliotecas são lidas de `node_modules`, de onde a
+ * cópia as tira: o teste não depende de `pnpm dependencias:copiar` ter rodado.
  */
 
 // @ts-check
@@ -16,9 +17,11 @@ import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants } from "node:zlib";
 
 import { buscarTokenizador, CATALOGO, formatarMegabytes } from "../public/js/catalogo.js";
+import { VOCABULARIOS } from "../scripts/baixar-vocabularios.mjs";
 import { DEPENDENCIAS, listarAlcancados } from "../scripts/copiar-dependencias.mjs";
 
 const NODE_MODULES = fileURLToPath(new URL("../node_modules/", import.meta.url));
+const PUBLIC = fileURLToPath(new URL("../public/", import.meta.url));
 
 // O nível de brotli que a borda da hospedagem usou na medida da concepção (ADR-13).
 const NIVEL_DA_BORDA = 4;
@@ -70,6 +73,41 @@ describe("catálogo", () => {
     assert.equal(formatarMegabytes(CATALOGO[1]?.bytesDownload ?? 0), "0,4 MB");
   });
 
+  it("depois, os três modelos abertos, cada um com a família e os modelos do desenho", () => {
+    assert.deepEqual(
+      CATALOGO.slice(2).map(({ id, nome, familia, modelos, adaptador }) => [
+        id,
+        nome,
+        familia,
+        modelos,
+        adaptador,
+      ]),
+      [
+        ["llama-3", "Llama 3", "Meta", "Llama 3 e 3.1", "huggingface"],
+        ["qwen3", "Qwen3", "Alibaba", "Qwen3", "huggingface"],
+        ["mistral-nemo", "Mistral Nemo", "Mistral AI", "Mistral Nemo", "huggingface"],
+      ],
+    );
+    assert.equal(CATALOGO.length, 5);
+  });
+
+  it("só o Llama 3 tem selo, com o texto exato que a licença dele exige", () => {
+    assert.deepEqual(
+      CATALOGO.filter(({ selo }) => selo !== null).map(({ id, selo }) => [id, selo]),
+      [["llama-3", "Built with Meta Llama 3"]],
+    );
+  });
+
+  it("cada modelo aberto tem a licença do script de vocabulários, ao lado do vocabulário", () => {
+    for (const { id, licenca } of VOCABULARIOS) {
+      const tokenizador = buscarTokenizador(id);
+
+      assert.equal(tokenizador?.licenca.nome, licenca, id);
+      assert.equal(tokenizador?.licenca.caminho, `vocabularios/${id}/LICENSE`, id);
+      assert.equal(tokenizador?.arquivos[1], `vocabularios/${id}/tokenizer.json`, id);
+    }
+  });
+
   it("ids únicos e encontrados pela busca", () => {
     const ids = CATALOGO.map((tokenizador) => tokenizador.id);
 
@@ -96,34 +134,48 @@ describe("catálogo", () => {
     describe(tokenizador.id, () => {
       const enderecos = [...tokenizador.arquivos, tokenizador.licenca.caminho];
 
-      it("todos os endereços são do próprio site, em vendor/", () => {
+      it("todos os endereços são do próprio site, em vendor/ ou vocabularios/", () => {
         for (const endereco of enderecos) {
           assert.ok(ehDoProprioSite(endereco), endereco);
-          assert.ok(endereco.startsWith("vendor/"), endereco);
+          assert.ok(/^(vendor|vocabularios)\//.test(endereco), endereco);
         }
       });
 
-      it("a cópia das dependências leva cada arquivo para vendor/", () => {
-        for (const endereco of tokenizador.arquivos) {
+      it("cada arquivo chega ao site pela cópia das dependências ou pelo script", () => {
+        for (const endereco of enderecos) {
+          if (endereco.startsWith("vocabularios/")) {
+            const [, id, nome] = endereco.split("/");
+            const vocabulario = VOCABULARIOS.find((item) => item.id === id);
+            assert.ok(
+              vocabulario?.arquivos.some((arquivo) => arquivo.nome === nome),
+              `${endereco} não está na tabela do script`,
+            );
+            continue;
+          }
           const { pacote, arquivo } = noPacote(endereco);
           const dependencia = DEPENDENCIAS.find((item) => item.pacote === pacote);
-          assert.ok(dependencia?.entradas.includes(arquivo), `${endereco} não é entrada`);
+          const lista = endereco === tokenizador.licenca.caminho ? "extras" : "entradas";
+          assert.ok(dependencia?.[lista].includes(arquivo), `${endereco} não é ${lista}`);
         }
-        const { pacote, arquivo } = noPacote(tokenizador.licenca.caminho);
-        const dependencia = DEPENDENCIAS.find((item) => item.pacote === pacote);
-        assert.ok(dependencia?.extras.includes(arquivo), `${arquivo} não é extra de ${pacote}`);
       });
 
       it("o tamanho do download bate com os arquivos comprimidos no nível da borda", async () => {
+        /** @param {Uint8Array} conteudo */
+        const comprimido = (conteudo) =>
+          brotliCompressSync(conteudo, {
+            params: { [constants.BROTLI_PARAM_QUALITY]: NIVEL_DA_BORDA },
+          }).length;
+
         let medido = 0;
         for (const endereco of tokenizador.arquivos) {
+          if (endereco.startsWith("vocabularios/")) {
+            medido += comprimido(await readFile(`${PUBLIC}${endereco}`));
+            continue;
+          }
           const { pacote, arquivo } = noPacote(endereco);
           const pasta = `${NODE_MODULES}${pacote}`;
           for (const alcancado of await listarAlcancados(pasta, [arquivo])) {
-            const conteudo = await readFile(`${pasta}/${alcancado}`);
-            medido += brotliCompressSync(conteudo, {
-              params: { [constants.BROTLI_PARAM_QUALITY]: NIVEL_DA_BORDA },
-            }).length;
+            medido += comprimido(await readFile(`${pasta}/${alcancado}`));
           }
         }
 

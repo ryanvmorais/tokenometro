@@ -9,6 +9,7 @@
 
 // @ts-check
 
+import { criarAdaptadorHuggingFace } from "./adaptadores/huggingface.js";
 import { criarAdaptadorOpenAI } from "./adaptadores/openai.js";
 import { buscarTokenizador } from "./catalogo.js";
 import { criarTratador } from "./mensagens.js";
@@ -16,6 +17,7 @@ import { criarTratador } from "./mensagens.js";
 /** @typedef {import("./mensagens.js").Adaptador} Adaptador */
 /** @typedef {import("./mensagens.js").PedidoAoWorker} PedidoAoWorker */
 /** @typedef {import("./adaptadores/openai.js").ModuloOpenAI} ModuloOpenAI */
+/** @typedef {import("./adaptadores/huggingface.js").ClasseTokenizer} ClasseTokenizer */
 
 /**
  * O que o worker usa do próprio escopo. A tipagem do projeto é a da página (`lib: DOM`), em que
@@ -41,9 +43,24 @@ const carregarAdaptador = async (id) => {
   const tokenizador = buscarTokenizador(id);
   if (tokenizador === undefined) throw new Error("tokenizador fora do catálogo");
   // Os caminhos do catálogo partem da raiz do site, e este arquivo está em `js/`.
-  const [arquivo = ""] = tokenizador.arquivos;
-  const modulo = await import(new URL(`../${arquivo}`, import.meta.url).href);
-  return criarAdaptadorOpenAI(/** @type {ModuloOpenAI} */ (modulo));
+  /** @param {string} caminho */
+  const doSite = (caminho) => new URL(`../${caminho}`, import.meta.url).href;
+  const [modulo = "", vocabulario = ""] = tokenizador.arquivos;
+
+  if (tokenizador.adaptador === "openai") {
+    return criarAdaptadorOpenAI(/** @type {ModuloOpenAI} */ (await import(doSite(modulo))));
+  }
+
+  // Modelo aberto: a biblioteca e o `tokenizer.json` chegam ao mesmo tempo.
+  const [biblioteca, resposta] = await Promise.all([
+    import(doSite(modulo)),
+    fetch(doSite(vocabulario)),
+  ]);
+  if (!resposta.ok) throw new Error(`vocabulário respondeu ${resposta.status}`);
+  return criarAdaptadorHuggingFace(
+    /** @type {{ Tokenizer: ClasseTokenizer }} */ (biblioteca).Tokenizer,
+    await resposta.json(),
+  );
 };
 
 const tratar = criarTratador(carregarAdaptador);
