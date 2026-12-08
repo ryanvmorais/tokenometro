@@ -26,10 +26,15 @@
       content="Escreva o mesmo texto em português e em inglês e veja, token por token, quanto o português gasta a mais. Tudo roda no seu navegador."
     />
     <!--
-      A prévia ao compartilhar o link (desvio 8 do design). O `og:image` é um caminho relativo, e
-      os leitores de prévia pedem o endereço absoluto da imagem.
+      O endereço público, a rota do `wrangler.json` (ADR-2 e ADR-10 da spec 002): o `canonical`
+      junta os endereços que servem esta página, e os leitores de prévia pedem o `og:url` e o
+      `og:image` absolutos. `test/descoberta.test.js` compara os três com a rota. O `canonical`
+      não carrega nada: é a única exceção de `test/paginas.test.js` a endereço absoluto.
     -->
+    <link rel="canonical" href="https://tokenometro.ryanmorais.com.br/" />
+    <!-- A prévia ao compartilhar o link (desvio 8 do design da spec 001). -->
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://tokenometro.ryanmorais.com.br/" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Tokenômetro" />
     <meta property="og:title" content="Tokenômetro: quanto o português pesa no medidor da IA" />
@@ -37,7 +42,7 @@
       property="og:description"
       content="O mesmo texto em português e em inglês, quebrado em tokens no seu navegador."
     />
-    <meta property="og:image" content="social.png" />
+    <meta property="og:image" content="https://tokenometro.ryanmorais.com.br/social.png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
     <meta

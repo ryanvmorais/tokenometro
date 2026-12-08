@@ -1,6 +1,6 @@
 ---
 feature: Hospedagem (a pasta public/ no ar em tokenometro.ryanmorais.com.br, com cabeçalhos de segurança, a 404 certa e os vocabulários comprimidos)
-status: aprovado
+status: em andamento
 date: 2026-12-08
 related:
   - 002-hospedagem/requirements.md

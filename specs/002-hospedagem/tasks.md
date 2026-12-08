@@ -1,6 +1,6 @@
 ---
 feature: Hospedagem (a pasta public/ no ar em tokenometro.ryanmorais.com.br, com cabeçalhos de segurança, a 404 certa e os vocabulários comprimidos)
-status: aprovado
+status: em andamento
 date: 2026-12-08
 related:
   - 002-hospedagem/requirements.md
@@ -24,14 +24,14 @@ Bloqueada por: nenhuma.
 
 Entrega: o repositório tem tudo o que a plataforma lê (`wrangler.json`, `_headers`, `robots.txt`, `sitemap.xml`) e as páginas têm o endereço absoluto; `wrangler deploy --dry-run` lê a configuração e a pasta sem erro.
 
-- [ ] `wrangler.json` e `test/hospedagem.test.js`: o projeto `tokenometro` do design, com a `compatibility_date` do dia. O teste confere `main` ausente, `./public`, `404-page`, `auto-trailing-slash`, `workers_dev` e `preview_urls` desligados, a rota `custom_domain` e a `observability` desligada, e que o `wrangler` não está no `package.json`. — RF-01, ADR-1, ADR-2, ADR-3
-- [ ] `public/_headers` e `test/cabecalhos.test.js`: o bloco `/*` do design. O teste confere cada cabeçalho do RF-03, a CSP igual à `<meta>` do `index.html` mais `frame-ancestors 'none'`, nenhuma `<meta>` de `public/*.html` mais frouxa que o cabeçalho, nenhum `unsafe-*`, HSTS sem `includeSubDomains` nem `preload`, nenhum `Cache-Control` e os limites de 100 regras e 2.000 caracteres por linha. — RF-03, RF-04, ADR-4, ADR-5
-- [ ] `public/index.html` e `public/licencas.html`: `<link rel="canonical">`, `og:url` e `og:image` absoluto, com o endereço da rota. — RF-10, ADR-10
-- [ ] `public/robots.txt` e `public/sitemap.xml`: os textos do design. — RF-10, ADR-10
-- [ ] `test/descoberta.test.js`: o endereço da rota nos `canonical`, no `og:url`, no `og:image`, no `robots.txt` e no `sitemap.xml`; o sitemap bem formado, com `/` e `/licencas`; a `404.html` sem `canonical`; o `og:image` apontando para um arquivo de `public/`. — RF-10, ADR-2
-- [ ] `test/paginas.test.js`: a verificação de recurso externo aceita só o `rel="canonical"` com o endereço da rota (um `canonical` com outro endereço continua reprovado), e a do `og:image` tira o caminho do endereço absoluto. — RF-10, ADR-10
-- [ ] `npx wrangler@<versão> deploy --dry-run` lê o `wrangler.json` e a pasta `public/` (com o `public/vendor/` copiado) sem erro; o número de arquivos vai no PR. — RF-01, ADR-1
-- [ ] Portão de qualidade.
+- [x] `wrangler.json` e `test/hospedagem.test.js`: o projeto `tokenometro` do design, com a `compatibility_date` do dia. O teste confere `main` ausente, `./public`, `404-page`, `auto-trailing-slash`, `workers_dev` e `preview_urls` desligados, a rota `custom_domain` e a `observability` desligada, e que o `wrangler` não está no `package.json`. — RF-01, ADR-1, ADR-2, ADR-3
+- [x] `public/_headers` e `test/cabecalhos.test.js`: o bloco `/*` do design. O teste confere cada cabeçalho do RF-03, a CSP igual à `<meta>` do `index.html` mais `frame-ancestors 'none'`, nenhuma `<meta>` de `public/*.html` mais frouxa que o cabeçalho, nenhum `unsafe-*`, HSTS sem `includeSubDomains` nem `preload`, nenhum `Cache-Control` e os limites de 100 regras e 2.000 caracteres por linha. — RF-03, RF-04, ADR-4, ADR-5
+- [x] `public/index.html` e `public/licencas.html`: `<link rel="canonical">`, `og:url` e `og:image` absoluto, com o endereço da rota. — RF-10, ADR-10
+- [x] `public/robots.txt` e `public/sitemap.xml`: os textos do design. — RF-10, ADR-10
+- [x] `test/descoberta.test.js`: o endereço da rota nos `canonical`, no `og:url`, no `og:image`, no `robots.txt` e no `sitemap.xml`; o sitemap bem formado, com `/` e `/licencas`; a `404.html` sem `canonical`; o `og:image` apontando para um arquivo de `public/`. — RF-10, ADR-2
+- [x] `test/paginas.test.js`: a verificação de recurso externo aceita só o `rel="canonical"` com o endereço da rota (um `canonical` com outro endereço continua reprovado), e a do `og:image` tira o caminho do endereço absoluto. — RF-10, ADR-10
+- [x] `npx wrangler@<versão> deploy --dry-run` lê o `wrangler.json` e a pasta `public/` (com o `public/vendor/` copiado) sem erro; o número de arquivos vai no PR. — RF-01, ADR-1
+- [x] Portão de qualidade.
 
 ## Etapa 2 — Conferência do que está no ar
 

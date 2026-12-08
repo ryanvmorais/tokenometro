@@ -5,7 +5,9 @@
  * próprio site (RNF-01, RNF-02): script, folha, fonte, imagem ou qualquer outro recurso. Os links
  * (`<a href>`) ficam de fora da conferência: são navegação, que o visitante escolhe, e não
  * carregamento. Nada de script ou estilo inline, que a CSP barraria. O controle positivo é um
- * HTML montado com um endereço de fora, que a conferência precisa reprovar.
+ * HTML montado com um endereço de fora, que a conferência precisa reprovar. A única exceção é o
+ * `<link rel="canonical">` com o endereço da rota do `wrangler.json` (ADR-10 da spec 002), que não
+ * carrega nada; um `canonical` com outro endereço, ou outro `<link>` com o da rota, reprova.
  *
  * Na página de licenças (RF-12), cada texto é conferido contra o arquivo que a seção aponta, e
  * as versões e os commits citados, contra o `package.json` e a tabela dos vocabulários: subir uma
@@ -30,6 +32,10 @@ import { VOCABULARIOS } from "../scripts/baixar-vocabularios.mjs";
 import { DEPENDENCIAS } from "../scripts/copiar-dependencias.mjs";
 
 const PUBLIC = new URL("../public/", import.meta.url);
+
+// O endereço público, a rota do `wrangler.json` (ADR-2 da spec 002), com a barra final.
+const { routes } = JSON.parse(await readFile(new URL("../wrangler.json", import.meta.url), "utf8"));
+const ENDERECO = `https://${routes[0].pattern}/`;
 
 // A política da seção Interfaces do design, igual nas duas páginas.
 const CSP =
@@ -87,8 +93,13 @@ const conferirHtml = (html) => {
         atributo === "srcset"
           ? valor.split(",").map((parte) => parte.trim().split(/\s+/)[0])
           : [valor];
+      // O `canonical` diz ao buscador o endereço da página e não busca nada (ADR-10 da spec 002).
+      const canonicoDaRota =
+        etiqueta === "link" &&
+        elemento.getAttribute("rel") === "canonical" &&
+        valor.startsWith(ENDERECO);
       for (const endereco of enderecos) {
-        if (!ehDoProprioSite(endereco ?? ""))
+        if (!ehDoProprioSite(endereco ?? "") && !canonicoDaRota)
           problemas.push(`${etiqueta}[${atributo}]: ${endereco}`);
       }
     }
@@ -151,6 +162,19 @@ describe("conferência de páginas (controles)", () => {
     assert.deepEqual(conferirHtml(html), ["script inline", "<style> inline", "atributo style"]);
   });
 
+  it("aceita só o canonical com o endereço da rota", () => {
+    const html = `<!doctype html><html><head>
+      <link rel="canonical" href="${ENDERECO}licencas">
+      <link rel="canonical" href="https://outro.example/">
+      <link rel="stylesheet" href="${ENDERECO}css/pagina.css">
+      </head><body></body></html>`;
+
+    assert.deepEqual(conferirHtml(html), [
+      "link[href]: https://outro.example/",
+      `link[href]: ${ENDERECO}css/pagina.css`,
+    ]);
+  });
+
   it("reprova uma folha com fonte de fora", () => {
     assert.deepEqual(
       conferirCss(
@@ -177,7 +201,9 @@ describe("index.html", async () => {
     const { document } = parseHTML(html);
     const locais = [
       ...[...document.querySelectorAll("script[src]")].map((el) => el.getAttribute("src")),
-      ...[...document.querySelectorAll("link[href]")].map((el) => el.getAttribute("href")),
+      ...[...document.querySelectorAll('link[href]:not([rel="canonical"])')].map((el) =>
+        el.getAttribute("href"),
+      ),
     ];
     assert.ok(locais.length >= 2);
     for (const local of locais) await access(new URL(local ?? "", PUBLIC));
@@ -278,7 +304,7 @@ describe("licencas.html", async () => {
   });
 
   it("o que ela carrega existe em public/", async () => {
-    const folhas = [...document.querySelectorAll("link[href]")].map((el) =>
+    const folhas = [...document.querySelectorAll('link[href]:not([rel="canonical"])')].map((el) =>
       el.getAttribute("href"),
     );
 
@@ -487,7 +513,8 @@ describe("ícones e prévia social (desvio 8 do design)", async () => {
     assert.ok(meta("og:description"));
     assert.ok(meta("og:image:alt"));
     assert.deepEqual([meta("og:image:width"), meta("og:image:height")], ["1280", "640"]);
-    await access(new URL(meta("og:image") ?? "", PUBLIC));
+    // Absoluto (ADR-10 da spec 002): o arquivo é o caminho do endereço, dentro de public/.
+    await access(new URL(`.${new URL(meta("og:image") ?? "").pathname}`, PUBLIC));
   });
 });
 
