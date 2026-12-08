@@ -11,9 +11,9 @@
  * esconde o que o visitante baixa. A lógica fica em funções exportadas, com a rede entrando por
  * parâmetro, para os testes rodarem sem ela.
  *
- * Uso: `pnpm hospedagem:conferir`, depois de `pnpm dependencias:copiar`. Escreve uma tabela no
- * resumo do run (`$GITHUB_STEP_SUMMARY`) ou, fora do GitHub Actions, no terminal, e sai com
- * código 1 se alguma verificação falhar.
+ * Uso: `pnpm hospedagem:conferir`, depois de `pnpm dependencias:copiar`. Repete a conferência
+ * que falha (`conferirComEspera`), escreve uma tabela no terminal e, no GitHub Actions, também
+ * no resumo do run (`$GITHUB_STEP_SUMMARY`), e sai com código 1 se alguma verificação falhar.
  */
 
 // @ts-check
@@ -55,6 +55,8 @@ import { listarAlcancados, separarDoVendor } from "./copiar-dependencias.mjs";
  * @typedef {object} ResultadoConferencia
  * @property {boolean} ok Se todas as verificações passaram.
  * @property {Verificacao[]} verificacoes Na ordem do design.
+ * @property {number} [tentativa] Em que tentativa de `conferirComEspera` saiu o resultado.
+ * @property {number} [tentativas] Quantas tentativas `conferirComEspera` podia fazer.
  */
 
 // ---------------------------------------------------------------------------
@@ -86,6 +88,11 @@ const CODIGO_DA_PAGINA = ["css/pagina.css", "js/pagina.js", "js/tokenizador.work
 
 // Quanto esperar por uma resposta: o maior vocabulário tem 11 MB sem compressão.
 const TEMPO_LIMITE_MS = 60_000;
+
+// Logo depois do deploy, o ponto da borda que atende o runner pode servir a versão anterior por
+// alguns segundos: a conferência que falha é repetida, até 90 s depois da primeira.
+export const TENTATIVAS = 4;
+export const PAUSA_ENTRE_TENTATIVAS_MS = 30_000;
 
 // ---------------------------------------------------------------------------
 // CABEÇALHOS E ROBOTS.TXT
@@ -592,6 +599,50 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar, catalogo = C
   return { ok: verificacoes.every(({ ok }) => ok), verificacoes };
 };
 
+/**
+ * Espera um tempo.
+ *
+ * @param {number} ms Quantos milissegundos.
+ * @returns {Promise<void>} Resolve quando o tempo passa.
+ */
+const esperarMs = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+
+/**
+ * Roda `conferirHospedagem` e, enquanto ela falha, de novo depois de uma pausa, até o limite de
+ * tentativas. A versão nova leva alguns segundos para chegar a todo ponto da borda, e uma falha
+ * logo depois do deploy pode ser só isso; um defeito de verdade falha em todas.
+ *
+ * @param {Parameters<typeof conferirHospedagem>[0]} opcoes As de `conferirHospedagem`.
+ * @param {object} [espera] Quantas vezes e como esperar.
+ * @param {number} [espera.tentativas=TENTATIVAS] O máximo de conferências.
+ * @param {number} [espera.pausaMs=PAUSA_ENTRE_TENTATIVAS_MS] A pausa entre duas delas.
+ * @param {(ms: number) => Promise<void>} [espera.esperar] Faz a pausa; os testes não esperam.
+ * @param {(texto: string) => void} [espera.aviso=console.log] Diz no terminal cada tentativa
+ *   que falhou.
+ * @returns {Promise<ResultadoConferencia>} O resultado da última tentativa, com o número dela.
+ * @throws {Error} O que `conferirHospedagem` lança: uma pasta incompleta não melhora esperando.
+ */
+export const conferirComEspera = async (
+  opcoes,
+  {
+    tentativas = TENTATIVAS,
+    pausaMs = PAUSA_ENTRE_TENTATIVAS_MS,
+    esperar = esperarMs,
+    aviso = console.log,
+  } = {},
+) => {
+  for (let tentativa = 1; ; tentativa += 1) {
+    const resultado = await conferirHospedagem(opcoes);
+    if (resultado.ok || tentativa >= tentativas) return { ...resultado, tentativa, tentativas };
+    const falharam = resultado.verificacoes.filter((verificacao) => !verificacao.ok);
+    const nomes = falharam.map(({ nome }) => nome).join(", ");
+    aviso(
+      `Tentativa ${tentativa} de ${tentativas} falhou (${nomes}); de novo em ${pausaMs / 1000} s.`,
+    );
+    await esperar(pausaMs);
+  }
+};
+
 // ---------------------------------------------------------------------------
 // SAÍDA
 // ---------------------------------------------------------------------------
@@ -602,13 +653,24 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar, catalogo = C
  * @param {ResultadoConferencia} resultado O que a conferência devolveu.
  * @returns {string} O título, a contagem e uma linha por verificação.
  */
-export const formatarTabela = ({ ok, verificacoes }) => {
+export const formatarTabela = ({ ok, verificacoes, tentativa = 1, tentativas = 1 }) => {
   // O detalhe traz valores que o servidor mandou. A barra invertida é escapada antes da barra
   // vertical: sem isso, um `\` antes de um `|` escaparia o escape, e o `|` abriria outra coluna.
   /** @param {string} texto */
   const celula = (texto) =>
     texto.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
   const falharam = verificacoes.filter((verificacao) => !verificacao.ok).length;
+  // A tentativa só aparece quando houve mais de uma: um site que passa só na segunda fica à
+  // vista, e não escondido atrás da repetição.
+  const linhaDaTentativa =
+    tentativa > 1
+      ? [
+          ok
+            ? `Passou na tentativa ${tentativa} de ${tentativas}.`
+            : `Falhou nas ${tentativa} tentativas.`,
+          "",
+        ]
+      : [];
   return [
     "## Conferência da hospedagem",
     "",
@@ -616,6 +678,7 @@ export const formatarTabela = ({ ok, verificacoes }) => {
       ? `Todas as ${verificacoes.length} verificações passaram.`
       : `${falharam} de ${verificacoes.length} verificações falharam.`,
     "",
+    ...linhaDaTentativa,
     "| Verificação | Resultado | Detalhe |",
     "| --- | --- | --- |",
     ...verificacoes.map(
@@ -626,18 +689,19 @@ export const formatarTabela = ({ ok, verificacoes }) => {
 };
 
 /**
- * Publica a tabela no resumo do run, se há um, ou no terminal, e diz o código de saída.
+ * Publica a tabela no terminal e, se há um, no resumo do run, e diz o código de saída. O
+ * terminal vai para o log do passo: a falha fica legível também onde o resumo não chega.
  *
  * @param {ResultadoConferencia} resultado O que a conferência devolveu.
  * @param {object} [destino] Para onde vai a tabela.
- * @param {string} [destino.resumo] O arquivo do `$GITHUB_STEP_SUMMARY`; sem ele, o terminal.
+ * @param {string} [destino.resumo] O arquivo do `$GITHUB_STEP_SUMMARY`, se há um.
  * @param {(texto: string) => void} [destino.terminal=console.log] Escreve no terminal.
  * @returns {Promise<number>} 0 se todas as verificações passaram, 1 se alguma falhou.
  */
 export const publicarResultado = async (resultado, { resumo, terminal = console.log } = {}) => {
   const tabela = formatarTabela(resultado);
+  terminal(tabela);
   if (resumo) await appendFile(resumo, `${tabela}\n`);
-  else terminal(tabela);
   return resultado.ok ? 0 : 1;
 };
 
@@ -660,7 +724,7 @@ export const lerEndereco = async (raiz) => {
 // ---------------------------------------------------------------------------
 
 if (import.meta.main) {
-  const resultado = await conferirHospedagem({
+  const resultado = await conferirComEspera({
     endereco: await lerEndereco(RAIZ),
     pasta: join(RAIZ, "public"),
     buscar,
