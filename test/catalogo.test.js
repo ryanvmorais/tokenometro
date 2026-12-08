@@ -18,7 +18,11 @@ import { brotliCompressSync, constants } from "node:zlib";
 
 import { buscarTokenizador, CATALOGO, formatarMegabytes } from "../public/js/catalogo.js";
 import { VOCABULARIOS } from "../scripts/baixar-vocabularios.mjs";
-import { DEPENDENCIAS, listarAlcancados } from "../scripts/copiar-dependencias.mjs";
+import {
+  DEPENDENCIAS,
+  listarAlcancados,
+  separarDoVendor,
+} from "../scripts/copiar-dependencias.mjs";
 
 const NODE_MODULES = fileURLToPath(new URL("../node_modules/", import.meta.url));
 const PUBLIC = fileURLToPath(new URL("../public/", import.meta.url));
@@ -29,22 +33,6 @@ const NIVEL_DA_BORDA = 4;
 // A medida muda um pouco com a versão do brotli do Node; o número mostrado, com uma casa em MB,
 // não pode mudar.
 const TOLERANCIA = 0.02;
-
-/**
- * Separa um caminho de `vendor/` no pacote e no arquivo dentro dele.
- *
- * @param {string} caminho Relativo à raiz do site, como `vendor/gpt-tokenizer/LICENSE`.
- * @returns {{ pacote: string, arquivo: string }} O nome do pacote (com o escopo, se houver) e o
- *   caminho do arquivo dentro dele.
- */
-const noPacote = (caminho) => {
-  const partes = caminho.split("/").slice(1);
-  const tamanhoDoNome = partes[0]?.startsWith("@") ? 2 : 1;
-  return {
-    pacote: partes.slice(0, tamanhoDoNome).join("/"),
-    arquivo: partes.slice(tamanhoDoNome).join("/"),
-  };
-};
 
 /**
  * Diz se um endereço é um caminho relativo dentro do site, sem esquema, sem host e sem subir
@@ -152,7 +140,7 @@ describe("catálogo", () => {
             );
             continue;
           }
-          const { pacote, arquivo } = noPacote(endereco);
+          const { pacote, arquivo } = separarDoVendor(endereco);
           const dependencia = DEPENDENCIAS.find((item) => item.pacote === pacote);
           const lista = endereco === tokenizador.licenca.caminho ? "extras" : "entradas";
           assert.ok(dependencia?.[lista].includes(arquivo), `${endereco} não é ${lista}`);
@@ -172,7 +160,7 @@ describe("catálogo", () => {
             medido += comprimido(await readFile(`${PUBLIC}${endereco}`));
             continue;
           }
-          const { pacote, arquivo } = noPacote(endereco);
+          const { pacote, arquivo } = separarDoVendor(endereco);
           const pasta = `${NODE_MODULES}${pacote}`;
           for (const alcancado of await listarAlcancados(pasta, [arquivo])) {
             medido += comprimido(await readFile(`${pasta}/${alcancado}`));
