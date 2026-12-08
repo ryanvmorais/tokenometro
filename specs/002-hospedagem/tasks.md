@@ -65,9 +65,9 @@ Bloqueada por: Etapa 3 (mergeada na `main`, porque o `workflow_run` roda o arqui
 
 Entrega: o site responde em `https://tokenometro.ryanmorais.com.br`, a conferência e o Lighthouse estão verdes, e os dois caminhos de volta foram exercitados.
 
-- [ ] Primeiro deploy por `workflow_dispatch`, com o resumo da conferência e do Lighthouse lido; o que falhar só porque o domínio ou o certificado ainda subiam é conferido de novo com `pnpm hospedagem:conferir`. — RF-01, RF-09
-- [ ] `specs/002-hospedagem/design.md`, "Notas de implementação": os bytes medidos de cada tokenizador em brotli e com o `Accept-Encoding` do Chrome, o tipo do `.mjs`, os cabeçalhos na 404 e as notas do Lighthouse. O que divergir do design (a borda sem compressão, o `.mjs` com outro tipo) é resolvido e registrado em "Desvios", ou volta ao portão do design se mudar um RF. — RF-03, RF-06, ADR-7, ADR-8
-- [ ] A página aberta num navegador, com o painel de rede: só a própria origem, nenhum _beacon_, nenhum erro de CSP; os cinco tokenizadores contam. — RF-02, RF-08, ADR-9
+- [x] Primeiro deploy por `workflow_dispatch`, com o resumo da conferência e do Lighthouse lido; o que falhar só porque o domínio ou o certificado ainda subiam é conferido de novo com `pnpm hospedagem:conferir`. — RF-01, RF-09
+- [x] `specs/002-hospedagem/design.md`, "Notas de implementação": os bytes medidos de cada tokenizador em brotli e com o `Accept-Encoding` do Chrome, o tipo do `.mjs`, os cabeçalhos na 404 e as notas do Lighthouse. O que divergir do design (a borda sem compressão, o `.mjs` com outro tipo) é resolvido e registrado em "Desvios", ou volta ao portão do design se mudar um RF. — RF-03, RF-06, ADR-7, ADR-8
+- [x] A página aberta num navegador, com o painel de rede: só a própria origem, nenhum _beacon_, nenhum erro de CSP; os cinco tokenizadores contam. — RF-02, RF-08, ADR-9
 - [ ] O `*.workers.dev` do projeto não serve o site. — RF-01
 - [ ] Os dois caminhos de volta exercitados uma vez: o `wrangler rollback` e a reversão de um commit pela `main`, cada um conferido com `pnpm hospedagem:conferir`. — RF-07, ADR-11
 - [ ] `README.md` e `README.en.md`: o endereço do site, sem data, e a linha do `v0.2` onde a tabela de marcos aparecer; `specs/README.md`: a 002 `concluído`. — RF-11
