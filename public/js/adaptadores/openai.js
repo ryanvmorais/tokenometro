@@ -13,12 +13,9 @@
 
 // @ts-check
 
-/**
- * @typedef {object} ResultadoDaContagem
- * @property {Uint32Array} ids Os ids dos tokens, na ordem do texto.
- * @property {Uint8Array} bytes Os bytes de todos os tokens, em sequência.
- * @property {Uint32Array} fronteiras O fim de cada token em `bytes`.
- */
+import { juntarPartes } from "./partes.js";
+
+/** @typedef {import("./partes.js").ResultadoDaContagem} ResultadoDaContagem */
 
 /**
  * O que o adaptador usa do módulo de um encoding do `gpt-tokenizer`.
@@ -57,17 +54,7 @@ export const criarAdaptadorOpenAI = (modulo) => {
         typeof parte === "string" ? UTF8.encode(parte) : parte,
       );
 
-      const fronteiras = new Uint32Array(partes.length);
-      let fim = 0;
-      partes.forEach((parte, indice) => {
-        fim += parte.length;
-        fronteiras[indice] = fim;
-      });
-
-      const bytes = new Uint8Array(fim);
-      partes.forEach((parte, indice) => bytes.set(parte, (fronteiras[indice] ?? 0) - parte.length));
-
-      return { ids, bytes, fronteiras };
+      return juntarPartes(ids, partes);
     },
   };
 };

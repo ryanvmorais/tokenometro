@@ -1,9 +1,11 @@
 # --- 1. GERADOS E DE TERCEIROS ---
 # Não são nossos para formatar: dependências, o lockfile (escrito pelo pnpm) e a cópia das
-# dependências que o navegador carrega.
+# dependências que o navegador carrega. Os vocabulários abertos ficam como foram publicados: o
+# SHA-256 de cada um é conferido (ADR-7).
 node_modules
 pnpm-lock.yaml
 public/vendor
+public/vocabularios
 
 # --- 2. SAÍDA DE TESTE ---
 # Relatório de cobertura, recriável com `pnpm test:coverage`.

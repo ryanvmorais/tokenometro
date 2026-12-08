@@ -59,7 +59,7 @@ Biblioteca MIT, sem dependências, que conta e codifica tokens dos encodings da 
 
 ### `@huggingface/tokenizers`
 
-Leitor do `tokenizer.json` dos modelos abertos (Llama 3, Mistral Nemo, Qwen3, Gemma 3). É Apache-2.0, não tem dependências, e o arquivo do navegador (`dist/tokenizers.min.mjs`) tem 36,6 KB (10,2 KB em brotli), sem imports nem `eval`.
+Leitor do `tokenizer.json` dos modelos abertos que a página oferece (Llama 3, Qwen3 e Mistral Nemo). É Apache-2.0, não tem dependências, e o arquivo do navegador (`dist/tokenizers.min.mjs`) tem 36,6 KB (10,2 KB em brotli), sem imports nem `eval`.
 
 **Por que este:** lê o formato `tokenizer.json` sem trazer o `transformers.js` inteiro. Por que não usá-lo também para a OpenAI: o vocabulário `o200k` nesse formato pesa cerca de 2,4 vezes o do `gpt-tokenizer` (2,06 MB contra 761 KB em brotli).
 
@@ -74,6 +74,16 @@ O script `scripts/copiar-dependencias.mjs` (`pnpm dependencias:copiar`) copia de
 **Por que este:** o site não depende de CDN de terceiros e não precisa de build. Se uma versão nova de uma dependência passar a importar um pacote pelo nome, o erro aparece na cópia e nos testes, e não na página. Alternativas descartadas: CDN de terceiros e empacotador.
 
 **Estudar:** resolução de módulos ES no navegador (import relativo contra import de pacote), `node:fs/promises`, o que a licença de cada pacote exige ao redistribuir.
+
+### Vocabulários abertos em `public/vocabularios/`
+
+O script `scripts/baixar-vocabularios.mjs` (`pnpm vocabularios:baixar`) baixa o `tokenizer.json` do Llama 3, do Qwen3 e do Mistral Nemo, cada um de um endereço fixado num commit do Hugging Face, confere o SHA-256 e grava em `public/vocabularios/<id>/`, com a licença ao lado (e a política de uso aceitável, no Llama 3). Um hash diferente aborta sem gravar nada. Os arquivos são versionados byte a byte: o `.gitattributes` os tira da conversão de fim de linha, e o `test/vocabularios.test.js` confere o hash de cada um. O adaptador `public/js/adaptadores/huggingface.js` converte cada token, guardado no esquema byte-level do GPT-2 (`Ġ` no lugar do espaço), de volta aos bytes do texto.
+
+**Por que este:** com o commit fixo e o hash conferido, trocar um vocabulário aparece no diff e não acontece sem querer, e o site não depende do Hugging Face no ar. Alternativas descartadas: servir direto do Hugging Face (texto e visitante sairiam do site) e baixar no deploy (a rede entraria em toda publicação). O preço é cerca de 30 MB no repositório.
+
+**Estudar:** SHA-256 como garantia de integridade, `.gitattributes` (`-text`), o mapa de bytes do GPT-2 (`bytes_to_unicode`), tokens especiais e `add_special_tokens`, normalização Unicode (NFC).
+
+**Docs:** [Hugging Face Hub: download de arquivos](https://huggingface.co/docs/hub/models-downloading); [gitattributes](https://git-scm.com/docs/gitattributes).
 
 ---
 

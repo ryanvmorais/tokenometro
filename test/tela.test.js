@@ -13,6 +13,7 @@ import { describe, it } from "node:test";
 
 import { parseHTML } from "linkedom";
 
+import { CATALOGO, formatarMegabytes } from "../public/js/catalogo.js";
 import { calcularImposto } from "../public/js/imposto.js";
 import {
   desenharComparacao,
@@ -557,6 +558,49 @@ describe("desenharSeletor", () => {
       (cartao) => cartao.querySelector(".selo")?.textContent ?? null,
     );
     assert.deepEqual(selos, [null, "Selo da licença"]);
+  });
+
+  it("com o catálogo real, o selo fica só junto do Llama 3, também depois de ele carregar", () => {
+    const caixa = opcoes();
+    /** @param {(id: string) => OpcaoDoSeletor["situacao"]} situacao */
+    const doCatalogo = (situacao) =>
+      CATALOGO.map((entrada) =>
+        opcao({
+          id: entrada.id,
+          familia: entrada.familia,
+          nome: entrada.nome,
+          modelos: entrada.modelos,
+          tamanho: formatarMegabytes(entrada.bytesDownload),
+          situacao: situacao(entrada.id),
+          marcada: entrada.id === "llama-3",
+          selo: entrada.selo,
+        }),
+      );
+    /** @returns {[string, string | null][]} */
+    const selos = () =>
+      [...caixa.querySelectorAll(".opcao")].map((cartao) => [
+        cartao.querySelector(".opcao-nome")?.textContent ?? "",
+        cartao.querySelector(".selo")?.textContent ?? null,
+      ]);
+    const esperado = [
+      ["o200k_base", null],
+      ["cl100k_base", null],
+      ["Llama 3", "Built with Meta Llama 3"],
+      ["Qwen3", null],
+      ["Mistral Nemo", null],
+    ];
+
+    desenharSeletor(
+      caixa,
+      doCatalogo(() => "livre"),
+    );
+    assert.deepEqual(selos(), esperado);
+
+    desenharSeletor(
+      caixa,
+      doCatalogo((id) => (id === "llama-3" ? "carregado" : "livre")),
+    );
+    assert.deepEqual(selos(), esperado);
   });
 });
 

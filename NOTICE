@@ -2,9 +2,23 @@ Tokenômetro
 Copyright (c) os autores e colaboradores do Tokenômetro.
 Licenciado sob a Apache License 2.0 (veja o arquivo LICENSE).
 
-Este produto inclui software de terceiros, cada um sob a própria licença:
+Este produto inclui software, vocabulários e fontes de terceiros, cada um sob a própria licença.
 
-- gpt-tokenizer, sob a licença MIT.
+Bibliotecas (o texto de cada licença acompanha o pacote e é copiado com ele para public/vendor/):
+
+- gpt-tokenizer, sob a licença MIT. Traz os vocabulários o200k_base e cl100k_base da OpenAI.
 - @huggingface/tokenizers, sob a Apache License 2.0.
 
-O texto de cada licença acompanha o pacote e é copiado com ele para public/vendor/.
+Vocabulários dos modelos abertos (versionados em public/vocabularios/, cada um com a licença ao
+lado):
+
+- Llama 3, da Meta, sob a Meta Llama 3 Community License, com a política de uso aceitável em
+  USE_POLICY.md. Built with Meta Llama 3.
+  Meta Llama 3 is licensed under the Meta Llama 3 Community License, Copyright © Meta Platforms,
+  Inc. All Rights Reserved.
+- Qwen3, da Alibaba, sob a Apache License 2.0.
+- Mistral Nemo, da Mistral AI, sob a Apache License 2.0.
+
+Fontes (o texto da licença é copiado com cada uma para public/vendor/):
+
+- Chivo e Chivo Mono, Copyright The Chivo Project Authors, sob a SIL Open Font License 1.1.
