@@ -140,7 +140,7 @@ Entrega: o Llama 3, o Qwen3 e o Mistral Nemo carregam sob demanda, com o selo do
 
 - [x] `public/js/tela.js` e o teste: o selo aparece só junto da opção do Llama 3. — RF-13
 - [x] `NOTICE`: os vocabulários e as fontes servidos, com as licenças. — RF-12
-- [ ] A memória com os cinco tokenizadores carregados, medida num celular de verdade. Se passar do aceitável, a mitigação dos Riscos do design. — ADR-4
+- [x] A memória com os cinco tokenizadores carregados, medida num celular de verdade. Se passar do aceitável, a mitigação dos Riscos do design. — ADR-4
 - [x] A página inteira igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento, nos estados pronto, carregando, vazio, erro e limite. — RF-01 a RF-11, RF-13, RF-15, RNF-06
 - [x] Portão de qualidade: Prettier, ESLint e `tsc` verdes; 415 testes, 415 passaram.
 
