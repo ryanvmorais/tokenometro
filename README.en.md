@@ -12,7 +12,7 @@ AI model APIs charge per token and measure the context limit in tokens. Tokenize
 
 It is made for people who use an AI model's API and want to understand the bill, and for people who teach or study how these models read text. It is plain JavaScript, with no build step and no server: the text you paste never leaves your browser.
 
-> **Status:** under construction. The page is not online yet. What exists today is the complete main page, with five tokenizers: OpenAI's `o200k_base` (GPT-4o, GPT-4.1 and GPT-5) and `cl100k_base` (GPT-4 and GPT-3.5), and those of the open models Llama 3, Qwen3 and Mistral Nemo, loaded only when chosen. It has the two fields split into tokens in the browser, the Portuguese tax in the opening band, six ready-made examples and a table comparing the loaded tokenizers, with the tests and the CI. The licenses page does not exist yet.
+> **Status:** under construction. The page is not online yet. What exists today is the complete main page, with five tokenizers: OpenAI's `o200k_base` (GPT-4o, GPT-4.1 and GPT-5) and `cl100k_base` (GPT-4 and GPT-3.5), and those of the open models Llama 3, Qwen3 and Mistral Nemo, loaded only when chosen. It has the two fields split into tokens in the browser, the Portuguese tax in the opening band, six ready-made examples and a table comparing the loaded tokenizers, with the tests and the CI. The licenses page has the full license text of each vocabulary, library and font served.
 
 ## Development
 

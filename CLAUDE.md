@@ -8,7 +8,7 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 Stack: JavaScript puro (módulos ES, sem build), HTML e CSS, Node 26 e pnpm 12 para as ferramentas de desenvolvimento. As bibliotecas de tokenização (`gpt-tokenizer` para os encodings da OpenAI, `@huggingface/tokenizers` para os `tokenizer.json` dos modelos abertos) são copiadas de `node_modules` para `public/vendor/` e carregadas direto pelo navegador. Público, Apache-2.0. Não tem versão numerada: é uma página que se atualiza a cada merge na `main`.
 
-Estado atual: a página principal completa, com os cinco tokenizadores (etapas 1 a 3 da spec 001): o `o200k_base` e o `cl100k_base` da OpenAI e os modelos abertos Llama 3, Qwen3 e Mistral Nemo, cujos `tokenizer.json` ficam versionados em `public/vocabularios/`. Seletor, exemplos, campos, tokens, contagens, faixa com o imposto, tabela dos carregados, limite e falha de carregamento. A página de licenças está na etapa seguinte da spec.
+Estado atual: a página principal completa, com os cinco tokenizadores (etapas 1 a 3 da spec 001): o `o200k_base` e o `cl100k_base` da OpenAI e os modelos abertos Llama 3, Qwen3 e Mistral Nemo, cujos `tokenizer.json` ficam versionados em `public/vocabularios/`. Seletor, exemplos, campos, tokens, contagens, faixa com o imposto, tabela dos carregados, limite e falha de carregamento. A página de licenças (`public/licencas.html`, etapa 4), sem script, com o texto completo de cada licença servida, que `test/paginas.test.js` compara com o arquivo de origem. A conferência final e a documentação estão na etapa seguinte da spec.
 
 ## Comandos comuns
 
@@ -60,14 +60,14 @@ pnpm format
 
 Camadas: o que vai ao navegador é código do repositório, em `public/`, mais as bibliotecas de tokenização que `scripts/copiar-dependencias.mjs` copia de `node_modules` para `public/vendor/`, seguindo os imports relativos de cada entrada e levando a licença do pacote; nada é compilado. A lógica fica em módulos puros, sem DOM nem rede, para rodar igual no navegador e nos testes, e os testes (`node:test`) importam os mesmos arquivos que o navegador carrega. Detalhe da stack em [docs/stack.md](docs/stack.md); o porquê de cada decisão, nas specs de [specs/](specs/).
 
-| Vai mexer em…                                       | Leia antes                                                                                    |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| uma biblioteca do navegador (`dependencies`)        | o cabeçalho e a lista `DEPENDENCIAS` de `scripts/copiar-dependencias.mjs`, o [NOTICE](NOTICE) |
-| o que `public/**` pode fazer com texto              | a regra de `public/**` em `eslint.config.mjs` e `test/lint-dom.test.js`                       |
-| um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                        |
-| o CI                                                | `.github/workflows/ci.yml` e a armadilha do nome do job em "Qualidade e automação", abaixo    |
-| texto versionado (documentação, comentários, specs) | `test/impessoalidade.test.js`: o que ele recusa                                               |
-| uma spec                                            | [specs/README.md](specs/README.md): numeração, status, fases e como uma spec é testada        |
+| Vai mexer em…                                       | Leia antes                                                                                                                             |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| uma biblioteca do navegador (`dependencies`)        | o cabeçalho e a lista `DEPENDENCIAS` de `scripts/copiar-dependencias.mjs`, o [NOTICE](NOTICE) e a seção dela em `public/licencas.html` |
+| o que `public/**` pode fazer com texto              | a regra de `public/**` em `eslint.config.mjs` e `test/lint-dom.test.js`                                                                |
+| um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                                                                 |
+| o CI                                                | `.github/workflows/ci.yml` e a armadilha do nome do job em "Qualidade e automação", abaixo                                             |
+| texto versionado (documentação, comentários, specs) | `test/impessoalidade.test.js`: o que ele recusa                                                                                        |
+| uma spec                                            | [specs/README.md](specs/README.md): numeração, status, fases e como uma spec é testada                                                 |
 
 > ⚠️ **Não regredir: o texto do visitante não sai do navegador.** Nenhuma requisição, log ou armazenamento leva o que foi colado na página: em `public/**`, inclusive nos workers, a regra de lint barra `localStorage`, `sessionStorage`, `indexedDB`, `caches`, `cookieStore` e `cookie` (`test/lint-dom.test.js`). Os vocabulários e as bibliotecas são servidos pelo próprio site; nenhum script, fonte ou imagem de terceiros.
 
@@ -75,7 +75,7 @@ Camadas: o que vai ao navegador é código do repositório, em `public/`, mais a
 
 > ⚠️ **Não regredir: `public/vendor/` é gerado.** Ele sai de `pnpm dependencias:copiar` e não é versionado; o hook `proteger-gerados` bloqueia a edição manual (e a do `pnpm-lock.yaml`). Biblioteca nova para o navegador entra em `DEPENDENCIAS` de `scripts/copiar-dependencias.mjs`, com as entradas que a página importa, e precisa ser módulo ES com imports relativos: o script recusa o resto, e o teste com os pacotes de verdade importa a cópia de uma pasta isolada.
 
-> ⚠️ **Não regredir: `public/vocabularios/` fica byte a byte como foi publicado.** Os vocabulários e as licenças deles são de terceiros e versionados: o `.gitattributes` os tira da conversão de fim de linha, o Prettier e o teste de impessoalidade não os leem, e o `test/vocabularios.test.js` confere o SHA-256 de cada um contra a tabela de `scripts/baixar-vocabularios.mjs`. Trocar um vocabulário é mudar a tabela (commit e hash) e rodar `pnpm vocabularios:baixar`, nunca editar o arquivo.
+> ⚠️ **Não regredir: `public/vocabularios/` fica byte a byte como foi publicado.** Os vocabulários e as licenças deles são de terceiros e versionados: o `.gitattributes` os tira da conversão de fim de linha, o Prettier e o teste de impessoalidade não os leem, e o `test/vocabularios.test.js` confere o SHA-256 de cada um contra a tabela de `scripts/baixar-vocabularios.mjs`. Trocar um vocabulário é mudar a tabela (commit e hash) e rodar `pnpm vocabularios:baixar`, nunca editar o arquivo. A seção dele em `public/licencas.html` cita o commit e traz o texto da licença: o `test/paginas.test.js` reprova a página que não acompanhar.
 
 ## Convenções
 

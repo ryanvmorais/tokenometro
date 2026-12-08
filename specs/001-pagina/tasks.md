@@ -150,16 +150,16 @@ Bloqueada por: Etapa 3.
 
 Entrega: a página de licenças, ligada pelo cabeçalho e pelo rodapé.
 
-- [ ] O desenho da página de licenças fechado num mockup, a 390 e 1280 px, nos dois temas, antes de qualquer código dela. — RF-12
-- [ ] `public/licencas.html`: uma seção por biblioteca, vocabulário e fonte servidos, com a licença completa; o contrato e a política de uso aceitável do Llama 3; a CSP em `<meta>`. — RF-12, RNF-02, ADR-8
-- [ ] `test/paginas.test.js`:
+- [x] O desenho da página de licenças fechado num mockup, a 390 e 1280 px, nos dois temas, antes de qualquer código dela. — RF-12
+- [x] `public/licencas.html`: uma seção por biblioteca, vocabulário e fonte servidos, com a licença completa; o contrato e a política de uso aceitável do Llama 3; a CSP em `<meta>`. — RF-12, RNF-02, ADR-8
+- [x] `test/paginas.test.js`:
   - o `licencas.html` tem a CSP e nenhum endereço externo;
   - cada entrada do catálogo e cada fonte tem a sua seção.
 
   — RF-12, RNF-02
 
-- [ ] A página de licenças igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — RF-12
-- [ ] Portão de qualidade.
+- [x] A página de licenças igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — RF-12
+- [x] Portão de qualidade.
 
 ## Etapa 5 — Conferência final e documentação
 
