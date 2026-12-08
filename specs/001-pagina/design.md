@@ -182,11 +182,11 @@ O tema segue a preferência do sistema (`prefers-color-scheme`), sem botão (RNF
   - abertura em `--instrumento-apoio`, com até 56 caracteres por linha;
   - comparação: uma linha por idioma, com o rótulo (6,5 em), o trilho de 14 px (`#24262a`) e o número em mono 24/20 px. A barra mais longa ocupa o trilho inteiro e a outra é proporcional. A parte que só a mais longa tem aparece hachurada a 135° em `--sinal`.
 - **Mostrador:**
-  - SVG de 240 × 142 unidades, com até 420 px de largura; centro em (120, 116) e raio 92;
-  - escala de 0% (esquerda) a +100% (direita), em semicírculo, com trilho de traço 6 em `--instrumento-linha` e arco do valor com traço 12 em `--sinal`;
-  - onze marcas a cada 10%, alternadas: nas dezenas pares, longas (12 unidades) em `--sobre-instrumento`; nas ímpares, curtas (6) em `--sinal`;
+  - SVG de 288 × 142 unidades, com até 504 px de largura; eixo em (144, 116) e arco em meia-elipse de 116 × 92 (desvio 9);
+  - escala de 0% (esquerda) a +100% (direita), 1,8° por ponto a partir do eixo, com trilho de traço 6 em `--instrumento-linha` e arco do valor com traço 12 em `--sinal`;
+  - onze marcas a cada 10%, começando 8 unidades fora do arco, alternadas: nas dezenas pares, longas (12 unidades) em `--sobre-instrumento`; nas ímpares, curtas (6) em `--sinal`;
   - rótulos "0%", "+50%" e "+100%" em mono 11 unidades;
-  - ponteiro com traço 4, ponta arredondada, saindo de 14 unidades atrás do centro até o raio − 14; eixo de raio 9 em `--sobre-instrumento`, com miolo de raio 3 em `--sinal`;
+  - ponteiro com traço 4, ponta arredondada, saindo de 14 unidades atrás do eixo até 50 à frente dele, sem cobrir os rótulos; eixo de raio 9 em `--sobre-instrumento`, com miolo de raio 3 em `--sinal`;
   - abaixo do mostrador: a leitura ("+13%") em `--sinal`, a legenda em mono 14 ("a mais em português · o200k_base") e a frase do imposto (até 42 caracteres por linha).
 - **Estados da abertura:**
   - **vazio:** leitura "Livre", ponteiro parado na horizontal à esquerda, em `--instrumento-apoio`, sem arco de valor;
@@ -546,6 +546,7 @@ Nenhum teste chama a referência nem a rede. O script de vocabulários é testad
    - **Ícone de app** (`apple-touch-icon.png`, 180 × 180): a mesma placa de ponta a ponta, sem cantos (o sistema arredonda), com a marca do cabeçalho inteira, marcas de escala incluídas, a 74%. Sem `manifest`: a página não é um app para instalar.
    - **Imagem social** (1280 × 640, a medida da prévia social do GitHub, também em `og:image` com `twitter:card` "summary_large_image"): a faixa da página aumentada para ler em miniatura, com a marca, o título, as barras de 69 contra 61 tokens e o mostrador em +13% do exemplo de e-mail no `o200k_base`.
    - **Página 404** (`404.html`, servida pela hospedagem em qualquer endereço que não existe): o cabeçalho da página, a faixa do instrumento ocupando a tela, com "Erro 404", o título "Esta página não existe", a frase "O endereço não leva a nenhuma página do Tokenômetro. A comparação entre português e inglês fica na página inicial." e o link "Voltar para a página inicial" em forma de botão `--sinal`; ao lado, o mostrador sem agulha e "404" no lugar da leitura, com a legenda "sem leitura neste endereço"; embaixo, a linha de base do rodapé. Sem script; o CSS, o ícone e os links partem da raiz, porque ela aparece em qualquer caminho. É a única página de erro: o site é estático, e os outros erros que o visitante vê são estados da página principal.
+9. **RF-09, ADR-15; desenho, "Mostrador".** O ponteiro cobria os rótulos da escala: o "0%", parado nos estados vazio e carregando, e o "+100%", no teto. Ele ficou mais curto, com a ponta a 50 unidades do eixo, e o mostrador ficou mais largo: o arco virou meia-elipse de 116 × 92, e os rótulos das pontas foram junto com ele, a 22 unidades da borda. As marcas seguem no ângulo de sempre, 1,8° por ponto, e por isso a animação do ponteiro não muda. A largura máxima subiu de 420 para 504 px, e a altura no desktop continua a mesma. O desenho de referência mudou antes do código.
 
 ## Notas de implementação
 
