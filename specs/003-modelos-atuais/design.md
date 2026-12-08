@@ -1,6 +1,6 @@
 ---
 feature: Modelos atuais (Claude, Gemma 4 e os tokenizadores mais novos, com a página revista)
-status: aprovado
+status: em andamento
 date: 2026-12-08
 related:
   - 003-modelos-atuais/requirements.md

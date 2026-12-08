@@ -1,10 +1,12 @@
 /**
- * @file Testes dos vocabulários abertos (`scripts/baixar-vocabularios.mjs`, ADR-7).
+ * @file Testes dos vocabulários abertos (`scripts/baixar-vocabularios.mjs`, ADR-7 da spec 001 e
+ * ADR-3 da spec 003).
  *
  * Duas camadas. A primeira roda o script com um `fetch` de mentira e uma tabela de mentira,
- * numa pasta temporária: grava o que baixou, aborta sem gravar nada quando um hash não bate e
- * não muda nada quando os arquivos já estão certos. A segunda confere os arquivos versionados em
- * `public/vocabularios/` contra a tabela real: o SHA-256 de cada um e a licença ao lado.
+ * numa pasta temporária: grava o que baixou, compacta o que a tabela manda compactar sem mudar o
+ * conteúdo, aborta sem gravar nada quando um hash não bate e não muda nada quando os arquivos já
+ * estão certos. A segunda confere os arquivos versionados em `public/vocabularios/` contra a
+ * tabela real: o SHA-256 de cada um, o tamanho dentro do limite da hospedagem e a licença ao lado.
  */
 
 // @ts-check
@@ -17,10 +19,13 @@ import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  LIMITE_POR_ARQUIVO,
   VOCABULARIOS,
   baixarVocabularios,
   calcularSha256,
+  compactarJson,
   enderecoDoArquivo,
+  hashGravado,
 } from "../scripts/baixar-vocabularios.mjs";
 
 /** @typedef {import("../scripts/baixar-vocabularios.mjs").Vocabulario} Vocabulario */
@@ -103,20 +108,88 @@ const ENDERECOS = new Map([
   ],
 ]);
 
+// Um vocabulário publicado com espaços, quebras de linha e escapes `\u`, como os `tokenizer.json`
+// do Hugging Face, e um JSON que fica byte a byte, para mostrar que só o marcado é compactado.
+const ABERTO = {
+  vocabulario: UTF8.encode(
+    '{\n  "model": {\n    "type": "BPE",\n' +
+      '    "vocab": { "a\\u00e7\\u00e3o": 0, "▁casa": 1, "Ġé": 2 }\n  }\n}\n',
+  ),
+  config: UTF8.encode('{\n  "versao": 1\n}\n'),
+};
+
+// O mesmo vocabulário em JSON compacto: sem espaços e com os caracteres escritos direto.
+const COMPACTO = UTF8.encode('{"model":{"type":"BPE","vocab":{"ação":0,"▁casa":1,"Ġé":2}}}');
+
+/**
+ * Monta uma tabela de mentira com um vocabulário compactado e um JSON byte a byte, e os
+ * endereços que o `fetch` de mentira serve para ela.
+ *
+ * @param {object} [trocas]
+ * @param {Uint8Array<ArrayBuffer>} [trocas.publicado] O vocabulário publicado, no lugar do
+ *   `ABERTO.vocabulario`.
+ * @param {string} [trocas.sha256] O hash do publicado na tabela, no lugar do calculado.
+ * @param {string} [trocas.sha256Salvo] O hash do compacto na tabela; presente com `undefined`,
+ *   a tabela fica sem ele.
+ * @returns {{
+ *   vocabularios: Vocabulario[],
+ *   enderecos: Map<string, Uint8Array<ArrayBuffer>>,
+ * }} A tabela e os endereços.
+ */
+const tabelaCompactada = (trocas = {}) => {
+  const publicado = trocas.publicado ?? ABERTO.vocabulario;
+  const sha256Salvo = Object.hasOwn(trocas, "sha256Salvo")
+    ? trocas.sha256Salvo
+    : calcularSha256(COMPACTO);
+  return {
+    vocabularios: [
+      {
+        id: "aberto",
+        licenca: "Licença de mentira",
+        arquivos: [
+          {
+            nome: "tokenizer.json",
+            fonte: "huggingface",
+            repositorio: "dono/aberto",
+            commit: COMMIT,
+            caminho: "tokenizer.json",
+            sha256: trocas.sha256 ?? calcularSha256(publicado),
+            compactar: true,
+            sha256Salvo,
+          },
+          {
+            nome: "config.json",
+            fonte: "huggingface",
+            repositorio: "dono/aberto",
+            commit: COMMIT,
+            caminho: "config.json",
+            sha256: calcularSha256(ABERTO.config),
+          },
+        ],
+      },
+    ],
+    enderecos: new Map([
+      [`https://huggingface.co/dono/aberto/resolve/${COMMIT}/tokenizer.json`, publicado],
+      [`https://huggingface.co/dono/aberto/resolve/${COMMIT}/config.json`, ABERTO.config],
+    ]),
+  };
+};
+
 /**
  * Cria um `fetch` de mentira que serve os endereços da tabela e anota cada pedido.
  *
+ * @param {Map<string, Uint8Array<ArrayBuffer>>} [enderecos=ENDERECOS] O conteúdo de cada endereço.
  * @returns {{ buscar: (endereco: string) => Promise<Response>, pedidos: string[] }} O `fetch` e
  *   a lista dos endereços pedidos.
  */
-const fetchDeMentira = () => {
+const fetchDeMentira = (enderecos = ENDERECOS) => {
   /** @type {string[]} */
   const pedidos = [];
   return {
     pedidos,
     buscar: async (endereco) => {
       pedidos.push(endereco);
-      const conteudo = ENDERECOS.get(endereco);
+      const conteudo = enderecos.get(endereco);
       return conteudo === undefined
         ? new Response("não encontrado", { status: 404 })
         : new Response(conteudo);
@@ -136,6 +209,15 @@ const listarArquivos = async (pasta) =>
     .map((entrada) => join(entrada.parentPath, entrada.name).slice(pasta.length + 1))
     .map((caminho) => caminho.replaceAll("\\", "/"))
     .sort();
+
+/**
+ * Separa os arquivos que passam do limite por arquivo da hospedagem.
+ *
+ * @param {{ caminho: string, bytes: number }[]} arquivos Os arquivos e os tamanhos.
+ * @returns {string[]} Os caminhos dos que passam do limite.
+ */
+const acimaDoLimite = (arquivos) =>
+  arquivos.filter(({ bytes }) => bytes > LIMITE_POR_ARQUIVO).map(({ caminho }) => caminho);
 
 // ---------------------------------------------------------------------------
 // O SCRIPT, COM FETCH DE MENTIRA
@@ -239,6 +321,120 @@ describe("baixarVocabularios", () => {
   });
 });
 
+describe("baixarVocabularios com compactar", () => {
+  it("grava o JSON compacto, com o mesmo conteúdo do publicado e o hash da tabela", async () => {
+    const destino = await novaPasta();
+    const { vocabularios, enderecos } = tabelaCompactada();
+
+    const resultados = await baixarVocabularios({
+      destino,
+      buscar: fetchDeMentira(enderecos).buscar,
+      vocabularios,
+    });
+
+    const gravado = await readFile(join(destino, "aberto", "tokenizer.json"));
+    assert.deepEqual(gravado, Buffer.from(COMPACTO));
+    assert.deepEqual(
+      JSON.parse(gravado.toString("utf8")),
+      JSON.parse(new TextDecoder().decode(ABERTO.vocabulario)),
+    );
+    assert.equal(calcularSha256(gravado), vocabularios[0]?.arquivos[0]?.sha256Salvo);
+    assert.equal(resultados[0]?.bytes, COMPACTO.length);
+  });
+
+  it("o arquivo sem compactar, mesmo sendo JSON, é gravado byte a byte", async () => {
+    const destino = await novaPasta();
+    const { vocabularios, enderecos } = tabelaCompactada();
+
+    await baixarVocabularios({ destino, buscar: fetchDeMentira(enderecos).buscar, vocabularios });
+
+    assert.deepEqual(
+      await readFile(join(destino, "aberto", "config.json")),
+      Buffer.from(ABERTO.config),
+    );
+  });
+
+  it("um sha256Salvo errado aborta sem gravar nenhum arquivo", async () => {
+    const destino = await novaPasta();
+    const { vocabularios, enderecos } = tabelaCompactada({ sha256Salvo: "f".repeat(64) });
+
+    await assert.rejects(
+      baixarVocabularios({ destino, buscar: fetchDeMentira(enderecos).buscar, vocabularios }),
+      /aberto\/tokenizer\.json: o SHA-256 do compacto .* não é o sha256Salvo/,
+    );
+    assert.deepEqual(await listarArquivos(destino), []);
+  });
+
+  it("controle: a mesma tabela com o sha256Salvo certo grava os dois", async () => {
+    const destino = await novaPasta();
+    const { vocabularios, enderecos } = tabelaCompactada();
+
+    await baixarVocabularios({ destino, buscar: fetchDeMentira(enderecos).buscar, vocabularios });
+
+    assert.deepEqual(await listarArquivos(destino), [
+      "aberto/config.json",
+      "aberto/tokenizer.json",
+    ]);
+  });
+
+  it("sem o sha256Salvo, aborta e a mensagem traz o hash do compacto", async () => {
+    const destino = await novaPasta();
+    const { vocabularios, enderecos } = tabelaCompactada({ sha256Salvo: undefined });
+
+    await assert.rejects(
+      baixarVocabularios({ destino, buscar: fetchDeMentira(enderecos).buscar, vocabularios }),
+      new RegExp(`\\(${calcularSha256(COMPACTO)}\\) não é o sha256Salvo da tabela \\(ausente\\)`),
+    );
+    assert.deepEqual(await listarArquivos(destino), []);
+  });
+
+  it("o hash do publicado errado aborta antes de compactar", async () => {
+    const destino = await novaPasta();
+    const { vocabularios, enderecos } = tabelaCompactada({ sha256: "f".repeat(64) });
+
+    await assert.rejects(
+      baixarVocabularios({ destino, buscar: fetchDeMentira(enderecos).buscar, vocabularios }),
+      /aberto\/tokenizer\.json: o SHA-256 baixado .* não é o da tabela/,
+    );
+    assert.deepEqual(await listarArquivos(destino), []);
+  });
+
+  it("um publicado que a ida e volta não preserva aborta sem gravar", async () => {
+    const destino = await novaPasta();
+    // O `JSON.stringify` escreve o -0 como 0: o compacto, lido de novo, deixa de ser igual.
+    const { vocabularios, enderecos } = tabelaCompactada({ publicado: UTF8.encode('{"a": -0}') });
+
+    await assert.rejects(
+      baixarVocabularios({ destino, buscar: fetchDeMentira(enderecos).buscar, vocabularios }),
+      /aberto\/tokenizer\.json: o JSON compacto, lido de novo, não é igual ao publicado/,
+    );
+    assert.deepEqual(await listarArquivos(destino), []);
+  });
+
+  it("rodar de novo com o compacto no disco não baixa nada", async () => {
+    const destino = await novaPasta();
+    const { vocabularios, enderecos } = tabelaCompactada();
+    await baixarVocabularios({ destino, buscar: fetchDeMentira(enderecos).buscar, vocabularios });
+
+    const { buscar, pedidos } = fetchDeMentira(enderecos);
+    const resultados = await baixarVocabularios({ destino, buscar, vocabularios });
+
+    assert.deepEqual(pedidos, []);
+    assert.ok(resultados.every(({ situacao }) => situacao === "igual"));
+  });
+});
+
+describe("compactarJson", () => {
+  it("recusa o conteúdo que não é UTF-8 válido", () => {
+    // Um 0xFF dentro de uma string JSON: sem a leitura estrita, viraria "�" e passaria.
+    assert.throws(() => compactarJson(new Uint8Array([0x22, 0xff, 0x22])), TypeError);
+  });
+
+  it("controle: o mesmo JSON com UTF-8 válido é compactado", () => {
+    assert.deepEqual(compactarJson(UTF8.encode('"ç"')), UTF8.encode('"ç"'));
+  });
+});
+
 // ---------------------------------------------------------------------------
 // A TABELA REAL E OS ARQUIVOS VERSIONADOS
 // ---------------------------------------------------------------------------
@@ -261,6 +457,18 @@ describe("tabela dos vocabulários", () => {
         assert.match(arquivo.commit, /^[0-9a-f]{40}$/, `${id}/${arquivo.nome}`);
         assert.match(arquivo.sha256, /^[0-9a-f]{64}$/, `${id}/${arquivo.nome}`);
         assert.ok(enderecoDoArquivo(arquivo).includes(`/${arquivo.commit}/`));
+      }
+    }
+  });
+
+  it("o sha256Salvo inteiro em todo arquivo compactado, e só nele", () => {
+    for (const { id, arquivos } of VOCABULARIOS) {
+      for (const arquivo of arquivos) {
+        if (arquivo.compactar) {
+          assert.match(arquivo.sha256Salvo ?? "", /^[0-9a-f]{64}$/, `${id}/${arquivo.nome}`);
+        } else {
+          assert.equal(arquivo.sha256Salvo, undefined, `${id}/${arquivo.nome}`);
+        }
       }
     }
   });
@@ -291,10 +499,33 @@ describe("public/vocabularios/", () => {
       it(`${id}/${arquivo.nome}: o SHA-256 é o da tabela`, async () => {
         const conteudo = await readFile(join(PASTA_REAL, id, arquivo.nome));
 
-        assert.equal(calcularSha256(conteudo), arquivo.sha256);
+        assert.equal(calcularSha256(conteudo), hashGravado(arquivo));
       });
     }
   }
+
+  it("nenhum arquivo passa do limite por arquivo da hospedagem (25 MiB)", async () => {
+    const pasta = PASTA_REAL.replace(/[\\/]$/, "");
+    const arquivos = await Promise.all(
+      (await listarArquivos(pasta)).map(async (caminho) => ({
+        caminho,
+        bytes: (await stat(join(pasta, caminho))).size,
+      })),
+    );
+
+    assert.ok(arquivos.length > 0);
+    assert.deepEqual(acimaDoLimite(arquivos), []);
+  });
+
+  it("controle: um tamanho montado acima do limite reprova, e o do limite exato passa", () => {
+    const montados = [
+      { caminho: "no-limite.json", bytes: LIMITE_POR_ARQUIVO },
+      { caminho: "acima.json", bytes: LIMITE_POR_ARQUIVO + 1 },
+    ];
+
+    assert.equal(LIMITE_POR_ARQUIVO, 26_214_400);
+    assert.deepEqual(acimaDoLimite(montados), ["acima.json"]);
+  });
 
   it("a licença do Llama 3 exige o selo que o catálogo mostra", async () => {
     const licenca = await readFile(join(PASTA_REAL, "llama-3", "LICENSE"), "utf8");
