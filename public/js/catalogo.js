@@ -11,7 +11,7 @@
 // @ts-check
 
 /**
- * @typedef {"o200k_base"} IdDoTokenizador
+ * @typedef {"o200k_base" | "cl100k_base"} IdDoTokenizador
  */
 
 /**
@@ -50,6 +50,18 @@ export const CATALOGO = Object.freeze([
     // importa, todos em `vendor/gpt-tokenizer/`.
     arquivos: ["vendor/gpt-tokenizer/esm/encoding/o200k_base.js"],
     bytesDownload: 964_692,
+    licenca: { nome: "MIT", caminho: "vendor/gpt-tokenizer/LICENSE" },
+    selo: null,
+  },
+  {
+    id: "cl100k_base",
+    nome: "cl100k_base",
+    familia: "OpenAI",
+    modelos: "GPT-4 e GPT-3.5",
+    adaptador: "openai",
+    // Como o do o200k_base: um módulo com o vocabulário, mais os 22 que ele importa.
+    arquivos: ["vendor/gpt-tokenizer/esm/encoding/cl100k_base.js"],
+    bytesDownload: 440_985,
     licenca: { nome: "MIT", caminho: "vendor/gpt-tokenizer/LICENSE" },
     selo: null,
   },

@@ -14,6 +14,7 @@ import { describe, it } from "node:test";
 import {
   calcularImposto,
   formatarNumero,
+  formatarRazao,
   fraseDoImposto,
   leituraDoImposto,
 } from "../public/js/imposto.js";
@@ -122,5 +123,14 @@ describe("formatarNumero", () => {
   it("separa o milhar com ponto", () => {
     assert.equal(formatarNumero(10000), "10.000");
     assert.equal(formatarNumero(69), "69");
+  });
+});
+
+describe("formatarRazao", () => {
+  it("duas casas sempre, com vírgula e o sinal de vezes", () => {
+    assert.equal(formatarRazao(69 / 61), "1,13×");
+    assert.equal(formatarRazao(1), "1,00×");
+    assert.equal(formatarRazao(1.5), "1,50×");
+    assert.equal(formatarRazao(50 / 54), "0,93×");
   });
 });

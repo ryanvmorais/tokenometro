@@ -12,6 +12,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import * as cl100kBase from "gpt-tokenizer/encoding/cl100k_base";
 import * as o200kBase from "gpt-tokenizer/encoding/o200k_base";
 
 import { criarAdaptadorOpenAI } from "../public/js/adaptadores/openai.js";
@@ -25,11 +26,15 @@ import { pedacosLegiveis } from "../public/js/pedacos.js";
 const o200k = criarAdaptadorOpenAI(
   /** @type {ModuloOpenAI} */ (/** @type {unknown} */ (o200kBase)),
 );
+const cl100k = criarAdaptadorOpenAI(
+  /** @type {ModuloOpenAI} */ (/** @type {unknown} */ (cl100kBase)),
+);
 
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
 
 // Ids de referência do o200k_base, pelo `encode_ordinary` do `tiktoken` 0.14.0, para os textos
-// de `public/js/exemplos.js`. Gerados com (os textos na ordem pt, en de cada exemplo):
+// de `public/js/exemplos.js`. Gerados com (os textos na ordem pt, en de cada exemplo; para o
+// cl100k_base, o mesmo comando com `get_encoding('cl100k_base')`):
 //
 //   node --input-type=module -e 'import { EXEMPLOS } from "./public/js/exemplos.js";
 //     console.log(JSON.stringify(EXEMPLOS.flatMap((e) => [e.pt, e.en])))' > textos.json
@@ -131,10 +136,20 @@ const REFERENCIA_O200K = {
   },
 };
 
-describe("adaptador da OpenAI: o200k_base", () => {
+/** @typedef {ReturnType<typeof criarAdaptadorOpenAI>} AdaptadorOpenAI */
+
+/**
+ * Registra os testes de fidelidade de um encoding nos doze textos dos exemplos: os ids iguais aos
+ * da referência e os bytes que refazem o texto.
+ *
+ * @param {AdaptadorOpenAI} adaptador O adaptador do encoding.
+ * @param {Record<string, { pt: number[], en: number[] }>} referencia Os ids de referência.
+ * @returns {void}
+ */
+const conferirExemplos = (adaptador, referencia) => {
   it("cobre os doze textos dos exemplos", () => {
     assert.deepEqual(
-      Object.keys(REFERENCIA_O200K),
+      Object.keys(referencia),
       EXEMPLOS.map((exemplo) => exemplo.id),
     );
   });
@@ -142,13 +157,13 @@ describe("adaptador da OpenAI: o200k_base", () => {
   for (const exemplo of EXEMPLOS) {
     for (const idioma of /** @type {const} */ (["pt", "en"])) {
       it(`${exemplo.id} (${idioma}): os mesmos ids do tiktoken`, () => {
-        const { ids } = o200k.contar(exemplo[idioma]);
+        const { ids } = adaptador.contar(exemplo[idioma]);
 
-        assert.deepEqual(Array.from(ids), REFERENCIA_O200K[exemplo.id]?.[idioma]);
+        assert.deepEqual(Array.from(ids), referencia[exemplo.id]?.[idioma]);
       });
 
       it(`${exemplo.id} (${idioma}): os bytes refazem o texto`, () => {
-        const { ids, bytes, fronteiras } = o200k.contar(exemplo[idioma]);
+        const { ids, bytes, fronteiras } = adaptador.contar(exemplo[idioma]);
 
         assert.equal(fronteiras.length, ids.length);
         assert.equal(fronteiras.at(-1), bytes.length);
@@ -162,6 +177,10 @@ describe("adaptador da OpenAI: o200k_base", () => {
       });
     }
   }
+};
+
+describe("adaptador da OpenAI: o200k_base", () => {
+  conferirExemplos(o200k, REFERENCIA_O200K);
 
   it("o e-mail tem a contagem do desenho de referência e o 🧾 partido em três tokens", () => {
     const [pt, en] = [EXEMPLOS[0]?.pt ?? "", EXEMPLOS[0]?.en ?? ""].map((texto) => {
@@ -201,5 +220,125 @@ describe("adaptador da OpenAI: o200k_base", () => {
     assert.equal(ids.length, 0);
     assert.equal(bytes.length, 0);
     assert.equal(fronteiras.length, 0);
+  });
+});
+
+/** @type {Record<string, { pt: number[], en: number[] }>} */
+const REFERENCIA_CL100K = {
+  email: {
+    pt: [
+      82196, 11, 52636, 0, 10315, 1082, 72, 264, 2047, 28464, 656, 27727, 384, 79311, 82629, 74234,
+      288, 912, 47682, 13255, 64, 25, 264, 79518, 3067, 68831, 70812, 1522, 64, 3429, 297, 18205,
+      220, 868, 11, 264, 312, 16080, 3496, 409, 453, 21538, 10628, 96227, 4415, 934, 34569, 65008,
+      53629, 220, 605, 71, 384, 297, 477, 3209, 10628, 17951, 2172, 37870, 991, 459, 78309, 13, 393,
+      536, 15627, 10832, 8492, 71, 2649, 34435, 409, 50364, 2227, 437, 30, 507, 83132, 2172, 11410,
+      100, 122,
+    ],
+    en: [
+      13347, 52636, 0, 358, 22690, 279, 3016, 596, 14050, 323, 1903, 2380, 4442, 311, 279, 9899, 25,
+      279, 1176, 10474, 374, 1457, 4245, 389, 279, 220, 868, 339, 11, 279, 17632, 6574, 374, 389,
+      7950, 520, 220, 605, 264, 749, 2637, 323, 279, 32828, 8199, 374, 12673, 13, 16910, 499, 1935,
+      264, 1427, 1603, 584, 3708, 433, 30, 11361, 11410, 100, 122,
+    ],
+  },
+  prompt: {
+    pt: [
+      70386, 4046, 4543, 7945, 6960, 1744, 16063, 312, 16080, 12941, 13, 88429, 264, 1380, 745,
+      6027, 89892, 384, 3567, 337, 6723, 25, 320, 16, 8, 439, 34122, 12941, 10390, 11354, 11, 320,
+      17, 8, 439, 259, 548, 15192, 470, 297, 17567, 656, 4294, 44415, 384, 297, 550, 41284, 11, 320,
+      18, 8, 439, 294, 6792, 1325, 300, 1744, 42355, 640, 991, 671, 14200, 13, 5560, 259, 1832,
+      15959, 437, 2917, 43681, 11, 98045, 6723, 991, 2700, 30885, 37930, 384, 12674, 17459, 68,
+      39311, 1744, 12674, 10566, 5697, 4415, 1380, 745, 6027, 13,
+    ],
+    en: [
+      2675, 527, 459, 18328, 430, 94594, 16659, 13, 4557, 279, 36815, 3770, 323, 471, 25, 320, 16,
+      8, 279, 11429, 1903, 11, 320, 17, 8, 279, 9256, 449, 279, 6506, 596, 836, 323, 279, 22143, 11,
+      320, 18, 8, 279, 4860, 2163, 1825, 13, 5560, 2875, 17889, 3585, 11, 3350, 304, 6498, 323, 656,
+      539, 1304, 709, 4205, 430, 374, 539, 304, 279, 36815, 13,
+    ],
+  },
+  codigo: {
+    pt: [
+      322, 32459, 64, 297, 98330, 1620, 470, 951, 66344, 5208, 6632, 512, 322, 1645, 7675, 409, 220,
+      605, 96035, 11, 220, 20, 4, 409, 951, 66344, 26, 1645, 7675, 409, 220, 1135, 11, 220, 717, 4,
+      627, 1723, 84842, 19918, 7, 31548, 9252, 11, 84842, 4665, 3370, 8, 341, 220, 738, 1437, 1564,
+      284, 64115, 353, 84842, 4665, 3370, 280, 220, 422, 320, 31548, 9252, 871, 220, 1135, 8, 471,
+      1437, 1564, 353, 220, 15, 13, 2421, 280, 220, 422, 320, 31548, 9252, 871, 220, 605, 8, 471,
+      1437, 1564, 353, 220, 15, 13, 2721, 280, 220, 471, 1437, 1564, 280, 92,
+    ],
+    en: [
+      322, 66075, 279, 1620, 3430, 449, 264, 27087, 291, 11336, 512, 322, 927, 220, 605, 3673, 11,
+      220, 20, 4, 1022, 26, 927, 220, 1135, 11, 220, 717, 4, 1022, 627, 1723, 1620, 7117, 91646, 11,
+      5089, 7117, 8, 341, 220, 738, 20547, 284, 12472, 353, 5089, 7117, 280, 220, 422, 320, 13832,
+      871, 220, 1135, 8, 471, 20547, 353, 220, 15, 13, 2421, 280, 220, 422, 320, 13832, 871, 220,
+      605, 8, 471, 20547, 353, 220, 15, 13, 2721, 280, 220, 471, 20547, 280, 92,
+    ],
+  },
+  contrato: {
+    pt: [
+      5176, 1995, 355, 5724, 220, 22, 65005, 25, 1838, 79155, 3496, 13, 20143, 16339, 6754, 81282,
+      29638, 1995, 13208, 485, 404, 10566, 82751, 66673, 1860, 15782, 27389, 73822, 4247, 3920,
+      29141, 409, 220, 966, 320, 376, 34569, 8, 41470, 13, 15796, 94843, 23095, 5670, 39583, 264,
+      828, 3067, 13208, 285, 3496, 99524, 15117, 437, 409, 22544, 2047, 50922, 4001, 11, 384, 439,
+      39294, 16960, 15607, 409, 2389, 307, 45412, 9252, 8031, 27771, 4415, 2493, 1995, 355, 5724,
+      220, 20, 65005, 11885, 94218, 3496, 991, 56022, 4247, 220, 17, 320, 3055, 285, 8, 38101, 13,
+    ],
+    en: [
+      29582, 220, 22, 25, 10335, 33196, 13, 21663, 4717, 1253, 30754, 420, 9306, 5304, 220, 966,
+      320, 339, 16938, 8, 2919, 6, 4972, 5439, 5406, 13, 8471, 23188, 709, 311, 279, 35508, 2457,
+      4985, 387, 7318, 389, 264, 463, 436, 460, 8197, 11, 323, 279, 65295, 30255, 743, 13544, 304,
+      56897, 220, 20, 4985, 7293, 304, 5457, 369, 220, 17, 320, 20375, 8, 1667, 13,
+    ],
+  },
+  conversa: {
+    pt: [
+      19747, 19747, 12674, 264, 11081, 6491, 1744, 25738, 1560, 593, 82230, 297, 98485, 11843, 84,
+      6723, 409, 39423, 27623, 224, 80684, 523, 869, 8862, 34850, 44676, 11, 30234, 1744, 15925,
+      39904, 264, 2483, 45103, 1028, 15627, 1841, 6863, 30, 3091, 3427, 991, 7120, 220, 868, 1332,
+      11, 32190, 55162, 10415, 277, 409, 453, 6489, 3209, 277,
+    ],
+    en: [
+      60419, 358, 649, 956, 4510, 499, 29695, 701, 48998, 1578, 27623, 224, 433, 596, 51513, 1618,
+      11, 1390, 757, 311, 19336, 555, 323, 3041, 499, 264, 12141, 30, 358, 3358, 387, 1070, 304,
+      1093, 220, 868, 1332, 11, 1120, 25270, 16163,
+    ],
+  },
+  tutorial: {
+    pt: [
+      31305, 1798, 8093, 439, 6904, 64909, 656, 69959, 11, 671, 969, 297, 15372, 4415, 37547, 15473,
+      450, 384, 41761, 297, 50968, 89892, 13, 27039, 326, 5615, 297, 44505, 409, 2242, 5808, 6027,
+      11, 13081, 47484, 439, 44615, 89262, 300, 4541, 1995, 48931, 384, 85008, 264, 37547, 2494,
+      16227, 13, 1369, 56270, 3913, 4543, 37410, 409, 824, 1869, 3496, 11, 2389, 9008, 513, 25738,
+      15833, 58241, 264, 5553, 3496, 656, 6146, 4547, 2649, 912, 63045, 13,
+    ],
+    en: [
+      1271, 4685, 279, 2447, 596, 20113, 11, 1825, 279, 15372, 304, 279, 3789, 8695, 323, 1629, 279,
+      3290, 3770, 13, 1102, 16181, 279, 6683, 1052, 11, 31572, 279, 2631, 20797, 323, 11705, 279,
+      2494, 16227, 8695, 13, 1442, 499, 1518, 264, 8041, 1493, 11, 1817, 430, 499, 527, 1701, 279,
+      6146, 2373, 10212, 304, 279, 63045, 13,
+    ],
+  },
+};
+
+describe("adaptador da OpenAI: cl100k_base", () => {
+  conferirExemplos(cl100k, REFERENCIA_CL100K);
+
+  it("o e-mail tem a contagem do desenho de referência: 83 contra 62", () => {
+    const [pt, en] = [EXEMPLOS[0]?.pt ?? "", EXEMPLOS[0]?.en ?? ""].map(
+      (texto) => cl100k.contar(texto).fronteiras.length,
+    );
+
+    assert.equal(pt, 83);
+    assert.equal(en, 62);
+  });
+
+  it("o nome de um token especial é contado como texto, sem o token especial", () => {
+    const texto = "<|endoftext|> fim";
+    const { ids, bytes } = cl100k.contar(texto);
+
+    // Referência: encode_ordinary do tiktoken. O <|endoftext|> do cl100k_base é o id 100257.
+    assert.deepEqual(Array.from(ids), [27, 91, 8862, 728, 428, 91, 29, 53187]);
+    assert.ok(!ids.includes(100257));
+    assert.equal(UTF8.decode(bytes), texto);
   });
 });

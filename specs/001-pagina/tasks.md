@@ -26,7 +26,7 @@ Bloqueada por: nenhuma.
 - [x] `eslint.config.mjs`: os arquivos `*.worker.js` de `public/**` passam a usar `globals.worker`, com as mesmas proibições da página. — ADR-4, ADR-9
 - [x] `package.json` e `scripts/copiar-dependencias.mjs`: instalar `@fontsource-variable/chivo` e `@fontsource-variable/chivo-mono` em versão exata, já fora da espera de 7 dias. Pôr as duas em `DEPENDENCIAS`, só com os `woff2` `latin` e `latin-ext` normais e a licença. Se o script exigir entrada JS, aceitar dependência só de extras, com teste. — ADR-14
 - [x] `package.json`: instalar `linkedom` em `devDependencies`, com um teste mínimo que monta um documento. — ADR-6
-- [x] Portão de qualidade. — Prettier, ESLint e `tsc` verdes; 142 testes, 142 passaram.
+- [x] Portão de qualidade: Prettier, ESLint e `tsc` verdes; 142 testes, 142 passaram.
 
 ## Etapa 1 — O o200k_base de ponta a ponta
 
@@ -90,11 +90,11 @@ Bloqueada por: Etapa 1.
 
 Entrega: o visitante escolhe entre o `o200k_base` e o `cl100k_base`, troca de exemplo e vê a tabela dos carregados.
 
-- [ ] `public/js/catalogo.js` e o teste: a entrada do `cl100k_base`, com o `bytesDownload` conferido. — RF-03, ADR-13
-- [ ] `test/adaptadores.test.js`: os ids de referência do `cl100k_base` para os doze textos. — RNF-04, RF-14
-- [ ] `public/js/tela.js` e o teste: `desenharSeletor`, com a família, os modelos, o estado e o tamanho de cada opção. — RF-03
-- [ ] `public/js/tela.js` e o teste: `desenharTabela`, com PT, EN, PT ÷ EN e imposto, só para os carregados. O controle positivo é o mesmo tokenizador, depois de carregado, aparecendo na tabela. — RF-10, ADR-11, ADR-15
-- [ ] `public/js/pagina.js`:
+- [x] `public/js/catalogo.js` e o teste: a entrada do `cl100k_base`, com o `bytesDownload` conferido. — RF-03, ADR-13
+- [x] `test/adaptadores.test.js`: os ids de referência do `cl100k_base` para os doze textos. — RNF-04, RF-14
+- [x] `public/js/tela.js` e o teste: `desenharSeletor`, com a família, os modelos, o estado e o tamanho de cada opção. — RF-03
+- [x] `public/js/tela.js` e o teste: `desenharTabela`, com PT, EN, PT ÷ EN e imposto, só para os carregados. O controle positivo é o mesmo tokenizador, depois de carregado, aparecendo na tabela. — RF-10, ADR-11, ADR-15
+- [x] `public/js/pagina.js`:
   - o worker nasce quando o tokenizador é escolhido;
   - o carregamento aparece no seletor;
   - um erro mostra "Tentar de novo" e não usa a contagem de outro tokenizador;
@@ -103,10 +103,10 @@ Entrega: o visitante escolhe entre o `o200k_base` e o `cl100k_base`, troca de ex
 
   — RF-03, RF-05, RF-10, ADR-4
 
-- [ ] `public/js/pagina.js`: os seis botões de exemplo preenchem os dois campos e marcam `aria-pressed`. — RF-11
-- [ ] `public/index.html` e `public/css/pagina.css`: o seletor, os exemplos e a tabela, transpostos do código do mockup, com a linha própria da barra no celular. — RF-03, RF-10, RF-11
-- [ ] O seletor, os exemplos e a tabela iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento, nos estados pronto e erro. — RF-03, RF-05, RF-10, RF-11
-- [ ] Portão de qualidade.
+- [x] `public/js/pagina.js`: os seis botões de exemplo preenchem os dois campos e marcam `aria-pressed`. — RF-11
+- [x] `public/index.html` e `public/css/pagina.css`: o seletor, os exemplos e a tabela, transpostos do código do mockup, com a linha própria da barra no celular. — RF-03, RF-10, RF-11
+- [x] O seletor, os exemplos e a tabela iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento, nos estados pronto e erro. — RF-03, RF-05, RF-10, RF-11
+- [x] Portão de qualidade: Prettier, ESLint e `tsc` verdes; 299 testes, 299 passaram.
 
 ## Etapa 3 — Os modelos abertos
 

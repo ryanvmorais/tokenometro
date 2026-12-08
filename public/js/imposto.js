@@ -115,3 +115,17 @@ export const leituraDoImposto = (imposto) => {
  * @returns {string} "1.240", por exemplo.
  */
 export const formatarNumero = (valor) => NUMERO.format(valor);
+
+// A razão da tabela tem sempre duas casas ("1,13×", ADR-11): a coluna não muda de largura.
+const RAZAO = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Escreve a razão PT ÷ EN, como a tabela a mostra.
+ *
+ * @param {number} razao Tokens PT ÷ tokens EN.
+ * @returns {string} "1,13×", por exemplo.
+ */
+export const formatarRazao = (razao) => `${RAZAO.format(razao)}×`;
