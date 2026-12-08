@@ -472,9 +472,12 @@ describe("conferirHospedagem", () => {
     );
     assert.deepEqual(vermelhas(resultado), []);
     assert.equal(resultado.ok, true);
-    // As pré-condições: a 404 foi pedida, o vocabulário revalidado e o `http://` tentado.
+    // As pré-condições: a 404 foi pedida, e o `http://` tentado uma vez, na raiz.
     assert.ok(resultado.pedidos.includes(`${ENDERECO}conferencia-caminho-inexistente/a/b`));
-    assert.ok(resultado.pedidos.includes("http://conferencia.exemplo/"));
+    assert.deepEqual(
+      resultado.pedidos.filter((pedido) => new URL(pedido).protocol === "http:"),
+      ["http://conferencia.exemplo/"],
+    );
     assert.match(detalheDe(resultado, "6. Descoberta"), /robots\.txt com o bloco da zona/);
     assert.match(detalheDe(resultado, "8. http:// não é servido"), /^301 para https:/);
   });
@@ -613,7 +616,7 @@ describe("formatarTabela", () => {
       ok: false,
       verificacoes: [
         { nome: "1. Página inicial", ok: true, detalhe: "200" },
-        { nome: "7. _headers não é público", ok: false, detalhe: "a | b\nc" },
+        { nome: "7. _headers não é público", ok: false, detalhe: "a | b\nc \\| d" },
       ],
     });
     assert.equal(
@@ -626,7 +629,7 @@ describe("formatarTabela", () => {
         "| Verificação | Resultado | Detalhe |",
         "| --- | --- | --- |",
         "| 1. Página inicial | ok | 200 |",
-        "| 7. _headers não é público | falhou | a \\| b c |",
+        "| 7. _headers não é público | falhou | a \\| b c \\\\\\| d |",
       ].join("\n"),
     );
   });

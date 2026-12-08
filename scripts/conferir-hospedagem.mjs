@@ -604,8 +604,11 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar, catalogo = C
  * @returns {string} O título, a contagem e uma linha por verificação.
  */
 export const formatarTabela = ({ ok, verificacoes }) => {
+  // O detalhe traz valores que o servidor mandou. A barra invertida é escapada antes da barra
+  // vertical: sem isso, um `\` antes de um `|` escaparia o escape, e o `|` abriria outra coluna.
   /** @param {string} texto */
-  const celula = (texto) => texto.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+  const celula = (texto) =>
+    texto.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
   const falharam = verificacoes.filter((verificacao) => !verificacao.ok).length;
   return [
     "## Conferência da hospedagem",
