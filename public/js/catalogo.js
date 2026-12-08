@@ -39,7 +39,7 @@
 
 // A biblioteca que lê os vocabulários abertos, copiada para `vendor/` por
 // `pnpm dependencias:copiar`.
-const BIBLIOTECA_HUGGINGFACE = "vendor/@huggingface/tokenizers/dist/tokenizers.min.mjs";
+const BIBLIOTECA_HUGGINGFACE = "vendor/huggingface/tokenizers/dist/tokenizers.min.mjs";
 
 /**
  * Os tokenizadores, na ordem do seletor. O primeiro é o que a página carrega ao abrir (RF-04).

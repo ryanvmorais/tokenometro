@@ -29,7 +29,7 @@ import { parseHTML } from "linkedom";
 import { CATALOGO } from "../public/js/catalogo.js";
 import { EXEMPLOS } from "../public/js/exemplos.js";
 import { VOCABULARIOS } from "../scripts/baixar-vocabularios.mjs";
-import { DEPENDENCIAS } from "../scripts/copiar-dependencias.mjs";
+import { DEPENDENCIAS, pastaNoVendor, separarDoVendor } from "../scripts/copiar-dependencias.mjs";
 
 const PUBLIC = new URL("../public/", import.meta.url);
 
@@ -252,15 +252,18 @@ const normalizarTexto = (texto) => texto.replace(/\r\n/g, "\n").replace(/\n+$/, 
 
 /**
  * Acha no disco o arquivo de um caminho servido. O `vendor/` é gerado pela cópia das
- * dependências, então o original dele está em `node_modules/`.
+ * dependências, então o original dele está em `node_modules/`, na pasta do pacote.
  *
  * @param {string} caminho O caminho servido, relativo a `public/`.
  * @returns {URL} O arquivo no disco.
  */
-const arquivoServido = (caminho) =>
-  caminho.startsWith("vendor/")
-    ? new URL(`node_modules/${caminho.slice("vendor/".length)}`, RAIZ)
-    : new URL(caminho, PUBLIC);
+const arquivoServido = (caminho) => {
+  if (!caminho.startsWith("vendor/")) {
+    return new URL(caminho, PUBLIC);
+  }
+  const { pacote, arquivo } = separarDoVendor(caminho);
+  return new URL(`node_modules/${pacote}/${arquivo}`, RAIZ);
+};
 
 /**
  * Lê o texto de um `<pre>` como o navegador o mostra. O parser do HTML descarta a quebra de
@@ -348,7 +351,7 @@ describe("licencas.html", async () => {
 
   it("cada biblioteca e cada fonte copiada para vendor/ tem a sua seção, com a licença", () => {
     for (const dependencia of DEPENDENCIAS) {
-      const licenca = `vendor/${dependencia.pacote}/LICENSE`;
+      const licenca = `vendor/${pastaNoVendor(dependencia.pacote)}/LICENSE`;
 
       assert.ok(dependencia.extras.includes("LICENSE"), dependencia.pacote);
       assert.ok(
@@ -526,12 +529,15 @@ describe("css/pagina.css", async () => {
   });
 
   it("cada fonte que a folha pede chega a vendor/ pela cópia das dependências", () => {
-    const fontes = [...css.matchAll(/url\("\.\.\/vendor\/(@[^/]+\/[^/]+)\/([^"]+)"\)/g)];
+    const fontes = [...css.matchAll(/url\("\.\.\/(vendor\/[^"]+)"\)/g)].map(([, caminho]) =>
+      separarDoVendor(caminho ?? ""),
+    );
 
     assert.equal(fontes.length, 4);
-    for (const [, pacote, arquivo] of fontes) {
+    for (const { pacote, arquivo } of fontes) {
+      assert.ok(pacote.startsWith("@fontsource-variable/"), pacote);
       const dependencia = DEPENDENCIAS.find((item) => item.pacote === pacote);
-      assert.ok(dependencia?.extras.includes(arquivo ?? ""), `${pacote}/${arquivo}`);
+      assert.ok(dependencia?.extras.includes(arquivo), `${pacote}/${arquivo}`);
     }
   });
 });

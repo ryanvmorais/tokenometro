@@ -22,6 +22,8 @@ import {
   copiarDependencias,
   listarAlcancados,
   listarEspecificadores,
+  pastaNoVendor,
+  separarDoVendor,
 } from "../scripts/copiar-dependencias.mjs";
 
 // ---------------------------------------------------------------------------
@@ -261,6 +263,43 @@ describe("listarAlcancados: imports seguidos e recusados", () => {
 });
 
 // ---------------------------------------------------------------------------
+// A PASTA DE CADA PACOTE EM vendor/
+// ---------------------------------------------------------------------------
+
+describe("pastaNoVendor e separarDoVendor: o caminho sem o @ do escopo", () => {
+  it("tira o @ do pacote com escopo e mantém o sem escopo", () => {
+    assert.equal(pastaNoVendor("@huggingface/tokenizers"), "huggingface/tokenizers");
+    assert.equal(pastaNoVendor("gpt-tokenizer"), "gpt-tokenizer");
+  });
+
+  it("acha o pacote dono de um caminho servido, com ou sem escopo", () => {
+    assert.deepEqual(separarDoVendor("vendor/huggingface/tokenizers/dist/tokenizers.min.mjs"), {
+      pacote: "@huggingface/tokenizers",
+      pasta: "huggingface/tokenizers",
+      arquivo: "dist/tokenizers.min.mjs",
+    });
+    assert.deepEqual(separarDoVendor("vendor/gpt-tokenizer/LICENSE"), {
+      pacote: "gpt-tokenizer",
+      pasta: "gpt-tokenizer",
+      arquivo: "LICENSE",
+    });
+  });
+
+  // O caminho com o `@` é o que a borda redireciona: não pode mais casar com pacote nenhum.
+  for (const caminho of [
+    "vendor/@huggingface/tokenizers/LICENSE",
+    "vendor/gpt-tokenizerx/LICENSE",
+    "vocabularios/qwen3/LICENSE",
+  ]) {
+    it(`recusa '${caminho}', que não fica na pasta de nenhuma dependência`, () => {
+      assert.throws(() => separarDoVendor(caminho), {
+        message: `O caminho '${caminho}' não fica na pasta de nenhuma dependência.`,
+      });
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------
 // CÓPIA
 // ---------------------------------------------------------------------------
 
@@ -287,9 +326,9 @@ describe("copiarDependencias: o que vai para o destino", () => {
     // O `orfao.js` está no pacote e não é alcançado por `a.js`: fica de fora da cópia.
     assert.ok((await listarArquivos(origem)).includes("@escopo/pacote/orfao.js"));
     assert.deepEqual(await listarArquivos(destino), [
-      "@escopo/pacote/LICENSE",
-      "@escopo/pacote/a.js",
-      "@escopo/pacote/b.js",
+      "escopo/pacote/LICENSE",
+      "escopo/pacote/a.js",
+      "escopo/pacote/b.js",
     ]);
     assert.deepEqual(copiados, [
       {
@@ -301,7 +340,7 @@ describe("copiarDependencias: o que vai para o destino", () => {
       },
     ]);
     assert.equal(
-      await readFile(join(destino, "@escopo", "pacote", "a.js"), "utf8"),
+      await readFile(join(destino, "escopo", "pacote", "a.js"), "utf8"),
       PACOTE["node_modules/@escopo/pacote/a.js"],
     );
   });
@@ -323,8 +362,8 @@ describe("copiarDependencias: o que vai para o destino", () => {
 
     // Sem entrada, nenhum módulo do pacote é alcançado: `a.js` e `b.js` ficam de fora.
     assert.deepEqual(await listarArquivos(destino), [
-      "@escopo/pacote/LICENSE",
-      "@escopo/pacote/files/fonte.woff2",
+      "escopo/pacote/LICENSE",
+      "escopo/pacote/files/fonte.woff2",
     ]);
     assert.deepEqual(copiados[0]?.arquivos, ["LICENSE", "files/fonte.woff2"]);
   });
@@ -341,9 +380,9 @@ describe("copiarDependencias: o que vai para o destino", () => {
     });
 
     assert.deepEqual(await listarArquivos(destino), [
-      "@escopo/pacote/LICENSE",
-      "@escopo/pacote/a.js",
-      "@escopo/pacote/b.js",
+      "escopo/pacote/LICENSE",
+      "escopo/pacote/a.js",
+      "escopo/pacote/b.js",
     ]);
   });
 
@@ -372,6 +411,23 @@ describe("copiarDependencias: o que vai para o destino", () => {
       }),
       { message: "O arquivo 'NOTICE' não existe no pacote '@escopo/pacote'." },
     );
+  });
+
+  it("falha, sem apagar o destino, quando duas pastas se sobrepõem sem o @", async () => {
+    const pasta = await montar({ ...PACOTE, "vendor/anterior.js": "export {};\n" });
+    const destino = join(pasta, "vendor");
+    // Sem o `@`, o pacote `escopo` ficaria em `escopo/` e o `@escopo/pacote` dentro dele.
+    const SEM_ESCOPO = { pacote: "escopo", entradas: [], extras: ["LICENSE"] };
+
+    await assert.rejects(
+      copiarDependencias({
+        origem: join(pasta, "node_modules"),
+        destino,
+        dependencias: [SEM_ESCOPO, DEPENDENCIA],
+      }),
+      { message: "Os pacotes 'escopo' e '@escopo/pacote' ficariam na mesma pasta." },
+    );
+    assert.deepEqual(await listarArquivos(destino), ["anterior.js"]);
   });
 
   // A versão sai no terminal, e o `package.json` vem do pacote: o controle positivo de cada
@@ -468,7 +524,7 @@ describe("copiarDependencias: os pacotes de verdade", () => {
   }
 
   it("o leitor da Hugging Face copiado tokeniza com um vocabulário mínimo", async () => {
-    const { Tokenizer } = await importarDaCopia("@huggingface/tokenizers/dist/tokenizers.min.mjs");
+    const { Tokenizer } = await importarDaCopia("huggingface/tokenizers/dist/tokenizers.min.mjs");
     const tokenizador = new Tokenizer(
       {
         version: "1.0",
@@ -510,15 +566,26 @@ describe("copiarDependencias: os pacotes de verdade", () => {
 
   for (const [pacote, arquivos] of FONTES) {
     it(`copia de ${pacote} só a licença e os dois woff2 latinos`, async () => {
-      assert.deepEqual(await listarArquivos(join(destino, pacote)), arquivos);
+      assert.deepEqual(await listarArquivos(join(destino, pastaNoVendor(pacote))), arquivos);
       for (const arquivo of arquivos.filter((nome) => nome.endsWith(".woff2"))) {
-        const conteudo = await readFile(join(destino, pacote, arquivo));
+        const conteudo = await readFile(join(destino, pastaNoVendor(pacote), arquivo));
 
         // Todo arquivo WOFF2 começa pela assinatura "wOF2".
         assert.equal(conteudo.subarray(0, 4).toString("latin1"), "wOF2", arquivo);
       }
     });
   }
+
+  // A borda da Cloudflare responde 307 a caminho com `@`: nenhum arquivo copiado pode ter um.
+  it("nenhum caminho da cópia tem @", async () => {
+    const arquivos = await listarArquivos(destino);
+
+    assert.ok(arquivos.includes("huggingface/tokenizers/dist/tokenizers.min.mjs"));
+    assert.deepEqual(
+      arquivos.filter((arquivo) => arquivo.includes("@")),
+      [],
+    );
+  });
 
   it("leva a licença de cada pacote, igual à original", async () => {
     assert.deepEqual(
@@ -534,7 +601,10 @@ describe("copiarDependencias: os pacotes de verdade", () => {
       const original = await readFile(join(origem, pacote, "LICENSE"), "utf8");
 
       assert.ok(original.length > 500, `licença de ${pacote} curta demais para ser a original`);
-      assert.equal(await readFile(join(destino, pacote, "LICENSE"), "utf8"), original);
+      assert.equal(
+        await readFile(join(destino, pastaNoVendor(pacote), "LICENSE"), "utf8"),
+        original,
+      );
     }
   });
 });

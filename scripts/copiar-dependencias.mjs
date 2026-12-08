@@ -4,7 +4,8 @@
  * O site não tem build: o navegador busca módulos ES prontos. Os pacotes de tokenização já são
  * publicados nesse formato, então basta copiá-los de `node_modules` para dentro de `public/`,
  * sem transformar nada. A cópia leva só o que as entradas alcançam (seguindo os imports
- * relativos) e a licença de cada pacote, porque servir os arquivos é redistribuí-los.
+ * relativos) e a licença de cada pacote, porque servir os arquivos é redistribuí-los. Cada
+ * pacote fica numa pasta com o nome dele sem o `@` do escopo (`pastaNoVendor`).
  *
  * A cópia recusa o que o navegador não resolveria sozinho: import de pacote (`from "x"`),
  * endereço absoluto e import relativo que não aponta para um arquivo. Se uma versão nova de
@@ -74,6 +75,60 @@ export const DEPENDENCIAS = [
 
 // <raiz>/scripts/copiar-dependencias.mjs  ->  <raiz>
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
+
+// ---------------------------------------------------------------------------
+// A PASTA DE CADA PACOTE EM vendor/
+// ---------------------------------------------------------------------------
+
+/**
+ * A pasta de um pacote dentro de `vendor/`: o nome dele sem o `@` do escopo
+ * (`@huggingface/tokenizers` fica em `vendor/huggingface/tokenizers/`).
+ *
+ * A borda da Cloudflare responde 307 a todo caminho com `@` e manda para a forma com `%40`:
+ * com o `@` no caminho, cada fonte e a biblioteca custariam uma ida e volta a mais.
+ *
+ * @param {string} pacote Nome do pacote, igual ao do `package.json`.
+ * @returns {string} O caminho da pasta, relativo a `vendor/`, com `/`.
+ */
+export const pastaNoVendor = (pacote) => pacote.replace(/^@/, "");
+
+/**
+ * Separa um caminho servido de `vendor/` no pacote dono e no arquivo dentro dele.
+ *
+ * @param {string} caminho Relativo à raiz do site, como `vendor/huggingface/tokenizers/LICENSE`.
+ * @param {Dependencia[]} [dependencias=DEPENDENCIAS] Onde procurar o pacote dono.
+ * @returns {{ pacote: string, pasta: string, arquivo: string }} O nome do pacote, a pasta dele
+ *   em `vendor/` e o caminho do arquivo dentro dela.
+ * @throws {Error} Se o caminho não fica na pasta de nenhuma dependência.
+ */
+export const separarDoVendor = (caminho, dependencias = DEPENDENCIAS) => {
+  for (const { pacote } of dependencias) {
+    const pasta = pastaNoVendor(pacote);
+    const prefixo = `vendor/${pasta}/`;
+    if (caminho.startsWith(prefixo)) {
+      return { pacote, pasta, arquivo: caminho.slice(prefixo.length) };
+    }
+  }
+  throw new Error(`O caminho '${caminho}' não fica na pasta de nenhuma dependência.`);
+};
+
+/**
+ * Recusa duas dependências cujas pastas em `vendor/` coincidem ou ficam uma dentro da outra.
+ * Sem o `@`, o pacote `x` e o `@x/y` ficariam em `x/` e `x/y/`, e os arquivos se misturariam.
+ *
+ * @param {Dependencia[]} dependencias O que copiar.
+ * @throws {Error} Se duas pastas se sobrepõem.
+ */
+const recusarPastasSobrepostas = (dependencias) => {
+  const pastas = dependencias.map(({ pacote }) => ({ pacote, pasta: `${pastaNoVendor(pacote)}/` }));
+  for (const a of pastas) {
+    for (const b of pastas) {
+      if (a !== b && b.pasta.startsWith(a.pasta)) {
+        throw new Error(`Os pacotes '${a.pacote}' e '${b.pacote}' ficariam na mesma pasta.`);
+      }
+    }
+  }
+};
 
 // ---------------------------------------------------------------------------
 // IMPORTS DE UM MÓDULO
@@ -298,10 +353,12 @@ const lerVersao = async (pastaDoPacote, pacote) => {
  * @param {string} opcoes.destino Pasta de destino; é apagada e recriada.
  * @param {Dependencia[]} [opcoes.dependencias=DEPENDENCIAS] O que copiar.
  * @returns {Promise<Copiado[]>} O que foi copiado, um item por pacote.
- * @throws {Error} Se um pacote ou um arquivo esperado não existe, se a versão do pacote não
- *   pode ser lida, ou se `listarAlcancados` recusa um import.
+ * @throws {Error} Se duas dependências ficariam na mesma pasta, se um pacote ou um arquivo
+ *   esperado não existe, se a versão do pacote não pode ser lida, ou se `listarAlcancados`
+ *   recusa um import.
  */
 export const copiarDependencias = async ({ origem, destino, dependencias = DEPENDENCIAS }) => {
+  recusarPastasSobrepostas(dependencias);
   await rm(destino, { recursive: true, force: true });
 
   /** @type {Copiado[]} */
@@ -320,7 +377,7 @@ export const copiarDependencias = async ({ origem, destino, dependencias = DEPEN
       if (!(await ehArquivo(de))) {
         throw new Error(`O arquivo '${arquivo}' não existe no pacote '${pacote}'.`);
       }
-      const para = join(destino, pacote, arquivo);
+      const para = join(destino, pastaNoVendor(pacote), arquivo);
       await mkdir(dirname(para), { recursive: true });
       await copyFile(de, para);
       bytes += (await stat(para)).size;

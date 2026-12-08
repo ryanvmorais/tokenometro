@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { brotliDecompressSync, gunzipSync, inflateSync, zstdDecompressSync } from "node:zlib";
 
 import { CATALOGO } from "../public/js/catalogo.js";
-import { listarAlcancados } from "./copiar-dependencias.mjs";
+import { listarAlcancados, separarDoVendor } from "./copiar-dependencias.mjs";
 
 /** @typedef {import("../public/js/catalogo.js").Tokenizador} Tokenizador */
 
@@ -284,7 +284,8 @@ const formatarBytes = (bytes) => `${bytes.toLocaleString("pt-BR")} B`;
  * @param {string} pasta A pasta `public/`, com o `vendor/` já copiado.
  * @param {Tokenizador} tokenizador O tokenizador do catálogo.
  * @returns {Promise<string[]>} Caminhos relativos à raiz do site, sem repetição.
- * @throws {Error} Se `listarAlcancados` recusa um import ou não acha uma entrada.
+ * @throws {Error} Se um arquivo de `vendor/` não é de nenhuma dependência, ou se `listarAlcancados`
+ *   recusa um import ou não acha uma entrada.
  */
 export const arquivosDoTokenizador = async (pasta, tokenizador) => {
   /** @type {Set<string>} */
@@ -294,12 +295,10 @@ export const arquivosDoTokenizador = async (pasta, tokenizador) => {
       arquivos.add(arquivo);
       continue;
     }
-    const partes = arquivo.split("/").slice(1);
-    const tamanhoDoNome = partes[0]?.startsWith("@") ? 2 : 1;
-    const pacote = partes.slice(0, tamanhoDoNome).join("/");
-    const entrada = partes.slice(tamanhoDoNome).join("/");
-    for (const alcancado of await listarAlcancados(join(pasta, "vendor", pacote), [entrada])) {
-      arquivos.add(`vendor/${pacote}/${alcancado}`);
+    const { pasta: pastaDoPacote, arquivo: entrada } = separarDoVendor(arquivo);
+    const raizDoPacote = join(pasta, "vendor", pastaDoPacote);
+    for (const alcancado of await listarAlcancados(raizDoPacote, [entrada])) {
+      arquivos.add(`vendor/${pastaDoPacote}/${alcancado}`);
     }
   }
   return [...arquivos];
