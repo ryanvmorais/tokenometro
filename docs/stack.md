@@ -2,7 +2,7 @@
 
 Cada tecnologia que sustenta o Tokenômetro: o que faz, por que foi escolhida no lugar da alternativa e os poucos conceitos que valem estudar primeiro.
 
-Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml`. Aqui está a forma do projeto e o raciocínio por trás de cada peça. Ele cobre o que existe hoje no repositório: a página com os cinco tokenizadores, a página de licenças, os portões de qualidade, o CI e a cópia das dependências do navegador.
+Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml`. Aqui está a forma do projeto e o raciocínio por trás de cada peça. Ele cobre o que existe hoje no repositório: a página com os cinco tokenizadores, a página de licenças, os portões de qualidade, o CI, a cópia das dependências do navegador e a hospedagem.
 
 O projeto é JavaScript sem build, mais ferramentas que rodam só na máquina de quem desenvolve:
 
@@ -162,6 +162,42 @@ Formata JavaScript, JSON, YAML e Markdown. O `pnpm format:check` falha se algum 
 **Estudar:** `.prettierrc.json`, `.prettierignore`, a diferença entre `--check` e `--write`.
 
 **Docs:** [Prettier](https://prettier.io/docs/).
+
+---
+
+## Hospedagem
+
+### Cloudflare Workers Static Assets
+
+O site é a pasta `public/` servida como um Worker só de arquivos, sem código de servidor, no domínio da rota do `wrangler.json` (a fonte única do endereço). O `wrangler.json` diz a pasta, a 404 (`404-page`: a `404.html` com status 404) e desliga o endereço `*.workers.dev`, as pré-visualizações e a observabilidade. O `public/_headers` põe os cabeçalhos de segurança em tudo, num bloco só: a CSP da `<meta>` mais `frame-ancestors 'none'`, HSTS sem `includeSubDomains`, `nosniff`, `no-referrer`, `Permissions-Policy` e os dois `Cross-Origin-*`. O cache fica no padrão da plataforma: todo arquivo revalida, e o que não mudou volta como 304.
+
+**Por que este:** servir arquivo é gratuito e ilimitado, o `_headers` vale e a 404 é explícita. A Cloudflare manda usar Workers no lugar do Pages em projeto novo.
+
+**Estudar:** a diferença entre Worker e assets, o arquivo `_headers`, HSTS, ETag e a revalidação.
+
+**Docs:** [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/) · [`_headers`](https://developers.cloudflare.com/workers/static-assets/headers/).
+
+### Deploy pelo GitHub Actions, com o `wrangler`
+
+O `deploy.yml` roda depois do CI verde num push na `main` (`workflow_run`), ou à mão (`workflow_dispatch`). Ele confere se o commit ainda é a ponta da `main` e gera o `public/vendor/` com `pnpm install --frozen-lockfile --prod` e `pnpm dependencias:copiar`, sem segredo. Depois publica com `wrangler deploy`. O job usa o ambiente `producao` do GitHub, só para a `main`, com os segredos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`, que entram só no passo que publica.
+
+O `wrangler` e o `@lhci/cli` não são dependências do projeto: vêm por `npx`, com a versão fixa nas variáveis `WRANGLER_VERSION` e `LHCI_VERSION` do workflow e a carência de 7 dias do `npm_config_min_release_age`. O Dependabot não vê o `npx`, então essas duas versões são revisadas à mão: a mais nova publicada há mais de 7 dias, conferida com `npm view <pacote> time`.
+
+**Por que este:** se o `qualidade` ou o `seguranca` falham, o deploy nem começa, e um PR ou um fork nunca toca o segredo. Fora do `package.json`, a árvore do `wrangler` não entra no `pnpm audit` obrigatório.
+
+**Estudar:** `workflow_run`, ambientes e segredos de ambiente, por que o segredo fica num passo só.
+
+**Docs:** [`wrangler`](https://developers.cloudflare.com/workers/wrangler/) · [eventos que disparam workflows](https://docs.github.com/pt/actions/reference/workflows-and-actions/events-that-trigger-workflows) · [ambientes](https://docs.github.com/pt/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+
+### Conferência do que está no ar e Lighthouse de produção
+
+Logo depois do deploy, no mesmo job, `scripts/conferir-hospedagem.mjs` consulta o endereço real e o compara com `public/`. Ele confere os cabeçalhos em cada tipo de resposta, a 404, o redirecionamento da página de licenças, o tipo do código, o corpo byte a byte e a compressão dos vocabulários. Também confere que o `http://` não serve o site. Ele usa `node:https`, não o `fetch`, para contar os bytes como chegam, e escreve uma tabela no resumo do run. Em seguida, o Lighthouse CI mede o endereço no celular e no desktop (`.github/lighthouse/`): reprovam o peso acima de 1,5 MB e a acessibilidade abaixo de 1. Os relatórios ficam 14 dias como artefato do run. A conferência roda à mão com `pnpm hospedagem:conferir`.
+
+**Por que este:** os testes garantem o que é enviado, não o que chega. A comparação byte a byte mostra que nada foi injetado na página, e a falha deixa o run vermelho sem desfazer o deploy.
+
+**Estudar:** `Content-Encoding` e `Accept-Encoding`, brotli, as categorias do Lighthouse.
+
+**Docs:** [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci).
 
 ---
 

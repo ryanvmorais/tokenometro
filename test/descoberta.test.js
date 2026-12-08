@@ -1,6 +1,6 @@
 /**
- * @file Testes da descoberta e da prévia: `canonical`, `og:url`, `og:image`, `robots.txt` e
- * `sitemap.xml` (RF-10 da spec 002; ADR-2 e ADR-10).
+ * @file Testes da descoberta e da prévia: `canonical`, `og:url`, `og:image`, `robots.txt`,
+ * `sitemap.xml` e o endereço que o Lighthouse de produção mede (RF-10 da spec 002; ADR-2 e ADR-10).
  *
  * O endereço público tem uma fonte só, a rota do `wrangler.json`. `public/` é estático e não pode
  * lê-lo, então os arquivos repetem o texto e estes testes fazem a ligação: mudou a rota, cada
@@ -149,6 +149,16 @@ describe("robots.txt", () => {
       `User-agent: *\nAllow: /\n\nSitemap: ${ENDERECO}sitemap.xml\n`,
     );
   });
+});
+
+describe("limites do Lighthouse de produção", () => {
+  for (const forma of ["mobile", "desktop"]) {
+    it(`producao-${forma}.json mede o endereço da rota, e só ele`, async () => {
+      const { ci } = JSON.parse(await ler(`.github/lighthouse/producao-${forma}.json`));
+
+      assert.deepEqual(ci.collect.url, [ENDERECO]);
+    });
+  }
 });
 
 describe("sitemap.xml", async () => {

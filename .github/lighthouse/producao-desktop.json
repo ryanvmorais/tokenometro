@@ -1,0 +1,25 @@
+{
+  "ci": {
+    "collect": {
+      "url": ["https://tokenometro.ryanmorais.com.br/"],
+      "numberOfRuns": 3,
+      "settings": {
+        "preset": "desktop"
+      }
+    },
+    "assert": {
+      "aggregationMethod": "median-run",
+      "assertions": {
+        "total-byte-weight": ["error", { "maxNumericValue": 1500000 }],
+        "categories:accessibility": ["error", { "minScore": 1 }],
+        "categories:performance": ["warn", { "minScore": 0.9 }],
+        "categories:best-practices": ["warn", { "minScore": 0.9 }],
+        "categories:seo": ["warn", { "minScore": 0.9 }]
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": ".lighthouseci/producao-desktop"
+    }
+  }
+}
