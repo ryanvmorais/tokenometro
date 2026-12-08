@@ -12,7 +12,19 @@ AI model APIs charge per token and measure the context limit in tokens. Tokenize
 
 It is made for people who use an AI model's API and want to understand the bill, and for people who teach or study how these models read text. It is plain JavaScript, with no build step and no server: the text you paste never leaves your browser.
 
-> **Status:** under construction. The page is not online yet. What exists today is the complete main page, with five tokenizers: OpenAI's `o200k_base` (GPT-4o, GPT-4.1 and GPT-5) and `cl100k_base` (GPT-4 and GPT-3.5), and those of the open models Llama 3, Qwen3 and Mistral Nemo, loaded only when chosen. It has the two fields split into tokens in the browser, the Portuguese tax in the opening band, six ready-made examples and a table comparing the loaded tokenizers, with the tests and the CI. The licenses page has the full license text of each vocabulary, library and font served.
+> **Status:** under construction. The page is not online yet; everything described below already works and is tested.
+
+## What it does
+
+- **Compares Portuguese and English:** two fields, one per language, with up to 10,000 characters each. The token and character count of each field updates as soon as you stop typing.
+- **Shows every token:** the text is split into blocks, one per token, with alternating colors and a border. Spaces, line breaks and tabs get a visible sign, and a character the tokenizer splits into more than one token sits in a dashed block that says how many tokens it takes.
+- **Measures the Portuguese tax:** a gauge at the top of the page shows how many percent more tokens Portuguese needs to say the same thing as English.
+- **Five tokenizers:** OpenAI's `o200k_base` (GPT-4o, GPT-4.1 and GPT-5) and `cl100k_base` (GPT-4 and GPT-3.5), and those of the open models Llama 3, Qwen3 and Mistral Nemo. Each one is downloaded only when chosen, with its size shown beforehand, and a table compares the counts of every tokenizer already loaded.
+- **Six ready-made examples:** a work email, an AI prompt, commented code, a contract clause, a casual chat and a tutorial excerpt, written for the project in both languages.
+- **Never sends your text anywhere:** counting runs in the browser, in one worker per tokenizer. The site uses no cookies, does not store the text and loads nothing from third parties: vocabularies, libraries and fonts are served by the site itself.
+- **Shows the licenses:** the licenses page has the full license text of each vocabulary, library and font served.
+
+The interface is in Brazilian Portuguese.
 
 ## Development
 
