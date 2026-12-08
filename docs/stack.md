@@ -49,7 +49,7 @@ Os tipos vivem em comentários JSDoc (`@param {string}`, `@returns`, `@typedef`)
 
 ### `gpt-tokenizer`
 
-Biblioteca MIT, sem dependências, que conta e codifica tokens dos encodings da OpenAI: `o200k_base` (do GPT-4o em diante) e `cl100k_base` (GPT-4). É publicada como ESM com imports relativos `.js`, então o navegador a carrega sem empacotar.
+Biblioteca MIT, sem dependências, que conta e codifica tokens dos encodings da OpenAI: `o200k_base` (do GPT-4o em diante) e `cl100k_base` (GPT-4). É publicada como ESM com imports relativos `.js`, então o navegador a carrega sem empacotar. A classe `GptEncoding` dela, montada com os ranks do `tokenizer.model` da Meta e o padrão de divisão do `o200k_base`, conta também o Llama 4 (`public/js/adaptadores/tiktoken.js`).
 
 **Por que este, e não `js-tiktoken`:** o `js-tiktoken` 1.0.21 não carrega no navegador sem empacotador (um chunk importa `base64-js`, que é CommonJS) e não sai versão nova dele desde 2025-08. Fidelidade: nos testes de 2026-12-07, o `gpt-tokenizer` deu ids idênticos aos do `tiktoken` oficial em Python em 17 de 17 textos; o `test/copiar-dependencias.test.js` confere ids contra valores do `tiktoken`.
 
@@ -59,7 +59,7 @@ Biblioteca MIT, sem dependências, que conta e codifica tokens dos encodings da 
 
 ### `@huggingface/tokenizers`
 
-Leitor do `tokenizer.json` dos modelos abertos que a página oferece (Llama 3, Qwen3 e Mistral Nemo). É Apache-2.0, não tem dependências, e o arquivo do navegador (`dist/tokenizers.min.mjs`) tem 36,6 KB (10,2 KB em brotli), sem imports nem `eval`.
+Leitor do `tokenizer.json` dos modelos abertos que a página oferece (Qwen3 e Mistral Nemo). É Apache-2.0, não tem dependências, e o arquivo do navegador (`dist/tokenizers.min.mjs`) tem 36,6 KB (10,2 KB em brotli), sem imports nem `eval`.
 
 **Por que este:** lê o formato `tokenizer.json` sem trazer o `transformers.js` inteiro. Por que não usá-lo também para a OpenAI: o vocabulário `o200k` nesse formato pesa cerca de 2,4 vezes o do `gpt-tokenizer` (2,06 MB contra 761 KB em brotli).
 
@@ -77,7 +77,7 @@ O script `scripts/copiar-dependencias.mjs` (`pnpm dependencias:copiar`) copia de
 
 ### Vocabulários abertos em `public/vocabularios/`
 
-O script `scripts/baixar-vocabularios.mjs` (`pnpm vocabularios:baixar`) baixa o `tokenizer.json` do Llama 3, do Qwen3 e do Mistral Nemo, cada um de um endereço fixado num commit do Hugging Face, confere o SHA-256 e grava em `public/vocabularios/<id>/`, com a licença ao lado (e a política de uso aceitável, no Llama 3). Um hash diferente aborta sem gravar nada. Os arquivos são versionados byte a byte: o `.gitattributes` os tira da conversão de fim de linha, e o `test/vocabularios.test.js` confere o hash de cada um. O adaptador `public/js/adaptadores/huggingface.js` converte cada token, guardado no esquema byte-level do GPT-2 (`Ġ` no lugar do espaço), de volta aos bytes do texto.
+O script `scripts/baixar-vocabularios.mjs` (`pnpm vocabularios:baixar`) baixa o `tokenizer.json` do Qwen3 e do Mistral Nemo, de um endereço fixado num commit do Hugging Face, e o `tokenizer.model` do Llama 4, do repositório da Meta no GitHub, também fixado num commit; confere o SHA-256 e grava em `public/vocabularios/<id>/`, com a licença ao lado (e, no Llama 4, a política de uso aceitável e o `NOTICE` que a licença exige, escrito pelo projeto e só conferido pelo script). O `tokenizer.model` é gravado como `tokenizer.model.txt`, porque a hospedagem só comprime arquivo com tipo de texto, e o tipo sai da extensão. Um hash diferente aborta sem gravar nada. Os arquivos são versionados byte a byte: o `.gitattributes` os tira da conversão de fim de linha, e o `test/vocabularios.test.js` confere o hash de cada um. O adaptador `public/js/adaptadores/huggingface.js` converte cada token, guardado no esquema byte-level do GPT-2 (`Ġ` no lugar do espaço), de volta aos bytes do texto.
 
 **Por que este:** com o commit fixo e o hash conferido, trocar um vocabulário aparece no diff e não acontece sem querer, e o site não depende do Hugging Face no ar. Alternativas descartadas: servir direto do Hugging Face (texto e visitante sairiam do site) e baixar no deploy (a rede entraria em toda publicação). O preço é cerca de 30 MB no repositório.
 
