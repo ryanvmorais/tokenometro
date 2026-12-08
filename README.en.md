@@ -12,7 +12,7 @@ AI model APIs charge per token and measure the context limit in tokens. Tokenize
 
 It is made for people who use an AI model's API and want to understand the bill, and for people who teach or study how these models read text. It is plain JavaScript, with no build step and no server: the text you paste never leaves your browser.
 
-> **Status:** under construction. The page is not online yet. What exists today is the foundation: the build-free skeleton, the copy of the tokenization libraries for the browser, the tests and the CI.
+> **Status:** under construction. The page is not online yet. What exists today is the page with one tokenizer, `o200k_base` (GPT-4o, GPT-4.1 and GPT-5): the two fields split into tokens in the browser and the Portuguese tax in the opening band, with the tests and the CI.
 
 ## Development
 

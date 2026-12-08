@@ -1,0 +1,308 @@
+<!doctype html>
+<!--
+  Página principal do Tokenômetro: dois campos, português e inglês, quebrados em tokens no
+  navegador, e o imposto do português na faixa de abertura.
+
+  Invariante: nada aqui busca algo fora do próprio site, e nenhum script ou estilo é inline. A CSP
+  abaixo só aceita a própria origem (RNF-02, ADR-8), e `test/paginas.test.js` confere a política e
+  a ausência de endereço externo em tudo o que a página carrega. Os links (`<a>`) para fora são
+  navegação, não carregamento: a CSP não os barra, e eles abrem em nova aba.
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      A CSP vale em qualquer hospedagem e em qualquer servidor local, por isso fica numa tag. Ela
+      não aceita `frame-ancestors` nem relatórios, que só existem como cabeçalho HTTP.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tokenômetro: quanto o português pesa no medidor da IA</title>
+    <meta
+      name="description"
+      content="Escreva o mesmo texto em português e em inglês e veja, token por token, quanto o português gasta a mais. Tudo roda no seu navegador."
+    />
+    <link rel="stylesheet" href="css/pagina.css" />
+    <script type="module" src="js/pagina.js"></script>
+  </head>
+  <body>
+    <div class="pagina" id="topo">
+      <!-- SEÇÃO: CABEÇALHO -->
+      <header class="cabecalho">
+        <div class="cabecalho-interno">
+          <a class="marca" href="#topo"
+            ><svg viewBox="0 0 36 36" aria-hidden="true">
+              <path
+                d="M5 27 A13 13 0 0 1 31 27"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3.5"
+              ></path>
+              <path
+                d="M5 27 A13 13 0 0 1 8.4 18.2"
+                fill="none"
+                stroke="#ff6a13"
+                stroke-width="3.5"
+              ></path>
+              <line x1="18" y1="7.5" x2="18" y2="11" stroke="currentColor" stroke-width="2"></line>
+              <line x1="29.5" y1="15" x2="27" y2="17" stroke="currentColor" stroke-width="2"></line>
+              <line
+                x1="18"
+                y1="27"
+                x2="9.5"
+                y2="20"
+                stroke="#ff6a13"
+                stroke-width="3"
+                stroke-linecap="round"
+              ></line>
+              <circle cx="18" cy="27" r="3.2" fill="currentColor"></circle></svg
+            ><span>Tokenômetro</span></a
+          >
+          <nav class="nav" aria-label="Principal">
+            <a href="#como-funciona">Como funciona</a><a href="licencas.html">Licenças</a
+            ><a href="https://github.com/ryanvmorais/tokenometro" target="_blank" rel="noopener"
+              >Código<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+            >
+          </nav>
+        </div>
+      </header>
+      <!-- fim: CABEÇALHO -->
+
+      <!-- SEÇÃO: FAIXA (o imposto; `desenharFaixa`, em js/tela.js, preenche cada parte) -->
+      <section class="faixa" aria-labelledby="titulo">
+        <div class="faixa-interna">
+          <div class="faixa-texto">
+            <p class="sobretitulo">Tokens · português × inglês</p>
+            <h1 id="titulo">Quanto o português pesa no medidor da IA</h1>
+            <p class="abertura">
+              Escreva o mesmo texto em português e em inglês e veja, token por token, quanto o
+              português gasta a mais. Tudo roda no seu navegador.
+            </p>
+            <div class="comparacao" role="group" aria-label="Tokens do exemplo nos dois idiomas">
+              <div class="comp-linha">
+                <span class="comp-rotulo">Português</span
+                ><span class="comp-trilho" aria-hidden="true"></span><b class="comp-numero">—</b>
+              </div>
+              <div class="comp-linha">
+                <span class="comp-rotulo">Inglês</span
+                ><span class="comp-trilho" aria-hidden="true"></span><b class="comp-numero">—</b>
+              </div>
+            </div>
+          </div>
+          <div class="instrumento">
+            <svg
+              class="mostrador"
+              viewBox="0 0 240 142"
+              role="img"
+              aria-label="Medidor do imposto do português sem leitura"
+            ></svg>
+            <p class="leitura-grande">Aguarde</p>
+            <p class="leitura-legenda">o200k_base sem leitura</p>
+            <p class="frase-imposto" aria-live="polite">
+              Carregando o vocabulário do o200k_base (1,0 MB). A leitura aparece assim que ele
+              terminar.
+            </p>
+            <button type="button" class="botao botao-principal botao-tentar" hidden>
+              Tentar de novo
+            </button>
+          </div>
+        </div>
+      </section>
+      <!-- fim: FAIXA -->
+
+      <main class="principal">
+        <!-- SEÇÃO: CAMPOS (`pagina.js` conta; `desenharTokens` e `desenharContagem` desenham) -->
+        <section class="campo texto-pt">
+          <label for="campo-pt">Português</label>
+          <textarea
+            id="campo-pt"
+            rows="5"
+            placeholder="Escreva ou cole um texto em português"
+          ></textarea>
+          <p class="contagem" aria-live="polite"><strong>— tokens</strong> · 0 caracteres</p>
+          <p class="aviso" hidden></p>
+          <div class="tokens" role="group" aria-label="Tokens do texto em português">
+            <p class="tokens-vazio">
+              Os tokens aparecem quando o vocabulário terminar de carregar.
+            </p>
+          </div>
+        </section>
+        <section class="campo texto-en">
+          <label for="campo-en">Inglês</label>
+          <textarea
+            id="campo-en"
+            rows="5"
+            placeholder="Escreva ou cole o mesmo texto em inglês"
+          ></textarea>
+          <p class="contagem" aria-live="polite"><strong>— tokens</strong> · 0 caracteres</p>
+          <p class="aviso" hidden></p>
+          <div class="tokens" role="group" aria-label="Tokens do texto em inglês">
+            <p class="tokens-vazio">
+              Os tokens aparecem quando o vocabulário terminar de carregar.
+            </p>
+          </div>
+        </section>
+        <!-- fim: CAMPOS -->
+
+        <!-- SEÇÃO: COMO FUNCIONA (a palavra partida é a do o200k_base, conferida em
+             test/adaptadores.test.js) -->
+        <section class="como" id="como-funciona" aria-labelledby="t-como">
+          <h2 id="t-como" class="titulo-bloco">Como funciona</h2>
+          <div class="como-colunas">
+            <div class="como-item">
+              <span class="como-numero" aria-hidden="true">01</span>
+              <h3>O que é um token</h3>
+              <p>
+                Os modelos de IA não leem letras nem palavras: leem pedaços de texto chamados
+                tokens. Uma palavra comum vira um token só; uma rara é partida em vários.
+              </p>
+            </div>
+            <div class="como-item">
+              <span class="como-numero" aria-hidden="true">02</span>
+              <h3>Por que o português gasta mais</h3>
+              <p>
+                Os tokenizadores aprenderam com muito mais texto em inglês, então partem o português
+                em mais pedaços. No o200k_base:
+              </p>
+              <div class="palavra">
+                <span>Português</span
+                ><span class="tokens-linha"
+                  ><span class="tk tk-a">tr</span><span class="tk tk-b">abal</span
+                  ><span class="tk tk-a">hando</span><span class="opcao-apoio">3 tokens</span></span
+                >
+                <span>Inglês</span
+                ><span class="tokens-linha"
+                  ><span class="tk tk-a">working</span
+                  ><span class="opcao-apoio">1 token</span></span
+                >
+              </div>
+            </div>
+            <div class="como-item">
+              <span class="como-numero" aria-hidden="true">03</span>
+              <h3>Seu texto fica com você</h3>
+              <p>
+                A contagem roda no seu navegador. Nada do que você escreve é enviado, gravado ou
+                guardado.
+              </p>
+            </div>
+          </div>
+        </section>
+        <!-- fim: COMO FUNCIONA -->
+      </main>
+
+      <!-- SEÇÃO: RODAPÉ (ficha técnica) -->
+      <footer class="rodape rodape-ficha">
+        <div class="rodape-interno">
+          <div class="ficha-marca">
+            <p class="ficha-nome">
+              <svg viewBox="0 0 36 36" aria-hidden="true">
+                <path
+                  d="M5 27 A13 13 0 0 1 31 27"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3.5"
+                ></path>
+                <path
+                  d="M5 27 A13 13 0 0 1 8.4 18.2"
+                  fill="none"
+                  stroke="#ff6a13"
+                  stroke-width="3.5"
+                ></path>
+                <line
+                  x1="18"
+                  y1="7.5"
+                  x2="18"
+                  y2="11"
+                  stroke="currentColor"
+                  stroke-width="2"
+                ></line>
+                <line
+                  x1="29.5"
+                  y1="15"
+                  x2="27"
+                  y2="17"
+                  stroke="currentColor"
+                  stroke-width="2"
+                ></line>
+                <line
+                  x1="18"
+                  y1="27"
+                  x2="9.5"
+                  y2="20"
+                  stroke="#ff6a13"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                ></line>
+                <circle cx="18" cy="27" r="3.2" fill="currentColor"></circle></svg
+              >Tokenômetro
+            </p>
+            <p>
+              Mostra como os modelos de IA partem um texto em tokens, em português e em inglês, e
+              quanto o português custa a mais.
+            </p>
+          </div>
+          <dl class="ficha-dados">
+            <div>
+              <dt>Contagem</dt>
+              <dd>no seu navegador; o texto não sai dele</dd>
+            </div>
+            <div>
+              <dt>Vocabulários</dt>
+              <dd>servidos por este site, fixados por commit</dd>
+            </div>
+            <div>
+              <dt>Código</dt>
+              <dd>Apache-2.0</dd>
+            </div>
+            <div>
+              <dt>Tokenizadores</dt>
+              <dd>cada um com a sua licença (<a href="licencas.html">Licenças</a>)</dd>
+            </div>
+          </dl>
+          <nav class="ficha-links" aria-label="Rodapé">
+            <p class="ficha-titulo">Outras ferramentas</p>
+            <ul class="outras">
+              <li>
+                <a href="https://falhaviva.ryanmorais.com.br/" target="_blank" rel="noopener"
+                  >FalhaViva<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+                >
+              </li>
+              <li>
+                <a href="https://webvigil.ryanmorais.com.br/" target="_blank" rel="noopener"
+                  >WebVigil<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+                >
+              </li>
+              <li>
+                <a href="https://mailvigil.ryanmorais.com.br/" target="_blank" rel="noopener"
+                  >MailVigil<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+                >
+              </li>
+              <li>
+                <a href="https://tlsvigil.ryanmorais.com.br/" target="_blank" rel="noopener"
+                  >TLSVigil<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+                >
+              </li>
+              <li>
+                <a href="https://dmarc-facil.ryanmorais.com.br/" target="_blank" rel="noopener"
+                  >DMARC Fácil<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+                >
+              </li>
+            </ul>
+          </nav>
+        </div>
+        <div class="rodape-base">
+          <p>Sem cookies e sem rastreamento: não há nada para aceitar.</p>
+          <p>
+            <a href="https://github.com/ryanvmorais/tokenometro" target="_blank" rel="noopener"
+              >Código no GitHub<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+            >
+          </p>
+        </div>
+      </footer>
+      <!-- fim: RODAPÉ -->
+    </div>
+  </body>
+</html>

@@ -1,0 +1,869 @@
+/*
+ * Estilos da página do Tokenômetro: painel de instrumentos, leiaute em faixa.
+ *
+ * Os valores vêm do desenho de referência descrito em specs/001-pagina/design.md, seção
+ * "Desenho": a página fica igual a ele, medida por medida. O site tem CSP só da própria origem
+ * (sem `style=` no HTML): o estado muda por classe ou pelo atributo `hidden`, e as larguras que
+ * dependem da contagem são postas pelo CSSOM, em js/tela.js.
+ *
+ * Estrutura do arquivo:
+ *   1. Fontes
+ *   2. Escala de fontes e cores (temas claro e escuro)
+ *   3. Base
+ *   4. Cabeçalho
+ *   5. Faixa: comparação e mostrador
+ *   6. Conteúdo: campos e tokens
+ *   7. Como funciona
+ *   8. Rodapé (ficha técnica)
+ *   9. Desktop (900 px do contêiner em diante)
+ *  10. Cores forçadas
+ */
+
+/* ===================================================================== */
+/* 1. Fontes                                                              */
+/* ===================================================================== */
+
+/* Chivo e Chivo Mono, servidas pelo próprio site (ADR-14): o arquivo vem de
+   `@fontsource-variable/*`, copiado para vendor/ por `pnpm dependencias:copiar`. Um arquivo
+   variável por subconjunto cobre os pesos 400, 700 e 900; o `unicode-range` é o do pacote, e o
+   navegador só baixa o latin-ext se a página tiver um caractere dele. */
+@font-face {
+  font-family: "Chivo";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../vendor/@fontsource-variable/chivo/files/chivo-latin-ext-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Chivo";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../vendor/@fontsource-variable/chivo/files/chivo-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Chivo Mono: os números, os rótulos técnicos e os tokens. */
+@font-face {
+  font-family: "Chivo Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../vendor/@fontsource-variable/chivo-mono/files/chivo-mono-latin-ext-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Chivo Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../vendor/@fontsource-variable/chivo-mono/files/chivo-mono-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ===================================================================== */
+/* 2. Escala de fontes e cores                                            */
+/* ===================================================================== */
+
+/* Sete tamanhos, os do celular; o desktop sobe quatro deles no bloco 9. O `.pagina` é o
+   contêiner da consulta de largura. */
+.pagina {
+  --fs-mostrador: 40px; /* leitura do medidor */
+  --fs-titulo: 32px; /* título da página */
+  --fs-destaque: 26px; /* números de destaque */
+  --fs-bloco: 20px; /* título de bloco e marca */
+  --fs-abertura: 18px; /* abertura e subtítulo */
+  --fs-corpo: 16px; /* corpo, campos, tokens, botões */
+  --fs-apoio: 14px; /* apoio, legendas */
+  container-type: inline-size;
+}
+
+/* As cores do tema claro. O fundo é um cinza sem matiz (croma zero): neutro, ele não disputa
+   atenção com a única cor forte da página, o laranja do mostrador e das ações. */
+.pagina {
+  color-scheme: light;
+  --fonte: "Chivo", system-ui, sans-serif;
+  --fonte-mono: "Chivo Mono", ui-monospace, monospace;
+  --fundo: #e5e5e5;
+  --superficie: #fafafa;
+  --fundo-rodape: #d9d9d9;
+  --texto: #1b1c1e;
+  --apoio: #4f5155;
+  --linha: #c4c5c7;
+  --linha-forte: #8e9094;
+  --borda-campo: #76787c;
+  --acao: #b54400;
+  --sobre-acao: #ffffff;
+  --link: #a13c00;
+  --faixa: #17181a;
+  --sobre-faixa: #f0f0ee;
+  --instrumento: #17181a;
+  --sobre-instrumento: #f0f0ee;
+  --instrumento-apoio: #a9abaf;
+  --instrumento-linha: #34363a;
+  --sinal: #ff6a13;
+  --sinal-texto: #ff9a57;
+  --tk-a: #ffd2b5;
+  --tk-b: #d9dadc;
+  --tk-texto: #1b1c1e;
+  --tk-borda: #76787c;
+  --raio: 6px;
+}
+
+/* O tema escuro segue a preferência do sistema, sem botão (RNF-06): só redefine as cores. */
+@media (prefers-color-scheme: dark) {
+  .pagina {
+    color-scheme: dark;
+    --fundo: #121314;
+    --superficie: #1b1c1e;
+    --fundo-rodape: #0c0d0e;
+    --texto: #ececea;
+    --apoio: #a5a7ab;
+    --linha: #303236;
+    --linha-forte: #55585d;
+    --borda-campo: #7c7f84;
+    --acao: #ff8a3d;
+    --sobre-acao: #121314;
+    --link: #ff9a57;
+    --faixa: #0a0a0b;
+    --instrumento: #0a0a0b;
+    --instrumento-linha: #2c2e32;
+    --tk-a: #5a2a10;
+    --tk-b: #2e3034;
+    --tk-texto: #ececea;
+    --tk-borda: #7c7f84;
+  }
+}
+
+/* ===================================================================== */
+/* 3. Base                                                                */
+/* ===================================================================== */
+
+body {
+  margin: 0;
+}
+
+/* O atributo `hidden` vence o `display` das classes: o aviso do limite e o botão de tentar de
+   novo aparecem e somem só por ele (js/pagina.js e js/tela.js). */
+[hidden] {
+  display: none !important;
+}
+
+.pagina {
+  box-sizing: border-box;
+  min-height: 100%;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte);
+  font-size: var(--fs-corpo);
+  line-height: 1.5;
+}
+
+.pagina *,
+.pagina *::before,
+.pagina *::after {
+  box-sizing: inherit;
+}
+
+.pagina h1,
+.pagina h2,
+.pagina h3,
+.pagina p,
+.pagina dl,
+.pagina dd,
+.pagina ul {
+  margin: 0;
+}
+
+.pagina ul {
+  padding: 0;
+  list-style: none;
+}
+
+.pagina a {
+  color: var(--link);
+  text-underline-offset: 3px;
+}
+
+/* Foco: contorno de 3 px afastado 2 px; sobre o grafite, na cor do texto claro. */
+.pagina :focus-visible {
+  outline: 3px solid var(--texto);
+  outline-offset: 2px;
+}
+
+.cabecalho :focus-visible,
+.faixa :focus-visible,
+.instrumento :focus-visible {
+  outline-color: var(--sobre-instrumento);
+}
+
+/* Texto só para leitor de tela: o "(abre em nova aba)" dos links externos e o caractere real
+   ao lado do sinal de cada espaço nos tokens. */
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.titulo-bloco {
+  font-size: var(--fs-bloco);
+  line-height: 1.25;
+  font-weight: 700;
+  padding: 0;
+}
+
+.sobretitulo {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-apoio);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--link);
+}
+
+.pagina h1 {
+  font-size: var(--fs-titulo);
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.abertura {
+  font-size: var(--fs-abertura);
+  color: var(--apoio);
+  max-width: 56ch;
+}
+
+.opcao-apoio {
+  font-size: var(--fs-apoio);
+  color: var(--apoio);
+}
+
+/* Botões: o de tentar de novo, na faixa. */
+.botao {
+  font: inherit;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--raio);
+  cursor: pointer;
+  border: 2px solid var(--texto);
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.botao-principal {
+  background: var(--acao);
+  border-color: var(--acao);
+  color: var(--sobre-acao);
+}
+
+/* ===================================================================== */
+/* 4. Cabeçalho                                                           */
+/* ===================================================================== */
+
+.cabecalho {
+  background: var(--faixa);
+  color: var(--sobre-faixa);
+}
+
+.cabecalho-interno {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+/* A marca: o ícone (um mostrador pequeno) e a palavra, com alvo de 44 px. */
+.pagina .marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--sobre-faixa);
+  text-decoration: none;
+  font-weight: 900;
+  font-size: var(--fs-bloco);
+  min-height: 44px;
+}
+
+.marca svg {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+}
+
+.pagina .nav a {
+  color: var(--sobre-faixa);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+/* ===================================================================== */
+/* 5. Faixa: comparação e mostrador                                       */
+/* ===================================================================== */
+
+/* A abertura é uma faixa grafite de ponta a ponta, com a borda laranja embaixo. */
+.faixa {
+  background: var(--instrumento);
+  color: var(--sobre-instrumento);
+  border-bottom: 4px solid var(--sinal);
+}
+
+.faixa-interna {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 16px 36px;
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+
+.faixa-texto {
+  display: grid;
+  gap: 16px;
+}
+
+.faixa .sobretitulo {
+  color: var(--sinal-texto);
+}
+
+.faixa .abertura {
+  color: var(--instrumento-apoio);
+}
+
+/* A comparação PT × EN: a barra mais longa ocupa o trilho inteiro, e a parte que só ela tem
+   fica hachurada. As larguras vêm de `desenharComparacao`, em js/tela.js (ADR-15). */
+.comparacao {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--instrumento-linha);
+}
+
+.comp-linha {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr) 3ch;
+  align-items: center;
+  gap: 12px;
+}
+
+.comp-rotulo {
+  font-size: var(--fs-apoio);
+  color: var(--instrumento-apoio);
+}
+
+.comp-trilho {
+  display: flex;
+  height: 14px;
+  background: #24262a;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.comp-base {
+  background: #8d9096;
+}
+
+.comp-excesso {
+  background: repeating-linear-gradient(135deg, var(--sinal) 0 3px, #24262a 3px 6px);
+}
+
+.comp-numero {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-bloco);
+  text-align: right;
+}
+
+/* O mostrador, sempre sobre o grafite: o SVG é montado por `desenharMostrador`, em
+   js/tela.js, e cada traço recebe a cor pela classe. */
+.mostrador {
+  width: 100%;
+  max-width: 420px;
+  justify-self: center;
+  display: block;
+}
+
+.mostrador text {
+  fill: var(--instrumento-apoio);
+  font-family: "Chivo Mono", ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.mostrador .arco-fundo {
+  fill: none;
+  stroke: var(--instrumento-linha);
+  stroke-width: 6;
+}
+
+.mostrador .arco-valor {
+  fill: none;
+  stroke: var(--sinal);
+  stroke-width: 12;
+}
+
+.mostrador .marca {
+  stroke: var(--sobre-instrumento);
+  stroke-width: 2;
+}
+
+.mostrador .marca-sinal {
+  stroke: var(--sinal);
+}
+
+.mostrador .agulha {
+  stroke: var(--sobre-instrumento);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.mostrador .agulha-parada {
+  stroke: var(--instrumento-apoio);
+}
+
+.mostrador .eixo {
+  fill: var(--sobre-instrumento);
+}
+
+.mostrador .eixo-centro {
+  fill: var(--sinal);
+}
+
+.leitura-grande {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-mostrador);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sinal);
+  text-align: center;
+}
+
+.leitura-legenda {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-apoio);
+  color: var(--instrumento-apoio);
+  text-align: center;
+}
+
+.faixa .instrumento {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
+}
+
+.faixa .frase-imposto {
+  color: var(--sobre-instrumento);
+  max-width: 42ch;
+}
+
+.botao-tentar {
+  justify-self: center;
+}
+
+.instrumento .botao-principal {
+  background: var(--sinal);
+  border-color: var(--sinal);
+  color: #17181a;
+}
+
+/* ===================================================================== */
+/* 6. Conteúdo: campos e tokens                                           */
+/* ===================================================================== */
+
+/* Uma coluna no celular; o bloco 9 põe os dois campos lado a lado. */
+.principal {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+  display: grid;
+  gap: 32px;
+  min-width: 0;
+  grid-template-areas: "pt" "en" "como";
+}
+
+.principal > .texto-pt {
+  grid-area: pt;
+}
+
+.principal > .texto-en {
+  grid-area: en;
+}
+
+.principal > .como {
+  grid-area: como;
+}
+
+.campo {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+
+.campo label {
+  font-size: var(--fs-bloco);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.campo textarea {
+  font: inherit;
+  color: var(--texto);
+  background: var(--superficie);
+  width: 100%;
+  min-height: 132px;
+  padding: 12px;
+  border: 2px solid var(--borda-campo);
+  border-radius: var(--raio);
+  resize: vertical;
+}
+
+.contagem {
+  font-size: var(--fs-apoio);
+  color: var(--apoio);
+}
+
+.contagem strong {
+  color: var(--texto);
+}
+
+/* O aviso do limite de 10.000 caracteres (RF-02), mostrado por js/pagina.js. */
+.aviso {
+  font-size: var(--fs-apoio);
+  padding: 8px 12px;
+  border: 2px solid var(--texto);
+  border-radius: var(--raio);
+}
+
+/* A caixa dos tokens: os blocos quebram linha, com 6 px entre as linhas e 2 px entre eles. */
+.tokens {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-corpo);
+  line-height: 1.5;
+  padding: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  min-height: 88px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px 2px;
+}
+
+.tokens-vazio {
+  color: var(--apoio);
+  font-family: var(--fonte);
+  font-size: var(--fs-apoio);
+}
+
+/* Um bloco por token, de `desenharTokens` (js/tela.js): a borda separa os blocos sem depender
+   da cor (RF-06), e as duas cores alternam. */
+.tk {
+  color: var(--tk-texto);
+  border: 1px solid var(--tk-borda);
+  border-radius: 2px;
+  padding: 0 2px;
+  white-space: pre;
+}
+
+.tk-a {
+  background: var(--tk-a);
+}
+
+.tk-b {
+  background: var(--tk-b);
+}
+
+/* O sinal de um espaço, quebra de linha ou tabulação (`·`, `↵`, `→`), mais claro que o texto.
+   Ele fica fora da seleção, como a quantidade de tokens do pedaço parcial: quem copia os tokens
+   leva o caractere real, que está ao lado (`.real`). */
+.esp {
+  opacity: 0.6;
+}
+
+.esp,
+.tk-grupo small {
+  user-select: none;
+}
+
+.real {
+  white-space: pre;
+}
+
+/* O pedaço que junta os tokens de um caractere partido (RF-07): borda tracejada, fundo listrado
+   com as duas cores e a quantidade de tokens. */
+.tk-grupo {
+  color: var(--tk-texto);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0 4px;
+  border: 2px dashed var(--tk-borda);
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--tk-a) 0 6px, var(--tk-b) 6px 12px);
+}
+
+.tk-grupo small {
+  font-family: var(--fonte);
+  font-size: var(--fs-apoio);
+  font-weight: 700;
+}
+
+/* ===================================================================== */
+/* 7. Como funciona                                                       */
+/* ===================================================================== */
+
+.como {
+  display: grid;
+  gap: 20px;
+  border-top: 2px solid var(--texto);
+  padding-top: 24px;
+}
+
+.como-colunas {
+  display: grid;
+  gap: 24px;
+}
+
+.como-item {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.como-numero {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-apoio);
+  font-weight: 700;
+  color: var(--link);
+}
+
+.como-item h3 {
+  font-size: var(--fs-abertura);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* A palavra partida, com o mesmo desenho dos blocos de token (RF-15). */
+.palavra {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  font-size: var(--fs-apoio);
+}
+
+.palavra .tokens-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-corpo);
+}
+
+/* ===================================================================== */
+/* 8. Rodapé (ficha técnica)                                              */
+/* ===================================================================== */
+
+.rodape {
+  font-size: var(--fs-apoio);
+}
+
+.ficha-nome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-bloco);
+  font-weight: 900;
+}
+
+.ficha-nome svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.outras a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.rodape-ficha {
+  background: var(--fundo-rodape);
+  color: var(--texto);
+  border-top: 4px solid var(--texto);
+}
+
+.rodape-interno {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 36px 16px 28px;
+  display: grid;
+  gap: 28px;
+  align-items: start;
+}
+
+.ficha-marca {
+  display: grid;
+  gap: 10px;
+  color: var(--apoio);
+}
+
+.ficha-marca .ficha-nome {
+  color: var(--texto);
+}
+
+.ficha-dados {
+  display: grid;
+  gap: 10px;
+}
+
+.ficha-dados div {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: 12px;
+}
+
+.ficha-dados dt {
+  font-family: var(--fonte-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--apoio);
+}
+
+.ficha-links {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.ficha-titulo {
+  font-family: var(--fonte-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--apoio);
+}
+
+.rodape-ficha .outras {
+  display: grid;
+  gap: 0;
+}
+
+.rodape-base {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 14px 16px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  border-top: 1px solid var(--linha-forte);
+  color: var(--apoio);
+}
+
+/* ===================================================================== */
+/* 9. Desktop (900 px do contêiner em diante)                             */
+/* ===================================================================== */
+
+@container (min-width: 900px) {
+  /* A consulta não estiliza o próprio contêiner: a escala do desktop vale dos filhos para
+     dentro. */
+  .pagina > * {
+    --fs-mostrador: 64px;
+    --fs-titulo: 48px;
+    --fs-destaque: 34px;
+    --fs-bloco: 24px;
+  }
+
+  .cabecalho-interno {
+    padding: 10px 40px;
+  }
+
+  .principal {
+    padding: 48px 40px 64px;
+    gap: 40px 32px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "pt en" "como como";
+  }
+
+  .como-colunas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .faixa-interna {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 64px;
+    padding: 64px 40px 72px;
+  }
+
+  .rodape-ficha .rodape-interno {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 0.8fr);
+    gap: 56px;
+    padding: 56px 40px 36px;
+  }
+
+  .rodape-base {
+    padding: 16px 40px 28px;
+  }
+}
+
+/* ===================================================================== */
+/* 10. Cores forçadas                                                     */
+/* ===================================================================== */
+
+/* No modo de alto contraste, a cor de fundo some: a borda `CanvasText` separa os blocos de
+   token e os botões. As barras da comparação mantêm as cores, que são o próprio desenho. */
+@media (forced-colors: active) {
+  .tk,
+  .tk-grupo,
+  .botao {
+    border: 1px solid CanvasText;
+  }
+
+  .comp-base,
+  .comp-excesso {
+    forced-color-adjust: none;
+  }
+}
