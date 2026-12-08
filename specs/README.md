@@ -42,7 +42,7 @@ Nenhuma fase começa sem a aprovação explícita da anterior.
 
 A entrega de cada spec é um marco da construção (`v0.x`): a spec 001 é o `v0.1`, a 002 o `v0.2`, e assim por diante. O site não tem versão numerada. A tabela ganha uma linha quando a spec é aberta.
 
-| Spec                   | Escopo                                                                            | Entrega | Status    |
-| ---------------------- | --------------------------------------------------------------------------------- | ------- | --------- |
-| [001](001-pagina/)     | A página: tokens em português e inglês, imposto do português, exemplos e licenças | v0.1    | concluído |
-| [002](002-hospedagem/) | A página no ar: cabeçalhos, 404, vocabulários comprimidos, deploy e conferência   | v0.2    | aprovado  |
+| Spec                   | Escopo                                                                            | Entrega | Status       |
+| ---------------------- | --------------------------------------------------------------------------------- | ------- | ------------ |
+| [001](001-pagina/)     | A página: tokens em português e inglês, imposto do português, exemplos e licenças | v0.1    | concluído    |
+| [002](002-hospedagem/) | A página no ar: cabeçalhos, 404, vocabulários comprimidos, deploy e conferência   | v0.2    | em andamento |
