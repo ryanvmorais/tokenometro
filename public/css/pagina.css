@@ -2,8 +2,9 @@
  * Estilos das páginas do Tokenômetro (a principal, a de licenças e a 404): painel de
  * instrumentos, leiaute em faixa.
  *
- * Os valores vêm do desenho de referência descrito em specs/001-pagina/design.md, seção
- * "Desenho": a página fica igual a ele, medida por medida. O site tem CSP só da própria origem
+ * Os valores vêm do desenho de referência descrito na seção "Desenho" de specs/001-pagina/design.md
+ * e, para o cabeçalho com menu, as seções novas e o rodapé, de specs/003-modelos-atuais/design.md:
+ * a página fica igual a ele, medida por medida. O site tem CSP só da própria origem
  * (sem `style=` no HTML): o estado muda por classe ou pelo atributo `hidden`, e as larguras que
  * dependem da contagem são postas pelo CSSOM, em js/tela.js.
  *
@@ -11,11 +12,11 @@
  *   1. Fontes
  *   2. Escala de fontes e cores (temas claro e escuro)
  *   3. Base
- *   4. Cabeçalho
+ *   4. Cabeçalho e menu
  *   5. Faixa: comparação e mostrador
  *   6. Conteúdo: seletor, exemplos, campos, tokens e tabela
- *   7. Como funciona
- *   8. Rodapé (ficha técnica)
+ *   7. Como funciona e O que ele garante
+ *   8. Rodapé
  *   9. Página de licenças
  *  10. Página 404
  *  11. Desktop (900 px do contêiner em diante)
@@ -313,20 +314,26 @@ body {
 }
 
 /* ===================================================================== */
-/* 4. Cabeçalho                                                           */
+/* 4. Cabeçalho e menu                                                    */
 /* ===================================================================== */
 
+/* A linha fina de ponta a ponta separa o cabeçalho da faixa, que tem o mesmo fundo. O cabeçalho
+   fica por cima da página: o painel do menu e o véu nascem dele. */
 .cabecalho {
+  position: relative;
+  z-index: 10;
   background: var(--faixa);
   color: var(--sobre-faixa);
+  border-bottom: 1px solid var(--instrumento-linha);
 }
 
 .cabecalho-interno {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 8px 16px;
+  min-height: 64px;
+  padding: 0 16px;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 4px 16px;
@@ -350,8 +357,10 @@ body {
   flex: none;
 }
 
+/* A navegação em linha só aparece a partir de 900 px (bloco 11); abaixo, o menu. Só uma das duas
+   fica na árvore de acessibilidade por vez (RF-11). */
 .nav {
-  display: flex;
+  display: none;
   flex-wrap: wrap;
   gap: 0 4px;
 }
@@ -362,6 +371,90 @@ body {
   align-items: center;
   min-height: 44px;
   padding: 0 8px;
+}
+
+/* O menu do celular (ADR-11): um <details> com os três traços, que abre um painel sob o
+   cabeçalho e um véu sobre a página, sem JavaScript. Aberto, os traços viram um X. */
+.menu-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--raio);
+  color: var(--sobre-faixa);
+  cursor: pointer;
+  list-style: none;
+}
+
+.menu-botao::-webkit-details-marker {
+  display: none;
+}
+
+.traco {
+  transform-box: view-box;
+}
+
+.traco-cima {
+  transform-origin: 12px 7px;
+}
+
+.traco-baixo {
+  transform-origin: 12px 17px;
+}
+
+details[open] .traco-cima {
+  transform: translateY(5px) rotate(45deg);
+}
+
+details[open] .traco-meio {
+  opacity: 0;
+}
+
+details[open] .traco-baixo {
+  transform: translateY(-5px) rotate(-45deg);
+}
+
+/* O véu nasce do <summary>: um toque nele fecha o menu mesmo sem script. */
+details[open] > .menu-botao::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  height: 100dvh;
+  background: rgb(0 0 0 / 0.55);
+  cursor: default;
+}
+
+.pagina .menu-painel {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+  background: var(--faixa);
+  border-top: 1px solid var(--instrumento-linha);
+  border-bottom: 1px solid var(--instrumento-linha);
+}
+
+.menu-painel li + li {
+  border-top: 1px solid var(--instrumento-linha);
+}
+
+.pagina .menu-painel a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--sobre-faixa);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .traco {
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
 }
 
 /* ===================================================================== */
@@ -544,7 +637,7 @@ body {
   display: grid;
   gap: 32px;
   min-width: 0;
-  grid-template-areas: "seletor" "exemplos" "pt" "en" "resumo" "como";
+  grid-template-areas: "seletor" "exemplos" "pt" "en" "resumo" "como" "garantias";
 }
 
 .principal > .seletor {
@@ -569,6 +662,10 @@ body {
 
 .principal > .como {
   grid-area: como;
+}
+
+.principal > .garantias {
+  grid-area: garantias;
 }
 
 /* O seletor de tokenizador (RF-03): um cartão por entrada do catálogo, de `desenharSeletor`
@@ -883,7 +980,7 @@ body {
 }
 
 /* ===================================================================== */
-/* 7. Como funciona                                                       */
+/* 7. Como funciona e O que ele garante                                   */
 /* ===================================================================== */
 
 .como {
@@ -934,8 +1031,65 @@ body {
   font-size: var(--fs-corpo);
 }
 
+.palavra .opcao-apoio {
+  margin-left: 8px;
+  font-family: var(--fonte);
+  align-self: center;
+}
+
+/* O que ele garante (RF-09): uma promessa por item e, à parte, num quadro, o que fica fora dela. */
+.garantias {
+  display: grid;
+  gap: 20px;
+  border-top: 2px solid var(--texto);
+  padding-top: 24px;
+}
+
+.garantias-lista {
+  display: grid;
+  gap: 0 40px;
+}
+
+.garantias-lista li {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 16px 0;
+  border-top: 1px solid var(--linha);
+}
+
+.garantias-lista li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.garantias h3 {
+  font-size: var(--fs-abertura);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.garantias-lista p {
+  max-width: 62ch;
+}
+
+.limites {
+  display: grid;
+  gap: 8px;
+  border: 2px solid var(--texto);
+  border-radius: var(--raio);
+  padding: 16px 20px;
+}
+
+.pagina .limites ul {
+  list-style: disc;
+  padding-left: 1.25em;
+  display: grid;
+  gap: 6px;
+}
+
 /* ===================================================================== */
-/* 8. Rodapé (ficha técnica)                                              */
+/* 8. Rodapé                                                              */
 /* ===================================================================== */
 
 .rodape {
@@ -965,7 +1119,7 @@ body {
 .rodape-ficha {
   background: var(--fundo-rodape);
   color: var(--texto);
-  border-top: 4px solid var(--texto);
+  border-top: 2px solid var(--texto);
 }
 
 .rodape-interno {
@@ -981,29 +1135,11 @@ body {
   display: grid;
   gap: 10px;
   color: var(--apoio);
+  text-wrap: pretty;
 }
 
 .ficha-marca .ficha-nome {
   color: var(--texto);
-}
-
-.ficha-dados {
-  display: grid;
-  gap: 10px;
-}
-
-.ficha-dados div {
-  display: grid;
-  grid-template-columns: 8.5em minmax(0, 1fr);
-  gap: 12px;
-}
-
-.ficha-dados dt {
-  font-family: var(--fonte-mono);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--apoio);
 }
 
 .ficha-links {
@@ -1035,6 +1171,16 @@ body {
   gap: 8px 24px;
   border-top: 1px solid var(--linha-forte);
   color: var(--apoio);
+}
+
+/* A linha de base leva o aviso de marcas e a licença do código, que não quebra. */
+.rodape-legal p:first-child {
+  max-width: 72ch;
+  text-wrap: pretty;
+}
+
+.rodape-licenca {
+  white-space: nowrap;
 }
 
 /* ===================================================================== */
@@ -1305,14 +1451,24 @@ body {
   }
 
   .cabecalho-interno {
-    padding: 10px 40px;
+    padding: 0 40px;
+  }
+
+  .cabecalho .nav {
+    display: flex;
+  }
+
+  .cabecalho .menu {
+    display: none;
   }
 
   .principal {
     padding: 48px 40px 64px;
     gap: 40px 32px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "seletor seletor" "exemplos exemplos" "pt en" "resumo resumo" "como como";
+    grid-template-areas:
+      "seletor seletor" "exemplos exemplos" "pt en" "resumo resumo" "como como"
+      "garantias garantias";
   }
 
   .opcoes {
@@ -1324,9 +1480,19 @@ body {
     flex-wrap: wrap;
   }
 
+  /* Quatro passos em 2 × 2: em quatro colunas, cada uma teria uns 30 caracteres por linha. */
   .como-colunas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 40px;
+  }
+
+  .garantias-lista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .garantias-lista li:nth-child(2) {
+    border-top: 0;
+    padding-top: 0;
   }
 
   .faixa-interna {
@@ -1391,10 +1557,19 @@ body {
     border-bottom: 0;
   }
 
+  /* A marca, O projeto e Outras ferramentas em três colunas. */
   .rodape-ficha .rodape-interno {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 0.8fr);
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 56px;
     padding: 56px 40px 36px;
+  }
+
+  .ficha-marca {
+    max-width: 46ch;
+  }
+
+  .ficha-links {
+    justify-self: start;
   }
 
   .rodape-base {
@@ -1456,5 +1631,9 @@ body {
   .placa,
   .licenca-placas .selo {
     border: 1px solid CanvasText;
+  }
+
+  details[open] > .menu-botao::before {
+    display: none;
   }
 }

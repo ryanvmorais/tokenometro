@@ -68,12 +68,50 @@
               <circle cx="18" cy="27" r="3.2" fill="currentColor"></circle></svg
             ><span>Tokenômetro</span></a
           >
+          <!-- Duas navegações com os mesmos links: a em linha a partir de 900 px e o menu abaixo
+               disso (RF-11, ADR-11); o CSS deixa só uma delas na árvore de acessibilidade. -->
           <nav class="nav" aria-label="Principal">
             <a href="index.html#como-funciona">Como funciona</a
-            ><a href="licencas.html" aria-current="page">Licenças</a
+            ><a href="index.html#garantias">O que garante</a
             ><a href="https://github.com/ryanvmorais/tokenometro" target="_blank" rel="noopener"
-              >Código<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
-            >
+              >Código no GitHub<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+            ><a href="licencas.html" aria-current="page">Licenças</a>
+          </nav>
+          <!-- O menu abre e fecha sem script, e esta página não tem script: o <details> e o véu
+               bastam (RF-11, ADR-11). -->
+          <nav class="menu" aria-label="Principal">
+            <details>
+              <summary class="menu-botao" aria-label="Menu">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="24"
+                  height="24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path class="traco traco-cima" d="M4 7h16"></path>
+                  <path class="traco traco-meio" d="M4 12h16"></path>
+                  <path class="traco traco-baixo" d="M4 17h16"></path>
+                </svg>
+              </summary>
+              <ul class="menu-painel">
+                <li><a href="index.html#como-funciona">Como funciona</a></li>
+                <li><a href="index.html#garantias">O que garante</a></li>
+                <li>
+                  <a
+                    href="https://github.com/ryanvmorais/tokenometro"
+                    target="_blank"
+                    rel="noopener"
+                    >Código no GitHub<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+                  >
+                </li>
+                <li><a href="licencas.html" aria-current="page">Licenças</a></li>
+              </ul>
+            </details>
           </nav>
         </div>
       </header>
@@ -1462,7 +1500,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
         <!-- fim: LICENÇAS -->
       </main>
 
-      <!-- SEÇÃO: RODAPÉ (ficha técnica) -->
+      <!-- SEÇÃO: RODAPÉ (RF-10) -->
       <footer class="rodape rodape-ficha">
         <div class="rodape-interno">
           <div class="ficha-marca">
@@ -1513,25 +1551,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
               quanto o português custa a mais.
             </p>
           </div>
-          <dl class="ficha-dados">
-            <div>
-              <dt>Contagem</dt>
-              <dd>no seu navegador; o texto não sai dele</dd>
-            </div>
-            <div>
-              <dt>Vocabulários</dt>
-              <dd>servidos por este site, fixados por commit</dd>
-            </div>
-            <div>
-              <dt>Código</dt>
-              <dd>Apache-2.0</dd>
-            </div>
-            <div>
-              <dt>Tokenizadores</dt>
-              <dd>cada um com a sua licença (<a href="licencas.html">Licenças</a>)</dd>
-            </div>
-          </dl>
-          <nav class="ficha-links" aria-label="Rodapé">
+          <nav class="ficha-links" aria-label="O projeto">
+            <p class="ficha-titulo">O projeto</p>
+            <ul class="outras">
+              <li><a href="index.html#como-funciona">Como funciona</a></li>
+              <li><a href="index.html#garantias">O que ele garante</a></li>
+              <li><a href="licencas.html">Licenças</a></li>
+              <li>
+                <a href="https://github.com/ryanvmorais/tokenometro" target="_blank" rel="noopener"
+                  >Código no GitHub<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+                >
+              </li>
+            </ul>
+          </nav>
+          <nav class="ficha-links" aria-label="Outras ferramentas">
             <p class="ficha-titulo">Outras ferramentas</p>
             <ul class="outras">
               <li>
@@ -1562,13 +1595,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
             </ul>
           </nav>
         </div>
-        <div class="rodape-base">
-          <p>Sem cookies e sem rastreamento: não há nada para aceitar.</p>
+        <div class="rodape-base rodape-legal">
           <p>
-            <a href="https://github.com/ryanvmorais/tokenometro" target="_blank" rel="noopener"
-              >Código no GitHub<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
-            >
+            Os nomes dos modelos e das empresas são marcas dos seus donos. O Tokenômetro não tem
+            vínculo com a OpenAI, a Meta, a Alibaba nem a Mistral AI.
           </p>
+          <p class="rodape-licenca">Tokenômetro · Apache-2.0</p>
         </div>
       </footer>
       <!-- fim: RODAPÉ -->

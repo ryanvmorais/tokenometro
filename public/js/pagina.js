@@ -17,6 +17,7 @@ import { EXEMPLOS } from "./exemplos.js";
 import { calcularImposto } from "./imposto.js";
 import { avisoDoLimite, contarCaracteres, LIMITE, limitarTexto } from "./limite.js";
 import { contagemEmDia } from "./mensagens.js";
+import { ligarMenu } from "./menu.js";
 import { pedacosLegiveis } from "./pedacos.js";
 import {
   agendarTokens,
@@ -531,4 +532,5 @@ opcoes.addEventListener("change", (evento) => {
   escolher(radio.value);
 });
 exigir(".botao-tentar").addEventListener("click", () => abrirWorker(estado.escolhido));
+ligarMenu(exigir(".menu details"), window);
 abrirWorker(estado.escolhido);

@@ -33,17 +33,18 @@ Bloqueada por: nenhuma.
 
 Bloqueada por: nenhuma.
 
-- [ ] `public/index.html`: cabeçalho com os quatro links (Como funciona, O que garante, Código no GitHub, Licenças) e o menu `<details class="menu">` com o `<summary class="menu-botao">` de três traços e `aria-label="Menu"`. — RF-11, ADR-11
-- [ ] `public/js/menu.js` e `test/menu.test.js`: `ligarMenu(details, janela)` fecha com Esc (foco de volta no `<summary>`), clique num link, clique fora, foco fora e `matchMedia("(min-width: 900px)")`. Com o linkedom e um `matchMedia` injetado; cada caso tem o controle do menu que continua aberto (tecla que não é Esc, clique dentro, foco dentro). `pagina.js` chama `ligarMenu`. — RF-11, ADR-11
-- [ ] `public/index.html`: "Como funciona" em quatro passos numerados, com o exemplo de palavra partida no passo 3; o passo 4 sem a frase do Claude, que entra na Etapa 5. — RF-08
-- [ ] `public/index.html`: a seção "O que ele garante" com os quatro itens e "O que ele não garante" só com "Token não é preço"; o item do Claude entra na Etapa 5. — RF-09
-- [ ] `public/index.html`: rodapé com a marca e a frase, "O projeto", "Outras ferramentas", o aviso de marcas e "Tokenômetro · Apache-2.0"; a ficha de dados sai. O aviso de marcas cita só as empresas cujos modelos a página mostra nesta etapa. — RF-10
-- [ ] `public/index.html`: todo link para fora do site com `target="_blank"`, `rel="noopener"` e "(abre em nova aba)" visível só para leitor de tela. — RF-12
-- [ ] `test/paginas.test.js`: os quatro links no cabeçalho e no menu, cada âncora apontando para uma seção que existe, os quatro passos, os quatro itens das garantias, as colunas do rodapé e o aviso de nova aba em todo link externo (controle: um link externo montado sem o aviso reprova). — RF-08 a RF-12
-- [ ] `public/css/pagina.css`: cabeçalho de 64 px com a linha de 1 px, menu e véu, passos em 2 × 2, garantias em duas colunas, quadro "O que ele não garante" e rodapé em três colunas, com os valores do `design.md`. — RF-08 a RF-11
-- [ ] Cabeçalho, menu fechado e aberto, "Como funciona", garantias e rodapé iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — RNF-06
-- [ ] No navegador: o menu pelo teclado, com leitor de tela e com o JavaScript desligado; o axe sem falha nas duas larguras; nenhuma rolagem horizontal. — RF-11, RNF-05
-- [ ] Portão de qualidade.
+- [x] `public/index.html`: cabeçalho com os quatro links (Como funciona, O que garante, Código no GitHub, Licenças) e o menu `<details class="menu">` com o `<summary class="menu-botao">` de três traços e `aria-label="Menu"`. — RF-11, ADR-11
+- [x] `public/js/menu.js` e `test/menu.test.js`: `ligarMenu(details, janela)` fecha com Esc (foco de volta no `<summary>`), clique num link, clique fora, foco fora e `matchMedia("(min-width: 900px)")`. Com o linkedom e um `matchMedia` injetado; cada caso tem o controle do menu que continua aberto (tecla que não é Esc, clique dentro, foco dentro). `pagina.js` chama `ligarMenu`. — RF-11, ADR-11
+- [x] `public/index.html`: "Como funciona" em quatro passos numerados, com o exemplo de palavra partida no passo 3; o passo 4 sem a frase do Claude, que entra na Etapa 5. — RF-08
+- [x] `public/index.html`: a seção "O que ele garante" com os quatro itens e "O que ele não garante" só com "Token não é preço"; o item do Claude entra na Etapa 5. — RF-09
+- [x] `public/index.html`: rodapé com a marca e a frase, "O projeto", "Outras ferramentas", o aviso de marcas e "Tokenômetro · Apache-2.0"; a ficha de dados sai. O aviso de marcas cita só as empresas cujos modelos a página mostra nesta etapa. — RF-10
+- [x] `public/index.html`: todo link para fora do site com `target="_blank"`, `rel="noopener"` e "(abre em nova aba)" visível só para leitor de tela. — RF-12
+- [x] `test/paginas.test.js`: os quatro links no cabeçalho e no menu, cada âncora apontando para uma seção que existe, os quatro passos, os quatro itens das garantias, as colunas do rodapé e o aviso de nova aba em todo link externo (controle: um link externo montado sem o aviso reprova). — RF-08 a RF-12
+- [x] `public/css/pagina.css`: cabeçalho de 64 px com a linha de 1 px, menu e véu, passos em 2 × 2, garantias em duas colunas, quadro "O que ele não garante" e rodapé em três colunas, com os valores do `design.md`. — RF-08 a RF-11
+- [x] Cabeçalho, menu fechado e aberto, "Como funciona", garantias e rodapé iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — RNF-06
+- [x] `public/licencas.html` e `public/404.html`: o mesmo cabeçalho com o menu, sem script, e o rodapé novo (na 404, só a linha de base); comparados com o desenho de referência como a página principal. — RF-10, RF-11 (desvio 1 do design)
+- [x] No navegador: o menu pelo teclado, com leitor de tela e com o JavaScript desligado; o axe sem falha nas duas larguras; nenhuma rolagem horizontal. — RF-11, RNF-05
+- [x] Portão de qualidade. — Prettier, ESLint e `tsc` sem erro; 601 testes, 601 passando.
 
 ## Etapa 2 — Llama 4 pelo `tokenizer.model`
 

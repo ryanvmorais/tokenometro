@@ -13,6 +13,12 @@
  * as versões e os commits citados, contra o `package.json` e a tabela dos vocabulários: subir uma
  * dependência ou trocar um vocabulário sem atualizar a página reprova aqui.
  *
+ * As três páginas têm o mesmo cabeçalho, com a navegação em linha e o menu do celular, e cada
+ * âncora leva a um elemento que existe na página de destino (spec 003, RF-11). Todo link para fora
+ * do site abre em nova aba, com `noopener` e o aviso para o leitor de tela (RF-12). Na principal,
+ * os quatro passos de "Como funciona", as garantias e o rodapé seguem o design (RF-08 a RF-10), e
+ * o aviso de marcas cita as empresas do catálogo.
+ *
  * A 404 aparece em qualquer endereço, então tudo o que ela carrega e cada link do site partem da
  * raiz. Os ícones e a imagem social que as páginas citam precisam existir, com as medidas do
  * design (desvio 8).
@@ -139,6 +145,39 @@ const lerCsp = (html) =>
     .document.querySelector('meta[http-equiv="Content-Security-Policy"]')
     ?.getAttribute("content") ?? null;
 
+/**
+ * Lista os links para fora do site que não abrem em nova aba do jeito do design (RF-12):
+ * `target="_blank"`, `rel="noopener"` e o aviso " (abre em nova aba)" só para leitor de tela.
+ * Todo link com esquema (`https:`) conta, tenha ou não o `target`.
+ *
+ * @param {string} html O HTML da página.
+ * @returns {string[]} O endereço e o que falta em cada link; vazia se todos estão certos.
+ */
+const conferirLinksExternos = (html) => {
+  const { document } = parseHTML(html);
+  /** @type {string[]} */
+  const problemas = [];
+  for (const link of document.querySelectorAll("a[href]")) {
+    const endereco = link.getAttribute("href") ?? "";
+    if (ehDoProprioSite(endereco)) continue;
+    if (link.getAttribute("target") !== "_blank") problemas.push(`${endereco}: sem target`);
+    if (!(link.getAttribute("rel") ?? "").split(" ").includes("noopener"))
+      problemas.push(`${endereco}: sem noopener`);
+    if (link.querySelector(".so-leitor")?.textContent !== "\u00a0(abre em nova aba)")
+      problemas.push(`${endereco}: sem o aviso`);
+  }
+  return problemas;
+};
+
+/**
+ * O texto visível de um link: sem o aviso só para leitor de tela.
+ *
+ * @param {Element} link O link.
+ * @returns {string} O texto, sem espaços nas pontas.
+ */
+const textoVisivel = (link) =>
+  (link.textContent ?? "").replace(link.querySelector(".so-leitor")?.textContent ?? "", "").trim();
+
 describe("conferência de páginas (controles)", () => {
   it("reprova um HTML montado com endereços de fora", () => {
     const html = `<!doctype html><html><head>
@@ -172,6 +211,23 @@ describe("conferência de páginas (controles)", () => {
     assert.deepEqual(conferirHtml(html), [
       "link[href]: https://outro.example/",
       `link[href]: ${ENDERECO}css/pagina.css`,
+    ]);
+  });
+
+  it("reprova o link para fora sem target, sem noopener ou sem o aviso de nova aba (RF-12)", () => {
+    const AVISO = '<span class="so-leitor">&nbsp;(abre em nova aba)</span>';
+    const html =
+      "<!doctype html><html><body>" +
+      `<a href="https://a.example/" target="_blank" rel="noopener">A${AVISO}</a>` +
+      '<a href="https://b.example/" target="_blank" rel="noopener">B</a>' +
+      `<a href="https://c.example/" rel="noopener">C${AVISO}</a>` +
+      `<a href="https://d.example/" target="_blank">D${AVISO}</a>` +
+      '<a href="#local">E</a><a href="licencas.html">F</a></body></html>';
+
+    assert.deepEqual(conferirLinksExternos(html), [
+      "https://b.example/: sem o aviso",
+      "https://c.example/: sem target",
+      "https://d.example/: sem noopener",
     ]);
   });
 
@@ -209,15 +265,10 @@ describe("index.html", async () => {
     for (const local of locais) await access(new URL(local ?? "", PUBLIC));
   });
 
-  it("os links que abrem em nova aba levam rel=noopener e o aviso para o leitor de tela", () => {
-    const { document } = parseHTML(html);
-    const externos = [...document.querySelectorAll('a[target="_blank"]')];
-
-    assert.ok(externos.length > 0);
-    for (const link of externos) {
-      assert.match(link.getAttribute("rel") ?? "", /\bnoopener\b/, link.textContent ?? "");
-      assert.equal(link.querySelector(".so-leitor")?.textContent, " (abre em nova aba)");
-    }
+  it("todo link para fora do site abre em nova aba, com noopener e o aviso (RF-12)", () => {
+    // A página tem links para fora: a conferência vazia não é de uma página sem nenhum.
+    assert.ok(parseHTML(html).document.querySelectorAll('a[href^="https:"]').length > 0);
+    assert.deepEqual(conferirLinksExternos(html), []);
   });
 
   it("um botão por exemplo, na ordem de js/exemplos.js, com o id e o nome dele (RF-11)", () => {
@@ -231,6 +282,199 @@ describe("index.html", async () => {
     assert.deepEqual(
       botoes,
       EXEMPLOS.map((exemplo) => [exemplo.id, exemplo.nome, "false"]),
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// CABEÇALHO, MENU, SEÇÕES E RODAPÉ (spec 003)
+// ---------------------------------------------------------------------------
+
+const PAGINAS = ["index.html", "licencas.html", "404.html"];
+
+/** @type {Record<string, Document>} */
+const DOCUMENTOS = Object.fromEntries(
+  await Promise.all(
+    PAGINAS.map(async (nome) => [
+      nome,
+      parseHTML(await readFile(new URL(nome, PUBLIC), "utf8")).document,
+    ]),
+  ),
+);
+
+/**
+ * O documento de uma página já lida.
+ *
+ * @param {string} nome O arquivo, como `index.html`.
+ * @returns {Document} O documento.
+ */
+const documento = (nome) => {
+  const lido = DOCUMENTOS[nome];
+  if (lido === undefined) throw new Error(`${nome} não foi lida`);
+  return lido;
+};
+
+/**
+ * Os textos visíveis dos links de um trecho da página, na ordem.
+ *
+ * @param {Document} doc A página.
+ * @param {string} seletor Os links.
+ * @returns {string[]} Os textos.
+ */
+const textosDosLinks = (doc, seletor) => [...doc.querySelectorAll(seletor)].map(textoVisivel);
+
+const NAVEGACAO = ["Como funciona", "O que garante", "Código no GitHub", "Licenças"];
+
+describe("cabeçalho e menu (RF-11)", () => {
+  for (const nome of PAGINAS) {
+    it(`${nome}: os quatro links na navegação em linha e no menu, na mesma ordem`, () => {
+      const doc = documento(nome);
+
+      assert.deepEqual(textosDosLinks(doc, ".cabecalho .nav a"), NAVEGACAO);
+      assert.deepEqual(textosDosLinks(doc, ".cabecalho .menu-painel a"), NAVEGACAO);
+      assert.deepEqual(
+        [...doc.querySelectorAll(".cabecalho .nav a")].map((a) => a.getAttribute("href")),
+        [...doc.querySelectorAll(".cabecalho .menu-painel a")].map((a) => a.getAttribute("href")),
+      );
+    });
+
+    it(`${nome}: o menu é um <details> com o botão de três traços chamado "Menu"`, () => {
+      const botao = documento(nome).querySelector(".cabecalho nav.menu > details > summary");
+
+      assert.equal(botao?.getAttribute("class"), "menu-botao");
+      assert.equal(botao?.getAttribute("aria-label"), "Menu");
+      assert.equal(botao?.querySelectorAll("path.traco").length, 3);
+    });
+
+    it(`${nome}: cada âncora leva a um elemento que existe na página de destino`, () => {
+      const ancoras = [...documento(nome).querySelectorAll('a[href*="#"]')].map(
+        (a) => a.getAttribute("href") ?? "",
+      );
+
+      assert.ok(ancoras.length > 0);
+      for (const ancora of ancoras) {
+        const destino = new URL(ancora, `https://site.example/${nome}`);
+        const pagina = destino.pathname === "/" ? "index.html" : destino.pathname.slice(1);
+        const id = destino.hash.slice(1);
+        assert.notEqual(documento(pagina).getElementById(id), null, `${nome}: ${ancora}`);
+      }
+    });
+  }
+
+  it("a âncora para uma seção que não existe reprova (controle)", () => {
+    assert.equal(documento("index.html").getElementById("nao-existe"), null);
+    assert.notEqual(documento("index.html").getElementById("garantias"), null);
+  });
+});
+
+describe("index.html: Como funciona e O que ele garante (RF-08, RF-09)", () => {
+  const doc = documento("index.html");
+
+  it("quatro passos numerados, com a palavra partida no terceiro", () => {
+    const passos = [...doc.querySelectorAll("#como-funciona .como-item")];
+
+    assert.deepEqual(
+      passos.map((passo) => [
+        passo.querySelector(".como-numero")?.textContent,
+        passo.querySelector("h3")?.textContent,
+      ]),
+      [
+        ["01", "Escolha um tokenizador"],
+        ["02", "Escreva o texto e a tradução"],
+        ["03", "Veja onde o texto é cortado"],
+        ["04", "Leia o imposto do português"],
+      ],
+    );
+    assert.deepEqual(
+      passos.map((passo) => passo.querySelector(".palavra") !== null),
+      [false, false, true, false],
+    );
+  });
+
+  it("quatro garantias, com os links para o código e para as licenças", () => {
+    const itens = [...doc.querySelectorAll("#garantias .garantias-lista > li")];
+
+    assert.deepEqual(
+      itens.map((item) => item.querySelector("h3")?.textContent),
+      [
+        "Seu texto não sai do navegador",
+        "Os números são os dos modelos",
+        "Nada vem de outro site",
+        "O código é aberto",
+      ],
+    );
+    assert.deepEqual(
+      [...(itens[3]?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href")),
+      ["https://github.com/ryanvmorais/tokenometro", "licencas.html"],
+    );
+  });
+
+  it("O que ele não garante: só que token não é preço", () => {
+    const limites = doc.querySelector("#garantias .limites");
+
+    assert.equal(limites?.querySelector("h3")?.textContent, "O que ele não garante");
+    assert.deepEqual(
+      [...(limites?.querySelectorAll("li") ?? [])].map((li) => li.textContent),
+      ["Token não é preço: cada modelo cobra um valor diferente por token."],
+    );
+  });
+});
+
+describe("rodapé (RF-10)", () => {
+  const doc = documento("index.html");
+
+  it("a marca, O projeto e Outras ferramentas, sem a ficha de dados", () => {
+    assert.match(doc.querySelector(".rodape .ficha-marca")?.textContent ?? "", /Tokenômetro/);
+    assert.deepEqual(textosDosLinks(doc, ".rodape .ficha-titulo"), [
+      "O projeto",
+      "Outras ferramentas",
+    ]);
+    assert.deepEqual(textosDosLinks(doc, '.rodape nav[aria-label="O projeto"] a'), [
+      "Como funciona",
+      "O que ele garante",
+      "Licenças",
+      "Código no GitHub",
+    ]);
+    assert.equal(doc.querySelectorAll('.rodape nav[aria-label="Outras ferramentas"] a').length, 5);
+    assert.equal(doc.querySelector(".ficha-dados"), null);
+  });
+
+  for (const nome of PAGINAS) {
+    it(`${nome}: a linha de base cita as empresas do catálogo e a licença do código`, () => {
+      const base = [...documento(nome).querySelectorAll(".rodape-legal p")].map((p) =>
+        (p.textContent ?? "").replace(/\s+/g, " ").trim(),
+      );
+      const empresas = [...new Set(CATALOGO.map((entrada) => entrada.familia))];
+      const lista = `${empresas
+        .slice(0, -1)
+        .map((empresa) => `a ${empresa}`)
+        .join(", ")} nem a ${empresas.at(-1)}`;
+
+      assert.deepEqual(base, [
+        "Os nomes dos modelos e das empresas são marcas dos seus donos. O Tokenômetro não " +
+          `tem vínculo com ${lista}.`,
+        "Tokenômetro · Apache-2.0",
+      ]);
+    });
+  }
+
+  it("licencas.html tem o mesmo rodapé, com os links levando à página principal", () => {
+    const licencas = documento("licencas.html");
+
+    assert.deepEqual(textosDosLinks(licencas, ".rodape .ficha-titulo"), [
+      "O projeto",
+      "Outras ferramentas",
+    ]);
+    assert.deepEqual(
+      [...licencas.querySelectorAll('.rodape nav[aria-label="O projeto"] a')].map((a) =>
+        a.getAttribute("href"),
+      ),
+      [
+        "index.html#como-funciona",
+        "index.html#garantias",
+        "licencas.html",
+        "https://github.com/ryanvmorais/tokenometro",
+      ],
     );
   });
 });
@@ -315,15 +559,10 @@ describe("licencas.html", async () => {
     for (const folha of folhas) await access(new URL(folha ?? "", PUBLIC));
   });
 
-  it("os links que abrem em nova aba levam rel=noopener e o aviso para o leitor de tela", () => {
-    const externos = [...document.querySelectorAll('a[target="_blank"]')];
-
-    assert.ok(externos.length > 0);
-    for (const link of externos) {
-      assert.match(link.getAttribute("rel") ?? "", /\bnoopener\b/, link.textContent ?? "");
-      // O espaço é o sem quebra: o comum some, e o leitor de tela cola as palavras.
-      assert.equal(link.querySelector(".so-leitor")?.textContent, " (abre em nova aba)");
-    }
+  it("todo link para fora do site abre em nova aba, com noopener e o aviso (RF-12)", () => {
+    // A página tem links para fora: a conferência vazia não é de uma página sem nenhum.
+    assert.ok(parseHTML(html).document.querySelectorAll('a[href^="https:"]').length > 0);
+    assert.deepEqual(conferirLinksExternos(html), []);
   });
 
   it("cada entrada do catálogo tem a sua seção, com a licença e o arquivo dela (RF-12)", () => {
@@ -456,21 +695,19 @@ describe("404.html", async () => {
       (link) => link.getAttribute("href") ?? "",
     );
 
-    assert.deepEqual(internos, ["/", "/#como-funciona", "/licencas.html", "/"]);
+    // A marca, a navegação em linha, o menu (os mesmos três) e o botão de voltar.
+    const NAVEGACAO = ["/#como-funciona", "/#garantias", "/licencas.html"];
+    assert.deepEqual(internos, ["/", ...NAVEGACAO, ...NAVEGACAO, "/"]);
     for (const link of internos) {
       const caminho = link.replace(/#.*$/, "");
       await access(new URL(caminho === "/" ? "index.html" : `.${caminho}`, PUBLIC));
     }
   });
 
-  it("os links que abrem em nova aba levam rel=noopener e o aviso para o leitor de tela", () => {
-    const externos = [...document.querySelectorAll('a[target="_blank"]')];
-
-    assert.ok(externos.length > 0);
-    for (const link of externos) {
-      assert.match(link.getAttribute("rel") ?? "", /\bnoopener\b/, link.textContent ?? "");
-      assert.equal(link.querySelector(".so-leitor")?.textContent, " (abre em nova aba)");
-    }
+  it("todo link para fora do site abre em nova aba, com noopener e o aviso (RF-12)", () => {
+    // A página tem links para fora: a conferência vazia não é de uma página sem nenhum.
+    assert.ok(parseHTML(html).document.querySelectorAll('a[href^="https:"]').length > 0);
+    assert.deepEqual(conferirLinksExternos(html), []);
   });
 });
 
