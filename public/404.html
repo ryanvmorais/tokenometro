@@ -1,0 +1,126 @@
+<!doctype html>
+<!--
+  Página 404 do Tokenômetro: a faixa do instrumento ocupa a tela, com o mostrador parado e o
+  "404" no lugar da leitura.
+
+  Invariante: a hospedagem serve este arquivo em qualquer endereço que não existe, em qualquer
+  profundidade, por isso a folha, os ícones e os links partem da raiz ("/"). Sem script: a
+  marcação do mostrador é a de `desenharMostrador(svg, null)` (js/tela.js), fixa e sem a agulha.
+  A CSP é a mesma das outras páginas, e `test/paginas.test.js` confere a política, a ausência de
+  script e que cada recurso citado existe em public/.
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      A CSP vale em qualquer hospedagem e em qualquer servidor local, por isso fica numa tag. Ela
+      não aceita `frame-ancestors` nem relatórios, que só existem como cabeçalho HTTP.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Página não encontrada · Tokenômetro</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/css/pagina.css" />
+  </head>
+  <body>
+    <div class="pagina pagina-erro" id="topo">
+      <!-- SEÇÃO: CABEÇALHO -->
+      <header class="cabecalho">
+        <div class="cabecalho-interno">
+          <a class="marca" href="/"
+            ><svg viewBox="0 0 36 36" aria-hidden="true">
+              <path
+                d="M5 27 A13 13 0 0 1 31 27"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3.5"
+              ></path>
+              <path
+                d="M5 27 A13 13 0 0 1 8.4 18.2"
+                fill="none"
+                stroke="#ff6a13"
+                stroke-width="3.5"
+              ></path>
+              <line x1="18" y1="7.5" x2="18" y2="11" stroke="currentColor" stroke-width="2"></line>
+              <line x1="29.5" y1="15" x2="27" y2="17" stroke="currentColor" stroke-width="2"></line>
+              <line
+                x1="18"
+                y1="27"
+                x2="9.5"
+                y2="20"
+                stroke="#ff6a13"
+                stroke-width="3"
+                stroke-linecap="round"
+              ></line>
+              <circle cx="18" cy="27" r="3.2" fill="currentColor"></circle></svg
+            ><span>Tokenômetro</span></a
+          >
+          <nav class="nav" aria-label="Principal">
+            <a href="/#como-funciona">Como funciona</a><a href="/licencas.html">Licenças</a
+            ><a href="https://github.com/ryanvmorais/tokenometro" target="_blank" rel="noopener"
+              >Código<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+            >
+          </nav>
+        </div>
+      </header>
+      <!-- fim: CABEÇALHO -->
+
+      <!-- SEÇÃO: ERRO 404 -->
+      <main class="faixa">
+        <div class="faixa-interna">
+          <div class="faixa-texto">
+            <p class="sobretitulo">Erro 404</p>
+            <h1>Esta página não existe</h1>
+            <p class="abertura">
+              O endereço não leva a nenhuma página do Tokenômetro. A comparação entre português e
+              inglês fica na página inicial.
+            </p>
+            <a class="botao botao-principal" href="/">Voltar para a página inicial</a>
+          </div>
+          <div class="instrumento" aria-hidden="true">
+            <svg viewBox="0 0 288 142" class="mostrador">
+              <path d="M 52 116 A 92 92 0 0 1 236 116" class="arco-fundo" />
+              <line y2="116.0" x2="32.0" y1="116.0" x1="44.0" class="marca" />
+              <line y2="83.2" x2="43.2" y1="85.1" x1="48.9" class="marca marca-sinal" />
+              <line y2="50.2" x2="53.4" y1="57.2" x1="63.1" class="marca" />
+              <line y2="30.2" x2="81.7" y1="35.1" x1="85.2" class="marca marca-sinal" />
+              <line y2="9.5" x2="109.4" y1="20.9" x1="113.1" class="marca" />
+              <line y2="10.0" x2="144.0" y1="16.0" x1="144.0" class="marca marca-sinal" />
+              <line y2="9.5" x2="178.6" y1="20.9" x1="174.9" class="marca" />
+              <line y2="30.2" x2="206.3" y1="35.1" x1="202.8" class="marca marca-sinal" />
+              <line y2="50.2" x2="234.6" y1="57.2" x1="224.9" class="marca" />
+              <line y2="83.2" x2="244.8" y1="85.1" x1="239.1" class="marca marca-sinal" />
+              <line y2="116.0" x2="256.0" y1="116.0" x1="244.0" class="marca" />
+              <text text-anchor="middle" y="136.0" x="52.0">0%</text>
+              <text text-anchor="middle" y="54.0" x="144.0">+50%</text>
+              <text text-anchor="middle" y="136.0" x="236.0">+100%</text>
+              <circle r="9" cy="116" cx="144" class="eixo" />
+              <circle r="3" cy="116" cx="144" class="eixo-centro" />
+            </svg>
+            <p class="leitura-grande">404</p>
+            <p class="leitura-legenda">sem leitura neste endereço</p>
+          </div>
+        </div>
+      </main>
+      <!-- fim: ERRO 404 -->
+
+      <!-- SEÇÃO: RODAPÉ (só a linha de base) -->
+      <footer class="rodape">
+        <div class="rodape-base">
+          <p>Sem cookies e sem rastreamento: não há nada para aceitar.</p>
+          <p>
+            <a href="https://github.com/ryanvmorais/tokenometro" target="_blank" rel="noopener"
+              >Código no GitHub<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
+            >
+          </p>
+        </div>
+      </footer>
+      <!-- fim: RODAPÉ -->
+    </div>
+  </body>
+</html>

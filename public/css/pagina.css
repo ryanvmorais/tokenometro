@@ -1,6 +1,6 @@
 /*
- * Estilos das páginas do Tokenômetro (a principal e a de licenças): painel de instrumentos,
- * leiaute em faixa.
+ * Estilos das páginas do Tokenômetro (a principal, a de licenças e a 404): painel de
+ * instrumentos, leiaute em faixa.
  *
  * Os valores vêm do desenho de referência descrito em specs/001-pagina/design.md, seção
  * "Desenho": a página fica igual a ele, medida por medida. O site tem CSP só da própria origem
@@ -17,8 +17,9 @@
  *   7. Como funciona
  *   8. Rodapé (ficha técnica)
  *   9. Página de licenças
- *  10. Desktop (900 px do contêiner em diante)
- *  11. Cores forçadas
+ *  10. Página 404
+ *  11. Desktop (900 px do contêiner em diante)
+ *  12. Cores forçadas
  */
 
 /* ===================================================================== */
@@ -1245,7 +1246,52 @@ body {
 }
 
 /* ===================================================================== */
-/* 10. Desktop (900 px do contêiner em diante)                            */
+/* 10. Página 404                                                         */
+/* ===================================================================== */
+
+/* A 404 ocupa a tela inteira: a faixa cresce e a linha de base fica no fim. */
+.pagina.pagina-erro {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.pagina-erro .faixa {
+  flex: 1;
+  display: grid;
+  align-content: center;
+}
+
+.pagina-erro .faixa-interna {
+  width: 100%;
+}
+
+.pagina-erro .rodape-base {
+  width: 100%;
+}
+
+.pagina-erro .faixa + .rodape .rodape-base {
+  border-top: 0;
+}
+
+/* O link com cara de botão: sem sublinhado e alinhado à esquerda, como o texto. */
+.pagina a.botao {
+  text-decoration: none;
+  justify-self: start;
+}
+
+.pagina a.botao-principal {
+  color: var(--sobre-acao);
+}
+
+.pagina .faixa a.botao-principal {
+  background: var(--sinal);
+  border-color: var(--sinal);
+  color: #17181a;
+}
+
+/* ===================================================================== */
+/* 11. Desktop (900 px do contêiner em diante)                            */
 /* ===================================================================== */
 
 @container (min-width: 900px) {
@@ -1382,7 +1428,7 @@ body {
 }
 
 /* ===================================================================== */
-/* 11. Cores forçadas                                                     */
+/* 12. Cores forçadas                                                     */
 /* ===================================================================== */
 
 /* No modo de alto contraste, a cor de fundo some: a borda `CanvasText` separa os blocos de
