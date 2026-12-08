@@ -6,6 +6,10 @@
  * (`<a href>`) ficam de fora da conferência: são navegação, que o visitante escolhe, e não
  * carregamento. Nada de script ou estilo inline, que a CSP barraria. O controle positivo é um
  * HTML montado com um endereço de fora, que a conferência precisa reprovar.
+ *
+ * Na página de licenças (RF-12), cada texto é conferido contra o arquivo que a seção aponta, e
+ * as versões e os commits citados, contra o `package.json` e a tabela dos vocabulários: subir uma
+ * dependência ou trocar um vocabulário sem atualizar a página reprova aqui.
  */
 
 // @ts-check
@@ -16,7 +20,9 @@ import { describe, it } from "node:test";
 
 import { parseHTML } from "linkedom";
 
+import { CATALOGO } from "../public/js/catalogo.js";
 import { EXEMPLOS } from "../public/js/exemplos.js";
+import { VOCABULARIOS } from "../scripts/baixar-vocabularios.mjs";
 import { DEPENDENCIAS } from "../scripts/copiar-dependencias.mjs";
 
 const PUBLIC = new URL("../public/", import.meta.url);
@@ -195,6 +201,183 @@ describe("index.html", async () => {
     assert.deepEqual(
       botoes,
       EXEMPLOS.map((exemplo) => [exemplo.id, exemplo.nome, "false"]),
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// PÁGINA DE LICENÇAS
+// ---------------------------------------------------------------------------
+
+const RAIZ = new URL("../", import.meta.url);
+
+/**
+ * Põe um texto de licença na forma em que a página o mostra: `\n` no lugar de `\r\n` e sem as
+ * quebras do fim.
+ *
+ * @param {string} texto O texto lido do arquivo ou da página.
+ * @returns {string} O texto normalizado.
+ */
+const normalizarTexto = (texto) => texto.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+
+/**
+ * Acha no disco o arquivo de um caminho servido. O `vendor/` é gerado pela cópia das
+ * dependências, então o original dele está em `node_modules/`.
+ *
+ * @param {string} caminho O caminho servido, relativo a `public/`.
+ * @returns {URL} O arquivo no disco.
+ */
+const arquivoServido = (caminho) =>
+  caminho.startsWith("vendor/")
+    ? new URL(`node_modules/${caminho.slice("vendor/".length)}`, RAIZ)
+    : new URL(caminho, PUBLIC);
+
+/**
+ * Lê o texto de um `<pre>` como o navegador o mostra. O parser do HTML descarta a quebra de
+ * linha logo depois da tag, e o linkedom não: a licença do Qwen3, que começa com uma linha em
+ * branco, precisa de duas quebras ali.
+ *
+ * @param {Element} pre O `<pre>`.
+ * @returns {string} O texto normalizado.
+ */
+const textoDoPre = (pre) => normalizarTexto((pre.textContent ?? "").replace(/^\n/, ""));
+
+/**
+ * Escapa um texto para usá-lo literalmente numa expressão regular.
+ *
+ * @param {string} texto O texto a escapar, como o nome de um pacote.
+ * @returns {string} O texto escapado.
+ */
+const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+
+describe("licencas.html", async () => {
+  const html = await readFile(new URL("licencas.html", PUBLIC), "utf8");
+  const { document } = parseHTML(html);
+  const secoes = [...document.querySelectorAll("section.licenca")];
+  const textoDasSecoes = document.querySelector(".licencas")?.textContent ?? "";
+  /** @type {{ dependencies: Record<string, string> }} */
+  const pacote = JSON.parse(await readFile(new URL("package.json", RAIZ), "utf8"));
+
+  /**
+   * Os arquivos que uma seção aponta no "Arquivo", na ordem.
+   *
+   * @param {Element} secao A seção.
+   * @returns {string[]} Os caminhos servidos.
+   */
+  const arquivosDa = (secao) =>
+    [...secao.querySelectorAll(".licenca-dados a")].map((link) => link.getAttribute("href") ?? "");
+
+  it("declara a CSP do design, não carrega nada de fora e não tem script (RNF-02)", () => {
+    assert.equal(lerCsp(html)?.replace(/\s+/g, " ").trim(), CSP);
+    assert.deepEqual(conferirHtml(html), []);
+    assert.equal(document.querySelector("script"), null);
+  });
+
+  it("o que ela carrega existe em public/", async () => {
+    const folhas = [...document.querySelectorAll("link[href]")].map((el) =>
+      el.getAttribute("href"),
+    );
+
+    assert.deepEqual(folhas, ["css/pagina.css"]);
+    for (const folha of folhas) await access(new URL(folha ?? "", PUBLIC));
+  });
+
+  it("os links que abrem em nova aba levam rel=noopener e o aviso para o leitor de tela", () => {
+    const externos = [...document.querySelectorAll('a[target="_blank"]')];
+
+    assert.ok(externos.length > 0);
+    for (const link of externos) {
+      assert.match(link.getAttribute("rel") ?? "", /\bnoopener\b/, link.textContent ?? "");
+      // O espaço é o sem quebra: o comum some, e o leitor de tela cola as palavras.
+      assert.equal(link.querySelector(".so-leitor")?.textContent, " (abre em nova aba)");
+    }
+  });
+
+  it("cada entrada do catálogo tem a sua seção, com a licença e o arquivo dela (RF-12)", () => {
+    for (const tokenizador of CATALOGO) {
+      const secao = document.getElementById(tokenizador.id);
+
+      assert.ok(secao, tokenizador.id);
+      assert.ok(secao.matches("section.licenca"), tokenizador.id);
+      assert.equal(secao.querySelector(".placa")?.textContent, tokenizador.licenca.nome);
+      assert.ok(arquivosDa(secao).includes(tokenizador.licenca.caminho), tokenizador.id);
+    }
+  });
+
+  it("o selo do Llama 3 é o do catálogo, e só a seção dele tem selo (RF-13)", () => {
+    const selos = [...document.querySelectorAll(".licencas .selo")].map((selo) => [
+      selo.closest("section")?.id,
+      selo.textContent,
+    ]);
+
+    assert.deepEqual(
+      selos,
+      CATALOGO.filter((tokenizador) => tokenizador.selo).map((t) => [t.id, t.selo]),
+    );
+  });
+
+  it("cada biblioteca e cada fonte copiada para vendor/ tem a sua seção, com a licença", () => {
+    for (const dependencia of DEPENDENCIAS) {
+      const licenca = `vendor/${dependencia.pacote}/LICENSE`;
+
+      assert.ok(dependencia.extras.includes("LICENSE"), dependencia.pacote);
+      assert.ok(
+        secoes.some((secao) => arquivosDa(secao).includes(licenca)),
+        dependencia.pacote,
+      );
+    }
+  });
+
+  it("o sumário tem um link por seção, na ordem delas", () => {
+    const links = [...document.querySelectorAll(".sumario a")].map((a) => a.getAttribute("href"));
+
+    assert.deepEqual(
+      links,
+      secoes.map((secao) => `#${secao.id}`),
+    );
+  });
+
+  it("cada texto é igual ao arquivo que a seção aponta, com o número de linhas certo", async () => {
+    for (const secao of secoes) {
+      const arquivos = arquivosDa(secao);
+      const pres = [...secao.querySelectorAll("pre")];
+
+      assert.equal(pres.length, arquivos.length, secao.id);
+      for (const [indice, caminho] of arquivos.entries()) {
+        const pre = /** @type {Element} */ (pres[indice]);
+        const esperado = normalizarTexto(await readFile(arquivoServido(caminho), "utf8"));
+        const apoio = pre.parentElement?.querySelector(".summary-apoio")?.textContent ?? "";
+
+        assert.equal(textoDoPre(pre), esperado, `${secao.id}: ${caminho}`);
+        assert.match(apoio, new RegExp(`\\b${esperado.split("\n").length} linhas\\b`), caminho);
+      }
+    }
+  });
+
+  it("as versões citadas são as do package.json", () => {
+    for (const [nome, versao] of Object.entries(pacote.dependencies)) {
+      const citadas = [
+        ...textoDasSecoes.matchAll(new RegExp(`${escaparRegex(nome)} (\\d+\\.\\d+\\.\\d+)`, "g")),
+      ].map((achado) => achado[1]);
+
+      assert.ok(citadas.length > 0, nome);
+      for (const citada of citadas) assert.equal(citada, versao, nome);
+    }
+  });
+
+  it("os commits citados são os da tabela de scripts/baixar-vocabularios.mjs (ADR-7)", () => {
+    const arquivos = VOCABULARIOS.flatMap((vocabulario) => vocabulario.arquivos);
+    const citados = [...textoDasSecoes.matchAll(/([\w.-]+\/[\w.-]+), commit ([0-9a-f]{7})\b/g)];
+
+    for (const [, repositorio, commit] of citados) {
+      assert.ok(
+        arquivos.some((a) => a.repositorio === repositorio && a.commit.startsWith(commit ?? "-")),
+        `${repositorio} ${commit}`,
+      );
+    }
+    assert.deepEqual(
+      [...new Set(citados.map((achado) => achado[1]))].sort(),
+      [...new Set(arquivos.map((a) => a.repositorio))].sort(),
     );
   });
 });

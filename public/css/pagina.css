@@ -1,5 +1,6 @@
 /*
- * Estilos da página do Tokenômetro: painel de instrumentos, leiaute em faixa.
+ * Estilos das páginas do Tokenômetro (a principal e a de licenças): painel de instrumentos,
+ * leiaute em faixa.
  *
  * Os valores vêm do desenho de referência descrito em specs/001-pagina/design.md, seção
  * "Desenho": a página fica igual a ele, medida por medida. O site tem CSP só da própria origem
@@ -15,8 +16,9 @@
  *   6. Conteúdo: seletor, exemplos, campos, tokens e tabela
  *   7. Como funciona
  *   8. Rodapé (ficha técnica)
- *   9. Desktop (900 px do contêiner em diante)
- *  10. Cores forçadas
+ *   9. Página de licenças
+ *  10. Desktop (900 px do contêiner em diante)
+ *  11. Cores forçadas
  */
 
 /* ===================================================================== */
@@ -1035,7 +1037,215 @@ body {
 }
 
 /* ===================================================================== */
-/* 9. Desktop (900 px do contêiner em diante)                             */
+/* 9. Página de licenças                                                  */
+/* ===================================================================== */
+
+/* A faixa com o título e o sumário, e uma seção por item servido, cada uma com a licença num
+   <details> (licencas.html). A página não tem script: nada aqui muda por JS. */
+
+.pagina .nav a[aria-current="page"] {
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--sinal);
+}
+
+/* Faixa: o texto e o sumário, sem o mostrador. */
+.faixa-licencas .faixa-interna {
+  align-items: start;
+}
+
+.sumario {
+  display: grid;
+  gap: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--instrumento-linha);
+}
+
+.sumario-titulo {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-apoio);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--instrumento-apoio);
+}
+
+.sumario ol {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sumario li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--instrumento-linha);
+}
+
+.pagina .sumario a {
+  color: var(--sobre-instrumento);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.sumario-licenca {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-apoio);
+  color: var(--instrumento-apoio);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* As seções, uma por item servido. */
+.licencas {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+  display: grid;
+  gap: 16px;
+}
+
+.licenca {
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  padding: 20px 16px;
+  display: grid;
+  gap: 16px;
+}
+
+/* O Llama 3 é o único com obrigação além da licença: a borda de cima na cor do sinal. */
+.licenca-destaque {
+  border-top: 4px solid var(--acao);
+}
+
+.licenca-ficha {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.licenca-apoio {
+  color: var(--apoio);
+}
+
+.licenca-placas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.placa {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-apoio);
+  font-weight: 700;
+  border: 1px solid var(--linha-forte);
+  border-radius: 3px;
+  padding: 2px 8px;
+  background: var(--fundo);
+}
+
+.licenca-placas .selo {
+  margin-top: 0;
+  padding: 2px 8px;
+}
+
+.licenca-obrigacao {
+  font-size: var(--fs-apoio);
+  color: var(--apoio);
+}
+
+.licenca-dados {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: var(--fs-apoio);
+}
+
+.licenca-dados div {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  gap: 12px;
+}
+
+.licenca-dados dt {
+  font-family: var(--fonte-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--apoio);
+}
+
+.licenca-dados dd {
+  overflow-wrap: anywhere;
+}
+
+.licenca-textos {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.licenca-textos details {
+  border-top: 1px solid var(--linha);
+}
+
+/* O resumo é texto corrido, com a seta à esquerda: no celular, o apoio quebra embaixo do
+   título, alinhado com ele. */
+.licenca-textos summary {
+  display: block;
+  position: relative;
+  min-height: 44px;
+  padding: 10px 0 10px 17px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 700;
+  color: var(--link);
+}
+
+.licenca-textos summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A seta do resumo: um triângulo de borda, que gira quando o texto abre. */
+.licenca-textos summary::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 17px;
+  width: 0;
+  height: 0;
+  border-left: 7px solid currentColor;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+
+.licenca-textos details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.summary-apoio {
+  font-weight: 400;
+  font-size: var(--fs-apoio);
+  color: var(--apoio);
+}
+
+/* O texto como foi publicado: as quebras do arquivo ficam, e a linha longa quebra na largura. */
+.texto-licenca {
+  margin: 4px 0 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-apoio);
+  line-height: 1.5;
+}
+
+/* ===================================================================== */
+/* 10. Desktop (900 px do contêiner em diante)                            */
 /* ===================================================================== */
 
 @container (min-width: 900px) {
@@ -1144,10 +1354,35 @@ body {
   .rodape-base {
     padding: 16px 40px 28px;
   }
+
+  /* Página de licenças: o sumário em duas colunas e cada seção com a ficha à esquerda e os
+     textos à direita, onde a linha de 80 caracteres das licenças cabe inteira. */
+  .sumario {
+    padding-top: 0;
+    border-top: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px 40px;
+    align-self: start;
+  }
+
+  .sumario-grupo:first-child {
+    grid-row: span 2;
+  }
+
+  .licencas {
+    padding: 48px 40px 64px;
+    gap: 24px;
+  }
+
+  .licenca {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 16px 48px;
+    padding: 28px 32px;
+  }
 }
 
 /* ===================================================================== */
-/* 10. Cores forçadas                                                     */
+/* 11. Cores forçadas                                                     */
 /* ===================================================================== */
 
 /* No modo de alto contraste, a cor de fundo some: a borda `CanvasText` separa os blocos de
@@ -1170,5 +1405,10 @@ body {
   .comp-base,
   .comp-excesso {
     forced-color-adjust: none;
+  }
+
+  .placa,
+  .licenca-placas .selo {
+    border: 1px solid CanvasText;
   }
 }
