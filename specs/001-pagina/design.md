@@ -192,10 +192,10 @@ O tema segue a preferência do sistema (`prefers-color-scheme`), sem botão (RNF
   - abertura em `--instrumento-apoio`, com até 56 caracteres por linha;
   - comparação: uma linha por idioma, com o rótulo (6,5 em), o trilho de 14 px (`#24262a`) e o número em mono 24/20 px. A barra mais longa ocupa o trilho inteiro e a outra é proporcional. A parte que só a mais longa tem aparece hachurada a 135° em `--sinal`.
 - **Mostrador:**
-  - SVG de 288 × 142 unidades, com até 504 px de largura; eixo em (144, 116) e arco em meia-elipse de 116 × 92 (desvio 9);
+  - SVG de 288 × 142 unidades, com até 504 px de largura; eixo em (144, 116) e arco em semicírculo de raio 92 (desvios 9 e 13);
   - escala de 0% (esquerda) a +100% (direita), 1,8° por ponto a partir do eixo, com trilho de traço 6 em `--instrumento-linha` e arco do valor com traço 12 em `--sinal`;
   - onze marcas a cada 10%, começando 8 unidades fora do arco, alternadas: nas dezenas pares, longas (12 unidades) em `--sobre-instrumento`; nas ímpares, curtas (6) em `--sinal`;
-  - rótulos "0%", "+50%" e "+100%" em mono 11 unidades;
+  - rótulos "0%", "+50%" e "+100%" em mono 11 unidades: o "+50%" dentro do arco, no alto, e o "0%" e o "+100%" centrados embaixo das pontas do arco, abaixo da linha do eixo;
   - ponteiro com traço 4, ponta arredondada, saindo de 14 unidades atrás do eixo até 50 à frente dele, sem cobrir os rótulos; eixo de raio 9 em `--sobre-instrumento`, com miolo de raio 3 em `--sinal`;
   - abaixo do mostrador: a leitura ("+13%") em `--sinal`, a legenda em mono 14 ("a mais em português · o200k_base") e a frase do imposto (até 42 caracteres por linha).
 - **Estados da abertura:**
@@ -560,6 +560,7 @@ Nenhum teste chama a referência nem a rede. O script de vocabulários é testad
 10. **ADR-7; "Script de vocabulários".** A tabela do script fixa o repositório e o commit de cada arquivo, e não de cada vocabulário, porque duas licenças não estão no repositório do vocabulário. A política de uso aceitável do Llama 3 vem do repositório oficial da Meta no GitHub (`meta-llama/llama3`): a cópia sem cadastro do vocabulário traz a licença, mas não a política. O repositório do Mistral Nemo declara a Apache-2.0 sem trazer o texto dela, e o `LICENSE` vem do `mistralai/mistral-common`, a biblioteca de tokenização da própria Mistral AI, sob a mesma licença.
 11. **ADR-3, RNF-04.** Um token especial escrito pelo visitante, como `<|begin_of_text|>`, conta como o token especial nos modelos abertos e como texto comum nos da OpenAI. Cada adaptador segue a referência do seu tokenizador: a biblioteca `tokenizers` reconhece o token mesmo com `add_special_tokens=False`, e o `encode_ordinary` do `tiktoken` não reconhece. O `add_special_tokens: false` continua tirando o que o vocabulário acrescentaria sozinho, como o `<s>` do Mistral Nemo.
 12. **Modelo de dados, `Tokenizador`.** Nos modelos abertos, `arquivos` traz a biblioteca e o `tokenizer.json`, nessa ordem, e o `bytesDownload` soma os dois. O navegador baixa a biblioteca uma vez só, então o tamanho do segundo modelo aberto escolhido fica 12 KB acima do que ele baixa de fato.
+13. **Desenho, "Mostrador".** A meia-elipse do desvio 9 não parecia metade de um círculo, e as marcas, que apontam para o eixo, não ficavam perpendiculares a ela. O arco virou semicírculo de raio 92, no mesmo SVG de 288 × 142, e o "0%" e o "+100%" saíram de dentro do arco para baixo das pontas dele, abaixo da linha do eixo, onde o ponteiro nunca chega: ele anda de 0% a +100% sempre na linha do eixo ou acima dela. Ponteiro, cores e largura máxima não mudam, e a altura da página continua a mesma em toda largura. O desenho de referência mudou antes do código; a alternativa recusada, um semicírculo de raio 116 com os rótulos dentro do arco, deixava o mostrador 29 px mais alto no celular e 42 no desktop.
 
 ## Notas de implementação
 

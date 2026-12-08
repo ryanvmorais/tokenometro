@@ -156,25 +156,25 @@ export const desenharContagem = (linha, tokens, caracteres) => {
 // MOSTRADOR
 // ---------------------------------------------------------------------------
 
-// A geometria do desenho de referência: SVG de 288 × 142, eixo em (144, 116). O arco é meia-elipse
-// de 116 × 92, mais larga que alta: assim os rótulos das pontas ficam fora do caminho do ponteiro.
+// A geometria do desenho de referência: SVG de 288 × 142, eixo em (144, 116). O arco é um
+// semicírculo de raio 92, e as marcas, que apontam para o eixo, ficam perpendiculares a ele.
 // A escala vai de 0% (à esquerda) a +100% (à direita), 1,8° por ponto a partir do eixo.
 const CENTRO_X = 144;
 const CENTRO_Y = 116;
-const RAIO_X = 116;
-const RAIO_Y = 92;
+const RAIO = 92;
 // As marcas da escala começam 8 unidades fora do arco, com 12 (longas) ou 6 (curtas) de
 // comprimento.
 const AFASTAMENTO_DAS_MARCAS = 8;
-// O ponteiro sai de 14 unidades atrás do eixo e para a 50 dele, antes dos rótulos.
+// O ponteiro sai de 14 unidades atrás do eixo e para a 50 dele, antes do "+50%".
 const CAUDA_DO_PONTEIRO = 14;
 const PONTA_DO_PONTEIRO = 50;
-// Os três rótulos da escala, dentro do arco: x, y, âncora do texto e rótulo.
+// Os três rótulos da escala: x, y, âncora do texto e rótulo. O "0%" e o "+100%" ficam centrados
+// embaixo das pontas do arco, abaixo da linha do eixo, onde o ponteiro nunca chega.
 /** @type {readonly [string, string, string, string][]} */
 const ROTULOS = [
-  ["50.0", "120.0", "start", "0%"],
+  ["52.0", "136.0", "middle", "0%"],
   ["144.0", "54.0", "middle", "+50%"],
-  ["238.0", "120.0", "end", "+100%"],
+  ["236.0", "136.0", "middle", "+100%"],
 ];
 
 /**
@@ -184,17 +184,6 @@ const ROTULOS = [
  * @returns {number} O ângulo, em radianos.
  */
 const anguloDa = (porcentagem) => Math.PI * (1 - porcentagem / 100);
-
-/**
- * Diz a distância do eixo até o arco, no ângulo de um ponto da escala.
- *
- * @param {number} porcentagem De 0 a 100.
- * @returns {number} A distância, em unidades do SVG.
- */
-const raioDoArco = (porcentagem) => {
-  const angulo = anguloDa(porcentagem);
-  return (RAIO_X * RAIO_Y) / Math.hypot(RAIO_Y * Math.cos(angulo), RAIO_X * Math.sin(angulo));
-};
 
 /**
  * Diz onde fica um ponto da escala.
@@ -247,9 +236,9 @@ export const posicaoDoPonteiro = (imposto) =>
  */
 export const desenharMostrador = (svg, imposto) => {
   const documento = svg.ownerDocument;
-  const [inicioX, inicioY] = ponto(0, raioDoArco(0));
-  const [fimX, fimY] = ponto(100, raioDoArco(100));
-  const arco = `M ${Number(inicioX)} ${Number(inicioY)} A ${RAIO_X} ${RAIO_Y} 0 0 1`;
+  const [inicioX, inicioY] = ponto(0, RAIO);
+  const [fimX, fimY] = ponto(100, RAIO);
+  const arco = `M ${Number(inicioX)} ${Number(inicioY)} A ${RAIO} ${RAIO} 0 0 1`;
   /** @type {SVGElement[]} */
   const nos = [
     criarSvg(documento, "path", {
@@ -260,7 +249,7 @@ export const desenharMostrador = (svg, imposto) => {
 
   const posicao = imposto === null ? 0 : posicaoDoPonteiro(imposto);
   if (posicao > 0) {
-    const [valorX, valorY] = ponto(posicao, raioDoArco(posicao));
+    const [valorX, valorY] = ponto(posicao, RAIO);
     nos.push(
       criarSvg(documento, "path", {
         class: "arco-valor",
@@ -272,9 +261,8 @@ export const desenharMostrador = (svg, imposto) => {
   // As marcas a cada 10%: longas nas dezenas pares, curtas e em laranja nas ímpares.
   for (let marca = 0; marca <= 10; marca += 1) {
     const longa = marca % 2 === 0;
-    const base = raioDoArco(marca * 10);
-    const [x1, y1] = ponto(marca * 10, base + AFASTAMENTO_DAS_MARCAS);
-    const [x2, y2] = ponto(marca * 10, base + (AFASTAMENTO_DAS_MARCAS + (longa ? 12 : 6)));
+    const [x1, y1] = ponto(marca * 10, RAIO + AFASTAMENTO_DAS_MARCAS);
+    const [x2, y2] = ponto(marca * 10, RAIO + AFASTAMENTO_DAS_MARCAS + (longa ? 12 : 6));
     nos.push(
       criarSvg(documento, "line", {
         class: longa ? "marca" : "marca marca-sinal",

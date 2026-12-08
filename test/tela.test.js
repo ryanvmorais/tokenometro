@@ -202,11 +202,11 @@ describe("desenharMostrador", () => {
 
     assert.equal(
       achar(mostrador, ".arco-fundo").getAttribute("d"),
-      "M 28 116 A 116 92 0 0 1 260 116",
+      "M 52 116 A 92 92 0 0 1 236 116",
     );
     assert.equal(
       achar(mostrador, ".arco-valor").getAttribute("d"),
-      "M 28 116 A 116 92 0 0 1 42.2 71.9",
+      "M 52 116 A 92 92 0 0 1 59.6 79.5",
     );
     assert.deepEqual(agulha(mostrador), ["156.8", "121.6", "98.1", "96.1"]);
     assert.equal(mostrador.querySelectorAll(".marca").length, 11);
@@ -251,6 +251,36 @@ describe("desenharMostrador", () => {
       mostrador.getAttribute("aria-label"),
       "Medidor do imposto do português sem leitura",
     );
+  });
+
+  // Semicírculo: cada marca começa 8 unidades fora do arco de raio 92 e aponta para o eixo, então
+  // fica perpendicular ao arco. A coordenada tem uma casa: a folga de 0,1 cobre o arredondamento.
+  it("o arco é um semicírculo: toda marca começa a 100 unidades do eixo", () => {
+    const mostrador = svg();
+
+    desenharMostrador(mostrador, null);
+
+    for (const marca of mostrador.querySelectorAll(".marca")) {
+      const x = Number(marca.getAttribute("x1")) - 144;
+      const y = Number(marca.getAttribute("y1")) - 116;
+      assert.ok(Math.abs(Math.hypot(x, y) - 100) <= 0.1, `marca em (${x + 144}, ${y + 116})`);
+    }
+  });
+
+  it('"0%" e "+100%" ficam centrados embaixo das pontas do arco', () => {
+    const mostrador = svg();
+
+    desenharMostrador(mostrador, null);
+
+    const rotulos = Object.fromEntries(
+      [...mostrador.querySelectorAll("text")].map((texto) => [
+        texto.textContent,
+        ["x", "y", "text-anchor"].map((nome) => texto.getAttribute(nome)),
+      ]),
+    );
+    assert.deepEqual(rotulos["0%"], ["52.0", "136.0", "middle"]);
+    assert.deepEqual(rotulos["+100%"], ["236.0", "136.0", "middle"]);
+    assert.deepEqual(rotulos["+50%"], ["144.0", "54.0", "middle"]);
   });
 
   // A caixa de cada rótulo sai das coordenadas do texto, com folga: até 7 unidades por caractere
