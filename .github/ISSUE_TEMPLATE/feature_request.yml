@@ -1,4 +1,4 @@
-# Formulário de ideia — lido pelo GitHub ao abrir uma issue nova.
+# Formulário de ideia: lido pelo GitHub ao abrir uma issue nova.
 # Uma ideia aceita vira spec em specs/ antes de ser construída.
 name: "Sugerir uma ideia"
 description: "Sugira algo que o Tokenômetro deveria fazer"

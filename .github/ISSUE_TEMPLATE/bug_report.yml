@@ -1,4 +1,4 @@
-# Formulário de bug — lido pelo GitHub ao abrir uma issue nova.
+# Formulário de bug: lido pelo GitHub ao abrir uma issue nova.
 # O PR que corrige fecha a issue com "Closes #N".
 name: "Relatar um bug"
 description: "Algo no Tokenômetro não funciona como deveria"

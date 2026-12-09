@@ -86,7 +86,7 @@
 /* 2. Escala de fontes e cores                                            */
 /* ===================================================================== */
 
-/* Sete tamanhos, os do celular; o desktop sobe quatro deles no bloco 9. O `.pagina` é o
+/* Sete tamanhos, os do celular; o desktop sobe quatro deles no bloco 11. O `.pagina` é o
    contêiner da consulta de largura. */
 .pagina {
   --fs-mostrador: 40px; /* leitura do medidor */
@@ -629,7 +629,7 @@ details[open] > .menu-botao::before {
 /* 6. Conteúdo: seletor, exemplos, campos, tokens e tabela                */
 /* ===================================================================== */
 
-/* Uma coluna no celular; o bloco 9 põe os dois campos lado a lado. */
+/* Uma coluna no celular; o bloco 11 põe os dois campos lado a lado. */
 .principal {
   max-width: 1200px;
   margin: 0 auto;

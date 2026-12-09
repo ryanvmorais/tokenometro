@@ -27,7 +27,7 @@ Prettier · ESLint · tsc (JSDoc)  ──►  pre-commit local e job `qualidade`
 
 O código do projeto. O que vai ao navegador são módulos ES (`import`/`export`), carregados direto, sem empacotador. O `"type": "module"` do `package.json` faz o Node ler os mesmos arquivos do mesmo jeito nos testes.
 
-**Por que este:** medido em 2026-12-07, um empacotador não reduz o que o visitante baixa. O esbuild, o Vite e os módulos ES publicados deram o mesmo total, cerca de 1.280 KB em brotli, com diferença menor que 1 KB. O Vite instalaria 16 pacotes contra 2 do esbuild, e nenhum dos dois compensa o passo de build a mais. Alternativa descartada: um empacotador. Trade-off: o `gpt-tokenizer` chega ao navegador como uma cascata de cerca de 23 módulos; se a medição de desempenho no ar acusar essa cascata, um empacotador entra só para as dependências.
+**Por que este:** medido em 2026-12-07, um empacotador não reduz o que o visitante baixa. O esbuild, o Vite e os módulos ES publicados deram o mesmo total, cerca de 1.280 KB em brotli, com diferença menor que 1 KB. O Vite instalaria 16 pacotes contra 2 do esbuild, e nenhum dos dois compensa o passo de build a mais. Alternativa descartada: um empacotador. Trade-off: o `gpt-tokenizer` chega ao navegador como uma cascata de cerca de 23 módulos.
 
 **Estudar:** `import`/`export` e módulos ES no navegador (`<script type="module">`), imports relativos com extensão `.js`, `textContent` contra `innerHTML`.
 
@@ -260,7 +260,7 @@ Abre um PR por semana (domingo, 09:00, horário de Brasília) com as atualizaç�
 
 ## O que deliberadamente não está na stack
 
-- **Empacotador (Vite, esbuild, webpack):** não reduziu o peso medido (diferença menor que 1 KB em cerca de 1.280 KB em brotli) e acrescenta um passo de build e dependências. Só entra, restrito às dependências, se a medição de desempenho no ar acusar a cascata de módulos do `gpt-tokenizer`.
+- **Empacotador (Vite, esbuild, webpack):** não reduziu o peso medido (diferença menor que 1 KB em cerca de 1.280 KB em brotli) e acrescenta um passo de build e dependências.
 - **`js-tiktoken`:** não carrega no navegador sem empacotador (um chunk importa `base64-js`, que é CommonJS) e não recebe versão nova desde 2025-08.
 - **`transformers.js` inteiro:** o `@huggingface/tokenizers` lê o `tokenizer.json` sozinho, sem trazer o resto.
 - **Framework de interface (React, Vue, Svelte):** exigiria build e peso que o projeto não tem hoje.
