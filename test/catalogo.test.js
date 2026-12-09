@@ -27,8 +27,8 @@ import {
 const NODE_MODULES = fileURLToPath(new URL("../node_modules/", import.meta.url));
 const PUBLIC = fileURLToPath(new URL("../public/", import.meta.url));
 
-// O nível de brotli que a borda da hospedagem usou na medida da concepção (ADR-13).
-const NIVEL_DA_BORDA = 4;
+// O nível de brotli que a borda da hospedagem usa (ADR-13 da spec 001 e desvio 5 da spec 003).
+const NIVEL_DA_BORDA = 3;
 
 // A medida muda um pouco com a versão do brotli do Node; o número mostrado, com uma casa em MB,
 // não pode mudar.
@@ -58,7 +58,7 @@ describe("catálogo", () => {
     assert.equal(CATALOGO[1]?.id, "cl100k_base");
     assert.equal(CATALOGO[1]?.modelos, "GPT-4 e GPT-3.5");
     assert.equal(CATALOGO[1]?.familia, "OpenAI");
-    assert.equal(formatarMegabytes(CATALOGO[1]?.bytesDownload ?? 0), "0,4 MB");
+    assert.equal(formatarMegabytes(CATALOGO[1]?.bytesDownload ?? 0), "0,5 MB");
   });
 
   it("depois, os quatro modelos abertos, cada um com a família e os modelos do desenho", () => {

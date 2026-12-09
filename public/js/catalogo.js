@@ -35,7 +35,7 @@
  *   divisão e o arquivo de ranks; no `huggingface`, a biblioteca e o `tokenizer.json`, nessa
  *   ordem.
  * @property {number} bytesDownload O que o visitante baixa: os arquivos e o que eles importam,
- *   comprimidos em brotli de nível 4 (ADR-13).
+ *   comprimidos em brotli de nível 3 (ADR-13 da spec 001).
  * @property {Licenca} licenca A licença do vocabulário.
  * @property {string | null} selo O selo que a licença exige junto da opção, ou `null`.
  */
@@ -59,7 +59,7 @@ export const CATALOGO = Object.freeze([
     // O módulo traz o vocabulário inteiro; o navegador busca sozinho os 22 módulos que ele
     // importa, todos em `vendor/gpt-tokenizer/`.
     arquivos: ["vendor/gpt-tokenizer/esm/encoding/o200k_base.js"],
-    bytesDownload: 964_692,
+    bytesDownload: 1_077_279,
     licenca: { nome: "MIT", caminho: "vendor/gpt-tokenizer/LICENSE" },
     selo: null,
   },
@@ -71,7 +71,7 @@ export const CATALOGO = Object.freeze([
     adaptador: "openai",
     // Como o do o200k_base: um módulo com o vocabulário, mais os 22 que ele importa.
     arquivos: ["vendor/gpt-tokenizer/esm/encoding/cl100k_base.js"],
-    bytesDownload: 440_985,
+    bytesDownload: 479_420,
     licenca: { nome: "MIT", caminho: "vendor/gpt-tokenizer/LICENSE" },
     selo: null,
   },
@@ -91,7 +91,7 @@ export const CATALOGO = Object.freeze([
       "vendor/gpt-tokenizer/esm/encodingParams/constants.js",
       "vocabularios/llama-4/tokenizer.model.txt",
     ],
-    bytesDownload: 1_728_034,
+    bytesDownload: 1_769_633,
     licenca: { nome: "Llama 4 Community License", caminho: "vocabularios/llama-4/LICENSE" },
     // A licença exige o selo à vista em quem distribui o vocabulário (RF-03).
     selo: "Built with Llama",
@@ -105,7 +105,7 @@ export const CATALOGO = Object.freeze([
     modelos: "Qwen3.5 ao Qwen4",
     adaptador: "huggingface",
     arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/qwen4/tokenizer.json"],
-    bytesDownload: 3_317_602,
+    bytesDownload: 3_527_452,
     licenca: { nome: "Apache-2.0", caminho: "vocabularios/qwen4/LICENSE" },
     selo: null,
   },
@@ -116,7 +116,7 @@ export const CATALOGO = Object.freeze([
     modelos: "Mistral Large 4",
     adaptador: "huggingface",
     arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/mistral-large-4/tokenizer.json"],
-    bytesDownload: 3_948_296,
+    bytesDownload: 4_259_422,
     licenca: {
       nome: "Mistral Ecosystem Open-Weight License",
       caminho: "vocabularios/mistral-large-4/LICENSE",
@@ -133,7 +133,7 @@ export const CATALOGO = Object.freeze([
     modelos: "Gemma 4",
     adaptador: "huggingface",
     arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/gemma-4/tokenizer.json"],
-    bytesDownload: 4_628_952,
+    bytesDownload: 4_998_025,
     licenca: { nome: "Apache-2.0", caminho: "vocabularios/gemma-4/LICENSE" },
     selo: null,
   },
