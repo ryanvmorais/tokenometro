@@ -74,6 +74,25 @@ describe("wrangler.json", async () => {
     assert.deepEqual(config.observability, { enabled: false });
   });
 
+  it("não tem chave além das que os testes acima conferem", () => {
+    // Uma chave a mais (`logpush`, `tail_consumers`, `assets.run_worker_first`) muda o que a
+    // plataforma faz e passaria pelos testes que leem uma chave de cada vez.
+    assert.deepEqual(Object.keys(config).sort(), [
+      "assets",
+      "compatibility_date",
+      "name",
+      "observability",
+      "preview_urls",
+      "routes",
+      "workers_dev",
+    ]);
+    assert.deepEqual(Object.keys(config.assets).sort(), [
+      "directory",
+      "html_handling",
+      "not_found_handling",
+    ]);
+  });
+
   it("tem uma data de compatibilidade válida e que não está no futuro", () => {
     const data = config.compatibility_date;
 
@@ -89,9 +108,15 @@ describe("wrangler.json", async () => {
 
 describe("package.json", () => {
   it("acusa o wrangler em qualquer grupo de dependências (controle)", () => {
-    assert.deepEqual(gruposComWrangler({ devDependencies: { wrangler: "4.0.0" } }), [
+    // Um caso por grupo, escrito aqui e não lido de GRUPOS: tirar um grupo da lista derruba o dele.
+    for (const grupo of [
+      "dependencies",
       "devDependencies",
-    ]);
+      "optionalDependencies",
+      "peerDependencies",
+    ]) {
+      assert.deepEqual(gruposComWrangler({ [grupo]: { wrangler: "4.0.0" } }), [grupo], grupo);
+    }
     assert.deepEqual(gruposComWrangler({ dependencies: { prettier: "3.0.0" } }), []);
   });
 

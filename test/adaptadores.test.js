@@ -893,6 +893,30 @@ describe("adaptador da Hugging Face: esquema do vocabulário", () => {
     assert.equal(UTF8.decode(bytes), "oi ê");
   });
 
+  it("byte-level: todo byte que um texto em UTF-8 pode ter volta como foi escrito", () => {
+    // O ASCII inteiro, os dois bytes (todo byte de continuação, 0x80 a 0xBF, e todo início, 0xC2
+    // a 0xDF), um caractere por início de três bytes (0xE0 a 0xEF) e um por início de quatro
+    // (0xF0 a 0xF4). Os exemplos só passam por parte do mapa de bytes.
+    const pontos = [
+      ...Array.from({ length: 0x800 }, (_, ponto) => ponto),
+      ...Array.from({ length: 16 }, (_, indice) =>
+        indice === 0xd ? 0xd000 : 0x0800 + indice * 0x1000,
+      ),
+      0x10000,
+      0x40000,
+      0x80000,
+      0xc0000,
+      0x100000,
+    ];
+    const texto = String.fromCodePoint(...pontos);
+    // Pré-condição: o texto tem os 243 bytes possíveis em UTF-8 (só faltam 0xC0, 0xC1 e 0xF5 a
+    // 0xFF, que nenhum texto válido tem).
+    assert.equal(new Set(new TextEncoder().encode(texto)).size, 243);
+    for (const adaptador of [qwen4, mistralLarge4]) {
+      assert.equal(UTF8.decode(adaptador.contar(texto).bytes), texto);
+    }
+  });
+
   it("um vocabulário do esquema do Gemma montado à mão: os ids e os bytes de cada token", () => {
     const { ids, bytes, fronteiras } = criarAdaptadorHuggingFace(
       ClasseTokenizer,
@@ -908,6 +932,10 @@ describe("adaptador da Hugging Face: esquema do vocabulário", () => {
     [
       "o pré-tokenizador Metaspace num vocabulário byte-level",
       { ...jsonQwen4, pre_tokenizer: { type: "Metaspace" } },
+    ],
+    [
+      "o pré-tokenizador byte-level com outro decodificador",
+      { ...jsonQwen4, decoder: { type: "Metaspace" } },
     ],
     [
       'o "▁" posto no começo do texto pelo normalizador',
