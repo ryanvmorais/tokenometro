@@ -757,6 +757,7 @@ describe("desenharSeletor", () => {
       ["Llama 4", "Built with Llama"],
       ["Qwen4", null],
       ["Mistral Large 4", null],
+      ["Gemma 4", null],
     ];
 
     desenharSeletor(

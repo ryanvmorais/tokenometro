@@ -494,13 +494,14 @@ describe("compactarJson", () => {
 // ---------------------------------------------------------------------------
 
 describe("tabela dos vocabulários", () => {
-  it("os três modelos abertos, com a licença de cada um (ADR-2, ADR-12)", () => {
+  it("os quatro modelos abertos, com a licença de cada um (ADR-2, ADR-12)", () => {
     assert.deepEqual(
       VOCABULARIOS.map(({ id, licenca }) => [id, licenca]),
       [
         ["llama-4", "Llama 4 Community License"],
         ["qwen4", "Apache-2.0"],
         ["mistral-large-4", "Mistral Ecosystem Open-Weight License"],
+        ["gemma-4", "Apache-2.0"],
       ],
     );
   });

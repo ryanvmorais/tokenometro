@@ -1471,8 +1471,9 @@ details[open] > .menu-botao::before {
       "garantias garantias";
   }
 
+  /* Seis opções em 3 + 3: em seis colunas, o nome e os modelos de cada card não caberiam. */
   .opcoes {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .botoes-exemplo {

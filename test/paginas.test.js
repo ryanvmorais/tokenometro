@@ -444,11 +444,11 @@ describe("rodapé (RF-10)", () => {
       const base = [...documento(nome).querySelectorAll(".rodape-legal p")].map((p) =>
         (p.textContent ?? "").replace(/\s+/g, " ").trim(),
       );
-      const empresas = [...new Set(CATALOGO.map((entrada) => entrada.familia))];
-      const lista = `${empresas
-        .slice(0, -1)
-        .map((empresa) => `a ${empresa}`)
-        .join(", ")} nem a ${empresas.at(-1)}`;
+      // Com o artigo de cada uma: "a OpenAI", mas "o Google".
+      const empresas = [...new Set(CATALOGO.map((entrada) => entrada.familia))].map(
+        (empresa) => `${empresa === "Google" ? "o" : "a"} ${empresa}`,
+      );
+      const lista = `${empresas.slice(0, -1).join(", ")} nem ${empresas.at(-1)}`;
 
       assert.deepEqual(base, [
         "Os nomes dos modelos e das empresas são marcas dos seus donos. O Tokenômetro não " +

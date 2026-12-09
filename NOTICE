@@ -19,6 +19,7 @@ lado):
 - Qwen4, da Alibaba, sob a Apache License 2.0.
 - Mistral Large 4, da Mistral AI, sob a Mistral Ecosystem Open-Weight License, com o aviso de
   atribuição dela: 2026 - Mistral.
+- Gemma 4, do Google, sob a Apache License 2.0.
 
 Fontes (o texto da licença é copiado com cada uma para public/vendor/):
 

@@ -61,7 +61,7 @@ describe("catálogo", () => {
     assert.equal(formatarMegabytes(CATALOGO[1]?.bytesDownload ?? 0), "0,4 MB");
   });
 
-  it("depois, os três modelos abertos, cada um com a família e os modelos do desenho", () => {
+  it("depois, os quatro modelos abertos, cada um com a família e os modelos do desenho", () => {
     assert.deepEqual(
       CATALOGO.slice(2).map(({ id, nome, familia, modelos, adaptador }) => [
         id,
@@ -74,9 +74,10 @@ describe("catálogo", () => {
         ["llama-4", "Llama 4", "Meta", "Llama 4 Scout e Maverick", "tiktoken"],
         ["qwen4", "Qwen4", "Alibaba", "Qwen3.5 ao Qwen4", "huggingface"],
         ["mistral-large-4", "Mistral Large 4", "Mistral AI", "Mistral Large 4", "huggingface"],
+        ["gemma-4", "Gemma 4", "Google", "Gemma 4", "huggingface"],
       ],
     );
-    assert.equal(CATALOGO.length, 5);
+    assert.equal(CATALOGO.length, 6);
   });
 
   it("só o Llama 4 tem selo, com o texto exato que a licença dele exige", () => {

@@ -77,8 +77,11 @@ import { isDeepStrictEqual } from "node:util";
  * extensão que ela dá o tipo (sem ela, o arquivo sai sem compressão, com o dobro do tamanho). O
  * Qwen4 vem do `tokenizer.json` que a equipe do Qwen publica na pasta `tokenizer-compat/`, com
  * o mesmo vocabulário BPE do tokenizador principal dela, que é lido pelo `tiktoken` (ADR-1 da
- * spec 003). Os `tokenizer.json` são gravados em JSON compacto (ADR-3 da spec 003): o do Mistral
- * Large 4 tem 27,9 MB como publicado, acima do limite por arquivo da hospedagem.
+ * spec 003). O Gemma 4 vem do `tokenizer.json` de `google/gemma-4-E2B-it`; o repositório dele
+ * no Hugging Face não traz arquivo de licença, e a Apache-2.0 vem do repositório oficial do Gemma
+ * no GitHub. Os `tokenizer.json` são gravados em JSON compacto (ADR-3 da spec 003): o do Mistral
+ * Large 4 tem 27,9 MB como publicado, e o do Gemma 4, 32,2 MB, acima do limite por arquivo da
+ * hospedagem.
  *
  * @type {readonly Vocabulario[]}
  */
@@ -163,6 +166,30 @@ export const VOCABULARIOS = Object.freeze([
         commit: "6c0166e17ab8a3d504ff1553804abec9fb0993dc",
         caminho: "LICENSE",
         sha256: "d242ebedb53ffd7e26c220e3305665ca47e4e5267fa62ff4cdeb3953b8353c78",
+      },
+    ],
+  },
+  {
+    id: "gemma-4",
+    licenca: "Apache-2.0",
+    arquivos: [
+      {
+        nome: "tokenizer.json",
+        fonte: "huggingface",
+        repositorio: "google/gemma-4-E2B-it",
+        commit: "4adf15748de9e1a0097b6274cee9c15836c41c37",
+        caminho: "tokenizer.json",
+        sha256: "ab26b2add729e6f645bd869f228f14190a06615538f3be6f7786f33d13d78ad2",
+        compactar: true,
+        sha256Salvo: "790724de791f49c1d4de151239999596193d79a571588340c04b51ddedc8e784",
+      },
+      {
+        nome: "LICENSE",
+        fonte: "github",
+        repositorio: "google-deepmind/gemma",
+        commit: "19e2a13999ba10b818ee128dfe33a8d50afa1684",
+        caminho: "LICENSE",
+        sha256: "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
       },
     ],
   },
