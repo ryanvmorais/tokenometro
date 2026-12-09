@@ -184,7 +184,7 @@ Uma seção por vocabulário servido, no formato de hoje: nome, repositório e c
 
 ### Desenho
 
-O desenho de referência é o da spec 001, revisto a 390 e 1280 px, nos dois temas. As cores, as fontes, a escala e o ponto de troca para o desktop (900 px de largura do contêiner) são os da spec 001; os valores abaixo são só os das partes novas.
+O desenho de referência é o da spec 001, revisto a 390 e 1280 px, nos dois temas. Como lá, ele e o comparador das notas de implementação ficam fora do repositório, e esta seção registra em texto o que mudou. As cores, as fontes, a escala e o ponto de troca para o desktop (900 px de largura do contêiner) são os da spec 001; os valores abaixo são só os das partes novas.
 
 Os nomes, os modelos, os tamanhos e o selo dos cards seguem o catálogo desta spec; o desenho de referência mostrava os tokenizadores anteriores, e a troca é só de texto.
 
