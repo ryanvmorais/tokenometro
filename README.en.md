@@ -10,6 +10,20 @@
 
 **Use it now:** [tokenometro.ryanmorais.com.br](https://tokenometro.ryanmorais.com.br)
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/imagens/tokenometro-contador-de-tokens-parada.png">
+  <img alt="Five steps in Tokenômetro with the e-mail example (the interface is in Portuguese): the gauge showing how many more tokens Portuguese uses than English, both texts split into colored blocks, one per token, the Claude panel with the count measured by the Anthropic API, picking Gemma 4, and the table comparing o200k_base and Gemma 4" src="docs/imagens/tokenometro-contador-de-tokens-demo.gif">
+</picture>
+
+_Real screenshots of the live site (in Portuguese), with the e-mail example._
+
+<details>
+<summary>See the whole page</summary>
+
+![The whole Tokenômetro page with the e-mail example (in Portuguese): the gauge with the Portuguese tax, the picker for the six tokenizers, the examples, the Claude panel, both texts split into tokens, the table of loaded tokenizers, how it works and what it guarantees](docs/imagens/tokenometro-contador-de-tokens-pagina-inteira.png)
+
+</details>
+
 AI model APIs charge per token and measure the context limit in tokens. Tokenizers are trained on more English text than Portuguese text, and the same content written in Portuguese usually turns into more tokens: it costs more and fits less in the same window. The most used token counters are in English and show one text at a time, without comparing languages.
 
 It is made for people who use an AI model's API and want to understand the bill, and for people who teach or study how these models read text. It is plain JavaScript, with no build step and no server: the text you paste never leaves your browser.

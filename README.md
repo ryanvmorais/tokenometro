@@ -10,6 +10,20 @@
 
 **Use agora:** [tokenometro.ryanmorais.com.br](https://tokenometro.ryanmorais.com.br)
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/imagens/tokenometro-contador-de-tokens-parada.png">
+  <img alt="Cinco passos no Tokenômetro com o exemplo de e-mail: o mostrador com quanto o português usa a mais que o inglês, os dois textos quebrados em blocos coloridos, um por token, o quadro do Claude com a contagem medida pela API da Anthropic, a escolha do Gemma 4 e a tabela que compara o o200k_base e o Gemma 4" src="docs/imagens/tokenometro-contador-de-tokens-demo.gif">
+</picture>
+
+_Prints reais do site no ar, com o exemplo de e-mail._
+
+<details>
+<summary>Ver a página inteira</summary>
+
+![A página inteira do Tokenômetro com o exemplo de e-mail: o mostrador com o imposto do português, o seletor dos seis tokenizadores, os exemplos, o quadro do Claude, os dois textos quebrados em tokens, a tabela dos tokenizadores carregados, como funciona e o que ele garante](docs/imagens/tokenometro-contador-de-tokens-pagina-inteira.png)
+
+</details>
+
 As APIs de modelos de IA cobram por token e medem o limite de contexto em tokens. Os tokenizadores são treinados com mais texto em inglês do que em português, e o mesmo conteúdo escrito em português costuma virar mais tokens: paga mais e cabe menos na mesma janela. Os contadores de tokens mais usados são em inglês e mostram um texto por vez, sem comparar os idiomas.
 
 Ele é feito para quem usa a API de um modelo de IA e quer entender a conta, e para quem ensina ou estuda como esses modelos leem um texto. É JavaScript puro, sem build e sem servidor: o texto colado não sai do navegador.
