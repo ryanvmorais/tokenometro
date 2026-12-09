@@ -511,7 +511,7 @@ const arquivoServido = (caminho) => {
 
 /**
  * Lê o texto de um `<pre>` como o navegador o mostra. O parser do HTML descarta a quebra de
- * linha logo depois da tag, e o linkedom não: a licença do Qwen3, que começa com uma linha em
+ * linha logo depois da tag, e o linkedom não: a licença do Qwen4, que começa com uma linha em
  * branco, precisa de duas quebras ali.
  *
  * @param {Element} pre O `<pre>`.

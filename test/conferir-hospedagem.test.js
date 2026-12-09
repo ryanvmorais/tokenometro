@@ -65,8 +65,8 @@ const NOMES = [
   "5. Vocabulário o200k_base",
   "5. Vocabulário cl100k_base",
   "5. Vocabulário llama-4",
-  "5. Vocabulário qwen3",
-  "5. Vocabulário mistral-nemo",
+  "5. Vocabulário qwen4",
+  "5. Vocabulário mistral-large-4",
   "5. Revalidação",
   "6. Descoberta",
   "7. _headers não é público",
@@ -523,8 +523,8 @@ describe("conferirHospedagem", () => {
     ["o 307 da página de licenças ausente", { licencasSem307: true }, "2. Página de licenças"],
     [
       "um vocabulário sem compressão",
-      { semCompressao: "vocabularios/qwen3/tokenizer.json" },
-      "5. Vocabulário qwen3",
+      { semCompressao: "vocabularios/qwen4/tokenizer.json" },
+      "5. Vocabulário qwen4",
     ],
     // Um módulo de 1,3 KB sem compressão não leva a soma acima da margem: só a exigência do
     // brotli em cada arquivo o pega.

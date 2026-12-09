@@ -494,15 +494,32 @@ describe("compactarJson", () => {
 // ---------------------------------------------------------------------------
 
 describe("tabela dos vocabulários", () => {
-  it("os três modelos abertos, com a licença de cada um", () => {
+  it("os três modelos abertos, com a licença de cada um (ADR-2, ADR-12)", () => {
     assert.deepEqual(
       VOCABULARIOS.map(({ id, licenca }) => [id, licenca]),
       [
         ["llama-4", "Llama 4 Community License"],
-        ["qwen3", "Apache-2.0"],
-        ["mistral-nemo", "Apache-2.0"],
+        ["qwen4", "Apache-2.0"],
+        ["mistral-large-4", "Mistral Ecosystem Open-Weight License"],
       ],
     );
+  });
+
+  it("todo tokenizer.json é compactado, e nenhum outro arquivo (ADR-3)", () => {
+    for (const { id, arquivos } of VOCABULARIOS) {
+      for (const arquivo of arquivos) {
+        const compactado = arquivo.fonte !== "projeto" && arquivo.compactar === true;
+        assert.equal(compactado, arquivo.nome === "tokenizer.json", `${id}/${arquivo.nome}`);
+      }
+    }
+  });
+
+  it("o Qwen4 vem do tokenizer.json de compatibilidade da equipe do Qwen (ADR-1)", () => {
+    const [vocabulario] = VOCABULARIOS.find(({ id }) => id === "qwen4")?.arquivos ?? [];
+
+    assert.ok(vocabulario && vocabulario.fonte !== "projeto");
+    assert.equal(vocabulario.repositorio, "Qwen/Qwen4-35B-A3B");
+    assert.equal(vocabulario.caminho, "tokenizer-compat/tokenizer.json");
   });
 
   it("cada arquivo publicado fixado num commit inteiro, e todos com um SHA-256 inteiro", () => {
@@ -624,11 +641,17 @@ describe("public/vocabularios/", () => {
     assert.equal(aviso, `${exigida}\n`);
   });
 
-  it("as licenças dos outros dois são a Apache-2.0", async () => {
-    for (const id of ["qwen3", "mistral-nemo"]) {
-      const licenca = await readFile(join(PASTA_REAL, id, "LICENSE"), "utf8");
+  it("a licença do Qwen4 é a Apache-2.0", async () => {
+    const licenca = await readFile(join(PASTA_REAL, "qwen4", "LICENSE"), "utf8");
 
-      assert.match(licenca, /Apache License\s+Version 2\.0, January 2004/, id);
-    }
+    assert.match(licenca, /Apache License\s+Version 2\.0, January 2004/);
+  });
+
+  it("a licença do Mistral Large 4 traz o aviso de atribuição que ela manda manter", async () => {
+    const licenca = await readFile(join(PASTA_REAL, "mistral-large-4", "LICENSE"), "utf8");
+
+    assert.match(licenca, /^Mistral Ecosystem Open-Weight License/);
+    assert.match(licenca, /Attribution notice: 2026 - Mistral/);
+    assert.match(licenca, /The above copyright notice and this permission notice shall be/);
   });
 });

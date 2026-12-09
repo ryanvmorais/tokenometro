@@ -11,7 +11,7 @@
 // @ts-check
 
 /**
- * @typedef {"o200k_base" | "cl100k_base" | "llama-4" | "qwen3" | "mistral-nemo"} IdDoTokenizador
+ * @typedef {"o200k_base" | "cl100k_base" | "llama-4" | "qwen4" | "mistral-large-4"} IdDoTokenizador
  */
 
 /**
@@ -96,25 +96,29 @@ export const CATALOGO = Object.freeze([
   },
   // A mesma biblioteca lê o `tokenizer.json` dos outros modelos abertos.
   {
-    id: "qwen3",
-    nome: "Qwen3",
+    id: "qwen4",
+    nome: "Qwen4",
     familia: "Alibaba",
-    modelos: "Qwen3",
+    // O Qwen4 usa o mesmo vocabulário BPE da série Qwen3.5 (ADR-1 da spec 003).
+    modelos: "Qwen3.5 ao Qwen4",
     adaptador: "huggingface",
-    arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/qwen3/tokenizer.json"],
-    bytesDownload: 2_117_169,
-    licenca: { nome: "Apache-2.0", caminho: "vocabularios/qwen3/LICENSE" },
+    arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/qwen4/tokenizer.json"],
+    bytesDownload: 3_317_602,
+    licenca: { nome: "Apache-2.0", caminho: "vocabularios/qwen4/LICENSE" },
     selo: null,
   },
   {
-    id: "mistral-nemo",
-    nome: "Mistral Nemo",
+    id: "mistral-large-4",
+    nome: "Mistral Large 4",
     familia: "Mistral AI",
-    modelos: "Mistral Nemo",
+    modelos: "Mistral Large 4",
     adaptador: "huggingface",
-    arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/mistral-nemo/tokenizer.json"],
-    bytesDownload: 2_375_220,
-    licenca: { nome: "Apache-2.0", caminho: "vocabularios/mistral-nemo/LICENSE" },
+    arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/mistral-large-4/tokenizer.json"],
+    bytesDownload: 3_948_296,
+    licenca: {
+      nome: "Mistral Ecosystem Open-Weight License",
+      caminho: "vocabularios/mistral-large-4/LICENSE",
+    },
     selo: null,
   },
 ]);
