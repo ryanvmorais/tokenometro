@@ -3,7 +3,7 @@
  *
  * Os testes de arquivo garantem o que é enviado, não o que chega: o `_headers` pode estar certo
  * e não valer na 404, o `.mjs` pode chegar com um tipo que o navegador recusa, a borda pode não
- * comprimir um vocabulário de 11 MB e uma configuração do painel pode injetar um script na
+ * comprimir um vocabulário de 14 MB e uma configuração do painel pode injetar um script na
  * página. Este script consulta o endereço real e compara cada resposta com o arquivo de
  * `public/`, byte a byte, contando os bytes como chegam pela rede.
  *
@@ -86,7 +86,7 @@ const FIM_DO_BLOCO_DA_ZONA = "# END Cloudflare Managed Content";
 // O código da página que a verificação 4 pede, além de um módulo de cada biblioteca.
 const CODIGO_DA_PAGINA = ["css/pagina.css", "js/pagina.js", "js/tokenizador.worker.js"];
 
-// Quanto esperar por uma resposta: o maior vocabulário tem 11 MB sem compressão.
+// Quanto esperar por uma resposta: o maior vocabulário (o do Gemma 4) tem 13,6 MB sem compressão.
 const TEMPO_LIMITE_MS = 60_000;
 
 // Logo depois do deploy, o ponto da borda que atende o runner pode servir a versão anterior por
