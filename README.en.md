@@ -1,4 +1,4 @@
-# 🧮 Tokenômetro
+# <img align="absmiddle" alt="Tokenômetro logo: a gauge with the needle in the orange band" src="public/favicon.svg" width="30"> Tokenômetro
 
 [Português (Brasil)](README.md) · **English**
 
@@ -24,10 +24,39 @@ It is made for people who use an AI model's API and want to understand the bill,
 - **Six tokenizers:** OpenAI's `o200k_base` (GPT-4o, GPT-4.1 and GPT-5) and `cl100k_base` (GPT-4 and GPT-3.5), and those of the open models Llama 4, Qwen4, Mistral Large 4 and Gemma 4. Each one is downloaded only when chosen, with its size shown beforehand, and a table compares the counts of every tokenizer already loaded.
 - **Claude, measured and estimated:** Anthropic does not publish Claude's tokenizer, and the page never sends your text to Anthropic. A panel shows both tokenizer generations (Claude 4.7 onward and Claude up to 4.6): on the six examples, the count measured through Anthropic's API, with the measurement date; on your own text, an estimate based on `o200k_base`, with "≈" and the measured error margin. The measurement, the method and the margin are versioned in the repository.
 - **Six ready-made examples:** a work email, an AI prompt, commented code, a contract clause, a casual chat and a tutorial excerpt, written for the project in both languages.
-- **Never sends your text anywhere:** counting runs in the browser, in one worker per tokenizer. The site uses no cookies, does not store the text and loads nothing from third parties: vocabularies, libraries and fonts are served by the site itself.
 - **Shows the licenses:** the licenses page has the full license text of each vocabulary, library and font served.
 
 The interface is in Brazilian Portuguese.
+
+### What you can rely on
+
+- **Your text never leaves the browser.** Counting runs on your device, in one worker per tokenizer. Nothing you type is sent, recorded or stored: the page uses no cookies and no storage.
+- **The numbers are the models' own.** Each tokenizer uses the vocabulary published for the model, in a fixed version, the same for every visitor. The tests check the hash of each served vocabulary against the source table, and a version change is recorded in the code.
+- **Nothing comes from another site.** Vocabularies, libraries and fonts are served by the site itself. No third-party scripts, no tracking and no ads.
+- **The Claude count says where it comes from.** On the examples, the number is the one measured through Anthropic's API, with the measurement date; on your own text, it is an estimate marked with "≈" and with the measured error margin.
+
+## Tokenômetro and other tools
+
+|               | Tokenômetro                                                                                | [OpenAI Tokenizer](https://platform.openai.com/tokenizer)   | [Tiktokenizer](https://tiktokenizer.vercel.app)       | [The Tokenizer Playground](https://huggingface.co/spaces/Xenova/the-tokenizer-playground) |
+| ------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Texts at once | Two, Portuguese and English side by side, with how much more Portuguese takes              | One                                                         | One chat-format conversation, message by message      | One                                                                                       |
+| Tokenizers    | `o200k_base`, `cl100k_base`, Llama 4, Qwen4, Mistral Large 4 and Gemma 4                   | OpenAI's only (GPT-5.x and o1/o3, GPT-4 and GPT-3.5, GPT-3) | OpenAI's and some open ones (Llama 3, Qwen2.5, Gemma) | Llama 3, Mistral v3, Gemma, GPT-4, Grok-1 and others, plus any tokenizer on Hugging Face  |
+| Claude        | Measured through Anthropic's API on the examples; estimated, within ±15%, on your own text | None                                                        | None                                                  | A community-published "Claude" tokenizer, not Anthropic's count                           |
+| Interface     | Portuguese                                                                                 | English                                                     | English                                               | English                                                                                   |
+
+_Comparison checked on each tool's official pages and code in December 2026._
+
+Use Tokenômetro to see how much more the same content costs in Portuguese and to compare several models at once. To count a whole conversation in OpenAI's chat format, with each message's special tokens, use Tiktokenizer; to try a tokenizer that is not here, use The Tokenizer Playground, which loads any tokenizer from Hugging Face. What Tokenômetro does not do is in [Scope and limitations](#scope-and-limitations).
+
+## Scope and limitations
+
+Tokenômetro counts tokens and compares two languages. For each limit, what to use instead.
+
+- **Claude is estimated on your own text.** Anthropic does not publish Claude's tokenizer, and the page sends your text to no one: the estimate is based on `o200k_base`, within ±15%. _Instead:_ for the exact count, use the free token counting endpoint of Anthropic's API (`POST /v1/messages/count_tokens`).
+- **No Gemini.** Google does not publish Gemini's tokenizer, and the Gemma 4 report says its tokenizer is the same as Gemini's without saying which version. _Instead:_ use the token counting of the Gemini API.
+- **A token is not a price.** Each model charges a different amount per token, and price lists change. _Instead:_ multiply the count by the provider's price list.
+- **Up to 10,000 characters per field.** That is what keeps counting instant on an ordinary computer. _Instead:_ for a longer text, use the tokenizer library in your own code (`gpt-tokenizer`, `@huggingface/tokenizers`) or the provider's API count.
+- **Portuguese and English.** The fields and the gauge compare these two languages. _Instead:_ paste a text in another language into one of the fields: the count works for any text, only the field name and the gauge still say Portuguese and English.
 
 ## Development
 
