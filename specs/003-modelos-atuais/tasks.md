@@ -90,15 +90,15 @@ Bloqueada por: Etapa 0.
 
 Bloqueada por: Etapa 1.
 
-- [ ] `scripts/medir-claude.mjs` e `test/medir-claude.test.js`: a moldura (mensagem `a` menos 1), os doze textos nos dois modelos, o fator por idioma e geração, a margem por "deixa um de fora", os hashes e o módulo gravado, com um executor da CLI de mentira; a chamada real sem shell, com o texto como argumento JSON. — RF-07, ADR-6, ADR-7, ADR-8
-- [ ] Medir: `node scripts/medir-claude.mjs` com a CLI `ant` logada, gravando `public/js/medicao-claude.js`. Conferir a moldura à mão com dois textos de tamanho conhecido e anotar a margem. — RF-07, ADR-7
-- [ ] `public/js/claude.js` e `test/claude.test.js`: `estadoDoClaude` com os cinco estados, a igualdade exata dos dois campos com um mesmo exemplo, a estimativa arredondada e o imposto; o limite de 10% numa constante, com os dois caminhos testados por medições montadas. — RF-05, RF-06, ADR-8, ADR-9
-- [ ] `test/claude.test.js`: a medição gravada, com o hash de cada texto igual ao de `exemplos.js` e o fator e a margem recalculados das contagens (controle: um exemplo mudado reprova). — RF-07
-- [ ] `public/js/tela.js` e `test/tela.test.js`: o quadro do Claude em cada estado, o "≈", a situação, a nota e as barras, só por `textContent`. `pagina.js` chama `estadoDoClaude` a cada contagem, com as do o200k_base quando carregado. — RF-05, RF-06
-- [ ] `public/index.html`: o quadro abaixo dos botões de exemplo; a frase do Claude no passo 4 de "Como funciona" e o item do Claude em "O que ele não garante", com a margem e a data, ou a frase de que ele só é contado nos exemplos. O aviso de marcas passa a citar a Anthropic. — RF-05, RF-08, RF-09, RF-10
-- [ ] `public/css/pagina.css`: o quadro do Claude com os valores do `design.md`. — RF-05
-- [ ] O quadro do Claude, medido e estimado (ou só exemplos), igual ao desenho de referência a 390 e 1280 px, nos dois temas; o leitor de tela lê os números e o "≈". — RNF-05, RNF-06
-- [ ] Portão de qualidade.
+- [x] `scripts/medir-claude.mjs` e `test/medir-claude.test.js`: a moldura (mensagem `a` menos 1), os doze textos nos dois modelos, o fator por idioma e geração, a margem por "deixa um de fora", os hashes e o módulo gravado, com um executor da CLI de mentira; a chamada real sem shell, com o texto como argumento JSON. — RF-07, ADR-6, ADR-7, ADR-8
+- [x] Medir: `node scripts/medir-claude.mjs` com a CLI `ant` logada, gravando `public/js/medicao-claude.js`. Conferir a moldura à mão com dois textos de tamanho conhecido e anotar a margem. — RF-07, ADR-7 — Margem ±15% (nas notas do design).
+- [x] `public/js/claude.js` e `test/claude.test.js`: `estadoDoClaude` com os cinco estados, a igualdade exata dos dois campos com um mesmo exemplo, a estimativa arredondada e o imposto; o limite de 10% numa constante, com os dois caminhos testados por medições montadas. — RF-05, RF-06, ADR-8, ADR-9 — Sem o limite e sem o estado `so-exemplos` (desvio 4 do design): quatro estados, e a estimativa testada com margens de 0 a 80%.
+- [x] `test/claude.test.js`: a medição gravada, com o hash de cada texto igual ao de `exemplos.js` e o fator e a margem recalculados das contagens (controle: um exemplo mudado reprova). — RF-07
+- [x] `public/js/tela.js` e `test/tela.test.js`: o quadro do Claude em cada estado, o "≈", a situação, a nota e as barras, só por `textContent`. `pagina.js` chama `estadoDoClaude` a cada contagem, com as do o200k_base quando carregado. — RF-05, RF-06
+- [x] `public/index.html`: o quadro abaixo dos botões de exemplo; a frase do Claude no passo 4 de "Como funciona" e o item do Claude em "O que ele não garante", com a margem e a data, ou a frase de que ele só é contado nos exemplos. O aviso de marcas passa a citar a Anthropic. — RF-05, RF-08, RF-09, RF-10 — Com a margem e a data; o aviso de marcas também na página de licenças e na 404.
+- [x] `public/css/pagina.css`: o quadro do Claude com os valores do `design.md`. — RF-05
+- [x] O quadro do Claude, medido e estimado (ou só exemplos), igual ao desenho de referência a 390 e 1280 px, nos dois temas; o leitor de tela lê os números e o "≈". — RNF-05, RNF-06 — Zero diferença nos 16 pares do quadro, medido e estimado (rodada 12 do desenho de referência); o leitor de tela conferido pela árvore de acessibilidade do Chrome.
+- [x] Portão de qualidade. — Prettier, ESLint e `tsc` sem erro; 700 testes, 700 passando.
 
 ## Etapa 6 — Conferência final e documentação
 
