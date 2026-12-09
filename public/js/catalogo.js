@@ -11,7 +11,8 @@
 // @ts-check
 
 /**
- * @typedef {"o200k_base" | "cl100k_base" | "llama-4" | "qwen4" | "mistral-large-4"} IdDoTokenizador
+ * @typedef {"o200k_base" | "cl100k_base" | "llama-4" | "qwen4" | "mistral-large-4" | "gemma-4"}
+ *   IdDoTokenizador
  */
 
 /**
@@ -24,7 +25,8 @@
  * @typedef {object} Tokenizador
  * @property {IdDoTokenizador} id Identificador, igual ao nome do encoding ou do modelo.
  * @property {string} nome O nome mostrado.
- * @property {"OpenAI" | "Meta" | "Alibaba" | "Mistral AI"} familia Quem publica o tokenizador.
+ * @property {"OpenAI" | "Meta" | "Alibaba" | "Mistral AI" | "Google"} familia Quem publica o
+ *   tokenizador.
  * @property {string} modelos Os modelos que o usam, como a página os mostra.
  * @property {"openai" | "tiktoken" | "huggingface"} adaptador Qual adaptador conta com ele
  *   (`public/js/adaptadores/`).
@@ -119,6 +121,20 @@ export const CATALOGO = Object.freeze([
       nome: "Mistral Ecosystem Open-Weight License",
       caminho: "vocabularios/mistral-large-4/LICENSE",
     },
+    selo: null,
+  },
+  // O único vocabulário aberto que não é byte-level: o adaptador lê o esquema do Gemma no próprio
+  // `tokenizer.json` (ADR-5 da spec 003). Mostrado só como Gemma 4: o relatório do modelo não diz
+  // de que versão do Gemini é o tokenizador.
+  {
+    id: "gemma-4",
+    nome: "Gemma 4",
+    familia: "Google",
+    modelos: "Gemma 4",
+    adaptador: "huggingface",
+    arquivos: [BIBLIOTECA_HUGGINGFACE, "vocabularios/gemma-4/tokenizer.json"],
+    bytesDownload: 4_628_952,
+    licenca: { nome: "Apache-2.0", caminho: "vocabularios/gemma-4/LICENSE" },
     selo: null,
   },
 ]);

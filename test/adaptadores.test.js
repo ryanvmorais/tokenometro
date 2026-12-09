@@ -19,7 +19,11 @@ import * as o200kBase from "gpt-tokenizer/encoding/o200k_base";
 import * as moduloEncoding from "../node_modules/gpt-tokenizer/esm/GptEncoding.js";
 import * as moduloPadroes from "../node_modules/gpt-tokenizer/esm/encodingParams/constants.js";
 
-import { criarAdaptadorHuggingFace, ehByteLevel } from "../public/js/adaptadores/huggingface.js";
+import {
+  criarAdaptadorHuggingFace,
+  ehByteLevel,
+  ehEsquemaDoGemma,
+} from "../public/js/adaptadores/huggingface.js";
 import { criarAdaptadorOpenAI } from "../public/js/adaptadores/openai.js";
 import { criarAdaptadorTiktoken, lerRanks } from "../public/js/adaptadores/tiktoken.js";
 import { EXEMPLOS } from "../public/js/exemplos.js";
@@ -365,9 +369,10 @@ const lerVocabulario = async (id) =>
     await readFile(new URL(`../public/vocabularios/${id}/tokenizer.json`, import.meta.url), "utf8"),
   );
 
-const [jsonQwen4, jsonMistralLarge4] = await Promise.all([
+const [jsonQwen4, jsonMistralLarge4, jsonGemma4] = await Promise.all([
   lerVocabulario("qwen4"),
   lerVocabulario("mistral-large-4"),
+  lerVocabulario("gemma-4"),
 ]);
 
 // A classe real tem membros privados na tipagem do pacote: o adaptador declara só a forma que
@@ -379,6 +384,7 @@ const ClasseTokenizer =
 
 const qwen4 = criarAdaptadorHuggingFace(ClasseTokenizer, jsonQwen4);
 const mistralLarge4 = criarAdaptadorHuggingFace(ClasseTokenizer, jsonMistralLarge4);
+const gemma4 = criarAdaptadorHuggingFace(ClasseTokenizer, jsonGemma4);
 
 // Ids de referência dos modelos abertos, pela biblioteca `tokenizers` 0.23.3 (a do Python), com
 // o `tokenizer.json` como a origem o publica, antes da compactação, e sem tokens especiais. O
@@ -592,6 +598,113 @@ const REFERENCIA_MISTRAL_LARGE_4 = {
   },
 };
 
+// Os do Gemma 4 saem do mesmo comando, com o `tokenizer.json` de `google/gemma-4-E2B-it`.
+/** @type {Record<string, { pt: number[], en: number[] }>} */
+const REFERENCIA_GEMMA_4 = {
+  email: {
+    pt: [
+      54517, 236764, 40715, 236888, 7055, 202561, 496, 96775, 776, 30920, 545, 39650, 32751, 183450,
+      951, 57553, 112855, 236787, 496, 47028, 1776, 34722, 37698, 64819, 1642, 512, 9746, 236743,
+      236770, 236810, 236764, 496, 171015, 569, 610, 9022, 6391, 58090, 1784, 79495, 236772, 43199,
+      32785, 236743, 236770, 236771, 236754, 545, 512, 236185, 20581, 1438, 72613, 1092, 614,
+      100582, 236761, 129951, 6826, 4694, 4276, 94727, 15349, 569, 30214, 107610, 236881, 190065,
+      236743, 255170,
+    ],
+    en: [
+      10979, 40715, 236888, 564, 20301, 506, 4430, 236789, 236751, 15523, 532, 1603, 1806, 3731,
+      531, 506, 10368, 236787, 506, 1171, 5420, 563, 1492, 2779, 580, 506, 236743, 236770, 236810,
+      594, 236764, 506, 25000, 5395, 563, 580, 9853, 657, 236743, 236770, 236771, 496, 236761,
+      236757, 1126, 532, 506, 26885, 7715, 563, 11744, 236761, 28344, 611, 1769, 496, 1385, 1680,
+      692, 5039, 625, 236881, 11017, 236743, 255170,
+    ],
+  },
+  prompt: {
+    pt: [
+      88270, 1559, 1983, 6361, 3194, 929, 21205, 112326, 6057, 236761, 153296, 496, 35584, 63088,
+      74424, 545, 73477, 2919, 236787, 568, 236770, 236768, 618, 212047, 6402, 5102, 236764, 568,
+      236778, 236768, 618, 187500, 631, 512, 18249, 776, 105392, 545, 512, 102187, 236764, 568,
+      236800, 236768, 618, 115802, 929, 221023, 1092, 122347, 236761, 6890, 143940, 6564, 1313,
+      40708, 236764, 67814, 2919, 1092, 130383, 545, 6118, 10149, 236744, 20255, 929, 6118, 127943,
+      1784, 35584, 63088, 236761,
+    ],
+    en: [
+      3048, 659, 614, 16326, 600, 72607, 13721, 236761, 8847, 506, 22167, 3426, 532, 994, 236787,
+      568, 236770, 236768, 506, 9886, 1603, 236764, 568, 236778, 236768, 506, 9395, 607, 506, 8123,
+      236789, 236751, 1463, 532, 506, 28958, 236764, 568, 236800, 236768, 506, 4137, 2378, 1932,
+      236761, 6890, 2822, 21885, 3298, 236764, 4903, 528, 5422, 532, 776, 711, 1386, 872, 4658, 600,
+      563, 711, 528, 506, 22167, 236761,
+    ],
+  },
+  codigo: {
+    pt: [
+      715, 215378, 512, 89692, 1626, 631, 196004, 5609, 3928, 236787, 107, 715, 87722, 569, 236743,
+      236770, 236771, 93716, 236764, 236743, 236810, 236908, 569, 196004, 236793, 87722, 569,
+      236743, 236810, 236771, 236764, 236743, 236770, 236778, 9525, 107, 2501, 103477, 17667,
+      236769, 143259, 236764, 103477, 10011, 3945, 236768, 642, 107, 138, 1987, 197222, 578, 55472,
+      808, 103477, 10011, 3945, 236793, 107, 138, 584, 568, 143259, 1890, 236743, 236810, 236771,
+      236768, 994, 197222, 808, 236743, 236771, 236761, 236828, 236828, 236793, 107, 138, 584, 568,
+      143259, 1890, 236743, 236770, 236771, 236768, 994, 197222, 808, 236743, 236771, 236761,
+      236819, 236810, 236793, 107, 138, 2060, 197222, 236793, 107, 236783,
+    ],
+    en: [
+      715, 10006, 507, 506, 1626, 3385, 607, 496, 141398, 12223, 236787, 107, 715, 1024, 236743,
+      236770, 236771, 4852, 236764, 236743, 236810, 236908, 1135, 236793, 1024, 236743, 236810,
+      236771, 236764, 236743, 236770, 236778, 236908, 1135, 236761, 107, 2501, 1626, 11280, 236769,
+      22111, 236764, 4360, 11280, 236768, 642, 107, 138, 1987, 16286, 578, 10489, 808, 4360, 11280,
+      236793, 107, 138, 584, 568, 22111, 1890, 236743, 236810, 236771, 236768, 994, 16286, 808,
+      236743, 236771, 236761, 236828, 236828, 236793, 107, 138, 584, 568, 22111, 1890, 236743,
+      236770, 236771, 236768, 994, 16286, 808, 236743, 236771, 236761, 236819, 236810, 236793, 107,
+      138, 2060, 16286, 236793, 107, 236783,
+    ],
+  },
+  contrato: {
+    pt: [
+      1829, 174608, 2903, 236743, 236832, 239879, 236787, 2261, 37228, 1592, 236761, 192457, 3438,
+      36128, 99124, 15974, 121758, 4462, 57173, 31041, 122887, 8399, 52854, 1839, 71220, 569,
+      236743, 236800, 236771, 568, 1168, 15798, 236768, 30303, 236761, 11841, 65144, 15243, 3044,
+      19431, 496, 1262, 1776, 15974, 132682, 70882, 96939, 569, 9105, 206212, 236764, 545, 618,
+      75273, 8049, 7696, 569, 110911, 18357, 6416, 210010, 1784, 1958, 174608, 2903, 236743, 236810,
+      239879, 117654, 1592, 1092, 46934, 1839, 236743, 236778, 568, 197389, 236768, 22598, 236761,
+    ],
+    en: [
+      66420, 236743, 236832, 236787, 163188, 236761, 38004, 4598, 1149, 48428, 672, 7686, 3324,
+      236743, 236800, 236771, 568, 186118, 236768, 2668, 236789, 4487, 5267, 6303, 236761, 8381,
+      23428, 872, 531, 506, 34591, 3433, 2863, 577, 6382, 580, 496, 608, 67703, 5150, 236764, 532,
+      506, 79327, 25574, 1076, 12034, 528, 53495, 236743, 236810, 2863, 4595, 528, 4912, 573,
+      236743, 236778, 568, 13498, 236768, 1518, 236761,
+    ],
+  },
+  conversa: {
+    pt: [
+      16231, 16231, 6118, 203296, 929, 7890, 159766, 47537, 512, 94602, 236772, 36943, 2919, 569,
+      27012, 87633, 13556, 677, 869, 4362, 15069, 11256, 236764, 12245, 929, 6913, 30646, 19010,
+      8034, 926, 6826, 1295, 4267, 236881, 1273, 1909, 1092, 6770, 236743, 236770, 236810, 1322,
+      236764, 13127, 19414, 76686, 569, 117178, 74487,
+    ],
+    en: [
+      65660, 564, 740, 236789, 236745, 4646, 611, 18492, 822, 36187, 1570, 87633, 625, 236789,
+      236751, 43265, 1590, 236764, 1461, 786, 531, 19480, 684, 532, 2583, 611, 496, 11881, 236881,
+      564, 236789, 859, 577, 993, 528, 1133, 236743, 236770, 236810, 1322, 236764, 1164, 24226,
+      14016,
+    ],
+  },
+  tutorial: {
+    pt: [
+      12386, 70457, 618, 4911, 27865, 776, 48340, 236764, 95354, 512, 12612, 1784, 25021, 114318,
+      545, 38965, 512, 57383, 74424, 236761, 14499, 158680, 512, 57460, 569, 210662, 236764, 120208,
+      618, 28408, 186974, 213737, 545, 77296, 496, 25021, 5349, 236779, 17338, 236761, 1339, 82399,
+      1983, 45952, 569, 209477, 1592, 236764, 2127, 4651, 636, 7890, 6227, 48957, 496, 82770, 776,
+      14741, 208457, 951, 122170, 236761,
+    ],
+    en: [
+      2021, 4476, 506, 2203, 236789, 236751, 29176, 236764, 1932, 506, 12612, 528, 506, 5989, 11709,
+      532, 1845, 506, 4991, 3426, 236761, 1030, 20838, 506, 9831, 2129, 236764, 59020, 506, 3149,
+      25027, 532, 14004, 506, 5349, 236779, 17338, 11709, 236761, 1637, 611, 1460, 496, 14169, 3165,
+      236764, 2426, 600, 611, 659, 1699, 506, 14741, 3567, 9456, 528, 506, 122170, 236761,
+    ],
+  },
+};
+
 describe("adaptador da Hugging Face: Qwen4", () => {
   conferirExemplos(qwen4, REFERENCIA_QWEN4, "tokenizers");
 
@@ -636,15 +749,243 @@ describe("adaptador da Hugging Face: Mistral Large 4", () => {
   });
 });
 
-describe("adaptador da Hugging Face: esquema do vocabulário", () => {
-  it("os dois vocabulários declaram o esquema byte-level", () => {
-    for (const json of [jsonQwen4, jsonMistralLarge4]) assert.ok(ehByteLevel(json));
+describe("adaptador da Hugging Face: Gemma 4", () => {
+  conferirExemplos(gemma4, REFERENCIA_GEMMA_4, "tokenizers");
+
+  it("o caractere fora do vocabulário vira tokens de byte e volta num pedaço só", () => {
+    const { ids, bytes, fronteiras } = gemma4.contar("sabiá ꙮ");
+
+    // Referência: o ꙮ (U+A66E) são os três tokens de byte <0xEA>, <0x99> e <0xAE>.
+    assert.deepEqual(Array.from(ids), [236751, 15922, 236898, 236743, 472, 391, 412]);
+    assert.equal(UTF8.decode(bytes), "sabiá ꙮ");
+    assert.deepEqual(
+      pedacosLegiveis(bytes, fronteiras).map((pedaco) => pedaco.texto),
+      ["s", "abi", "á", " ", "ꙮ"],
+    );
   });
+
+  it("o texto <0x41> escrito no campo é contado como texto, e não como o byte", () => {
+    const { ids, bytes } = gemma4.contar("<0x41>");
+
+    // O token de byte <0x41> tem o id 303; o texto sai em seis tokens.
+    assert.equal(ids.length, 6);
+    assert.ok(!Array.from(ids).includes(303));
+    assert.equal(UTF8.decode(bytes), "<0x41>");
+  });
+
+  it("o ▁ escrito no texto volta como espaço, como no decodificador do Gemma", () => {
+    const { ids, bytes } = gemma4.contar("a▁b");
+
+    // Referência: [236746, 518], os mesmos de "a b"; o vocabulário não distingue os dois.
+    assert.deepEqual(Array.from(ids), [236746, 518]);
+    assert.deepEqual(Array.from(gemma4.contar("a b").ids), [236746, 518]);
+    assert.equal(UTF8.decode(bytes), "a b");
+  });
+});
+
+// O tipo do adaptador declara só as etapas que ele lê; o resto do arquivo vai para a biblioteca.
+/**
+ * Um `tokenizer.json` mínimo, escrito à mão, com o vocabulário e as etapas dadas.
+ *
+ * @param {Record<string, unknown>} etapas O normalizador, o pré-tokenizador e o decodificador.
+ * @param {Record<string, number>} vocab O vocabulário.
+ * @param {[string, string][]} merges As fusões, na ordem.
+ * @param {boolean} [comBytes=false] Se o modelo usa os tokens de byte.
+ * @returns {import("../public/js/adaptadores/huggingface.js").TokenizerJson} O vocabulário.
+ */
+const montarVocabulario = (etapas, vocab, merges, comBytes = false) =>
+  /** @type {import("../public/js/adaptadores/huggingface.js").TokenizerJson} */ ({
+    version: "1.0",
+    truncation: null,
+    padding: null,
+    added_tokens: [],
+    normalizer: null,
+    pre_tokenizer: null,
+    post_processor: null,
+    decoder: null,
+    ...etapas,
+    model: {
+      type: "BPE",
+      dropout: null,
+      unk_token: comBytes ? "<unk>" : null,
+      continuing_subword_prefix: null,
+      end_of_word_suffix: null,
+      fuse_unk: comBytes,
+      byte_fallback: comBytes,
+      ignore_merges: false,
+      vocab,
+      merges,
+    },
+  });
+
+// Byte-level: "ê" são os bytes C3 e AA, que o mapa do GPT-2 escreve "Ã" e "ª"; o espaço é "Ġ".
+const MONTADO_BYTE_LEVEL = montarVocabulario(
+  {
+    pre_tokenizer: {
+      type: "ByteLevel",
+      add_prefix_space: false,
+      trim_offsets: true,
+      use_regex: true,
+    },
+    decoder: { type: "ByteLevel", add_prefix_space: true, trim_offsets: true, use_regex: true },
+  },
+  { o: 0, i: 1, Ġ: 2, Ã: 3, ª: 4, Ãª: 5 },
+  [["Ã", "ª"]],
+);
+
+// O do Gemma: o espaço vira "▁", e o ꙮ, fora do vocabulário, vira os bytes EA, 99 e AE.
+const ETAPAS_DO_GEMMA = {
+  normalizer: { type: "Replace", pattern: { String: " " }, content: "▁" },
+  pre_tokenizer: {
+    type: "Split",
+    pattern: { String: " " },
+    behavior: "MergedWithPrevious",
+    invert: false,
+  },
+  decoder: {
+    type: "Sequence",
+    decoders: [
+      { type: "Replace", pattern: { String: "▁" }, content: " " },
+      { type: "ByteFallback" },
+      { type: "Fuse" },
+    ],
+  },
+};
+const VOCAB_DO_GEMMA = {
+  "<unk>": 0,
+  "<0xEA>": 1,
+  "<0x99>": 2,
+  "<0xAE>": 3,
+  o: 4,
+  i: 5,
+  "▁": 6,
+  oi: 7,
+};
+const MONTADO_GEMMA = montarVocabulario(ETAPAS_DO_GEMMA, VOCAB_DO_GEMMA, [["o", "i"]], true);
+
+/**
+ * O vocabulário montado do Gemma com uma etapa trocada.
+ *
+ * @param {Record<string, unknown>} troca As etapas que mudam.
+ * @returns {import("../public/js/adaptadores/huggingface.js").TokenizerJson} O vocabulário.
+ */
+const gemmaCom = (troca) =>
+  montarVocabulario({ ...ETAPAS_DO_GEMMA, ...troca }, VOCAB_DO_GEMMA, [["o", "i"]], true);
+
+describe("adaptador da Hugging Face: esquema do vocabulário", () => {
+  it("o Qwen4 e o Mistral Large 4 declaram o esquema byte-level, e o Gemma 4, o do Gemma", () => {
+    for (const json of [jsonQwen4, jsonMistralLarge4]) {
+      assert.ok(ehByteLevel(json));
+      assert.ok(!ehEsquemaDoGemma(json));
+    }
+    assert.ok(ehEsquemaDoGemma(jsonGemma4));
+    assert.ok(!ehByteLevel(jsonGemma4));
+  });
+
+  it("um vocabulário byte-level montado à mão: os ids e os bytes de cada token", () => {
+    const { ids, bytes, fronteiras } = criarAdaptadorHuggingFace(
+      ClasseTokenizer,
+      MONTADO_BYTE_LEVEL,
+    ).contar("oi ê");
+
+    assert.deepEqual(Array.from(ids), [0, 1, 2, 5]);
+    assert.deepEqual(Array.from(fronteiras), [1, 2, 3, 5]);
+    assert.equal(UTF8.decode(bytes), "oi ê");
+  });
+
+  it("um vocabulário do esquema do Gemma montado à mão: os ids e os bytes de cada token", () => {
+    const { ids, bytes, fronteiras } = criarAdaptadorHuggingFace(
+      ClasseTokenizer,
+      MONTADO_GEMMA,
+    ).contar("oi ꙮ");
+
+    assert.deepEqual(Array.from(ids), [7, 6, 1, 2, 3]);
+    assert.deepEqual(Array.from(fronteiras), [2, 3, 4, 5, 6]);
+    assert.equal(UTF8.decode(bytes), "oi ꙮ");
+  });
+
+  for (const [nome, json] of /** @type {const} */ ([
+    [
+      "o pré-tokenizador Metaspace num vocabulário byte-level",
+      { ...jsonQwen4, pre_tokenizer: { type: "Metaspace" } },
+    ],
+    [
+      'o "▁" posto no começo do texto pelo normalizador',
+      gemmaCom({
+        normalizer: {
+          type: "Sequence",
+          normalizers: [
+            { type: "Prepend", prepend: "▁" },
+            { type: "Replace", pattern: { String: " " }, content: "▁" },
+          ],
+        },
+      }),
+    ],
+    [
+      "o decodificador que tira o espaço do começo (Strip)",
+      gemmaCom({
+        decoder: {
+          type: "Sequence",
+          decoders: [
+            ...ETAPAS_DO_GEMMA.decoder.decoders,
+            { type: "Strip", content: " ", start: 1, stop: 0 },
+          ],
+        },
+      }),
+    ],
+    [
+      "o decodificador sem os tokens de byte (ByteFallback)",
+      gemmaCom({
+        decoder: { type: "Sequence", decoders: [ETAPAS_DO_GEMMA.decoder.decoders[0]] },
+      }),
+    ],
+    [
+      "o pré-tokenizador que tira o espaço do texto (Split com Removed)",
+      gemmaCom({ pre_tokenizer: { ...ETAPAS_DO_GEMMA.pre_tokenizer, behavior: "Removed" } }),
+    ],
+    ["o pré-tokenizador Metaspace", gemmaCom({ pre_tokenizer: { type: "Metaspace" } })],
+    [
+      "outro pré-tokenizador, mesmo com um comportamento que guarda o texto",
+      gemmaCom({ pre_tokenizer: { type: "Punctuation", behavior: "Isolated" } }),
+    ],
+    [
+      "o decodificador que troca o ▁ por outro caractere",
+      gemmaCom({
+        decoder: {
+          type: "Sequence",
+          decoders: [
+            { type: "Replace", pattern: { String: "▁" }, content: "_" },
+            { type: "ByteFallback" },
+          ],
+        },
+      }),
+    ],
+    [
+      "um segundo Replace no decodificador",
+      gemmaCom({
+        decoder: {
+          type: "Sequence",
+          decoders: [
+            ...ETAPAS_DO_GEMMA.decoder.decoders,
+            { type: "Replace", pattern: { String: "o" }, content: "0" },
+          ],
+        },
+      }),
+    ],
+  ])) {
+    it(`esquema desconhecido, recusado ao montar o adaptador: ${nome}`, () => {
+      assert.throws(
+        () => criarAdaptadorHuggingFace(ClasseTokenizer, json),
+        /sem esquema conhecido/,
+      );
+    });
+  }
 
   it("cada token acrescentado, escrito no texto, volta como foi escrito", () => {
     for (const [adaptador, json] of /** @type {const} */ ([
       [qwen4, jsonQwen4],
       [mistralLarge4, jsonMistralLarge4],
+      [gemma4, jsonGemma4],
     ])) {
       const { added_tokens: acrescentados } =
         /** @type {{ added_tokens: { content: string }[] }} */ (/** @type {unknown} */ (json));
@@ -653,15 +994,6 @@ describe("adaptador da Hugging Face: esquema do vocabulário", () => {
         assert.equal(UTF8.decode(adaptador.contar(content).bytes), content);
       }
     }
-  });
-
-  it("um vocabulário sem o esquema byte-level é recusado ao montar o adaptador", () => {
-    const semByteLevel = { ...jsonQwen4, pre_tokenizer: { type: "Metaspace" } };
-
-    assert.throws(
-      () => criarAdaptadorHuggingFace(ClasseTokenizer, semByteLevel),
-      /sem o esquema byte-level/,
-    );
   });
 
   it("texto vazio: nenhum token", () => {

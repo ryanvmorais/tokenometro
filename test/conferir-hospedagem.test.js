@@ -67,6 +67,7 @@ const NOMES = [
   "5. Vocabulário llama-4",
   "5. Vocabulário qwen4",
   "5. Vocabulário mistral-large-4",
+  "5. Vocabulário gemma-4",
   "5. Revalidação",
   "6. Descoberta",
   "7. _headers não é público",

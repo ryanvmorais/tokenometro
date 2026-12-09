@@ -76,15 +76,15 @@ Bloqueada por: Etapa 0.
 
 Bloqueada por: Etapa 0.
 
-- [ ] `public/js/adaptadores/huggingface.js`: o esquema do Gemma ("▁" e `<0xNN>`), reconhecido pela configuração do `tokenizer.json`, ao lado do byte-level; o resto continua recusado. — ADR-5
-- [ ] `test/adaptadores.test.js`: um `tokenizer.json` montado de cada esquema aceito e um de esquema desconhecido recusado. — ADR-5
-- [ ] `scripts/baixar-vocabularios.mjs`: a entrada do Gemma 4 (`tokenizer.json` de `google/gemma-4-E2B-it`, com `compactar`, e a `LICENSE` Apache-2.0 do repositório oficial do Gemma no GitHub, fixada num commit). Rodar `pnpm vocabularios:baixar`. — RF-02, ADR-3
-- [ ] `test/adaptadores.test.js`: os ids do Gemma 4 para os doze textos, gerados pela biblioteca `tokenizers` com o arquivo publicado (o comando num comentário), e a ida e volta dos bytes, inclusive num caractere que cai nos tokens de byte. — RNF-04, ADR-5
-- [ ] `public/js/catalogo.js`: o Gemma 4 como sexta opção, família "Google", com o `bytesDownload` medido; `test/catalogo.test.js` acompanha. — RF-01
-- [ ] `public/css/pagina.css`: o seletor em três colunas a partir de 900 px. — RF-01
-- [ ] `public/licencas.html`: a seção do Gemma 4; `test/paginas.test.js` acompanha. O aviso de marcas do rodapé passa a citar o Google. — RF-04, RF-10
-- [ ] O seletor com seis opções e o card do Gemma 4 iguais ao desenho de referência a 390 e 1280 px, nos dois temas. — RNF-06
-- [ ] Portão de qualidade.
+- [x] `public/js/adaptadores/huggingface.js`: o esquema do Gemma ("▁" e `<0xNN>`), reconhecido pela configuração do `tokenizer.json`, ao lado do byte-level; o resto continua recusado. — ADR-5
+- [x] `test/adaptadores.test.js`: um `tokenizer.json` montado de cada esquema aceito e um de esquema desconhecido recusado. — ADR-5
+- [x] `scripts/baixar-vocabularios.mjs`: a entrada do Gemma 4 (`tokenizer.json` de `google/gemma-4-E2B-it`, com `compactar`, e a `LICENSE` Apache-2.0 do repositório oficial do Gemma no GitHub, fixada num commit). Rodar `pnpm vocabularios:baixar`. — RF-02, ADR-3
+- [x] `test/adaptadores.test.js`: os ids do Gemma 4 para os doze textos, gerados pela biblioteca `tokenizers` com o arquivo publicado (o comando num comentário), e a ida e volta dos bytes, inclusive num caractere que cai nos tokens de byte. — RNF-04, ADR-5
+- [x] `public/js/catalogo.js`: o Gemma 4 como sexta opção, família "Google", com o `bytesDownload` medido; `test/catalogo.test.js` acompanha. — RF-01
+- [x] `public/css/pagina.css`: o seletor em três colunas a partir de 900 px. — RF-01
+- [x] `public/licencas.html`: a seção do Gemma 4; `test/paginas.test.js` acompanha. O aviso de marcas do rodapé passa a citar o Google. — RF-04, RF-10
+- [x] O seletor com seis opções e o card do Gemma 4 iguais ao desenho de referência a 390 e 1280 px, nos dois temas. — RNF-06
+- [x] Portão de qualidade. — Prettier, ESLint e `tsc` sem erro; 669 testes, 669 passando.
 
 ## Etapa 5 — Claude
 
