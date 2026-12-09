@@ -154,6 +154,17 @@ describe("ligarMenu: o que o <details> não faz sozinho (RF-11)", () => {
     assert.equal(details.hasAttribute("open"), false);
   });
 
+  it("o foco que sai sem destino (a janela perdeu o foco) não fecha", () => {
+    const { window, details, link, fora } = montar();
+
+    link.dispatchEvent(evento(window, "focusout", { relatedTarget: null }));
+    assert.equal(details.hasAttribute("open"), true);
+
+    // Controle: o mesmo evento com um destino fora do menu fecha.
+    link.dispatchEvent(evento(window, "focusout", { relatedTarget: fora }));
+    assert.equal(details.hasAttribute("open"), false);
+  });
+
   it("fecha quando a tela passa a ter 900 px; ficar estreita não fecha", () => {
     const { details, consultas, mudarLargura } = montar();
     assert.deepEqual(consultas, ["(min-width: 900px)"]);
