@@ -755,8 +755,8 @@ describe("desenharSeletor", () => {
       ["o200k_base", null],
       ["cl100k_base", null],
       ["Llama 4", "Built with Llama"],
-      ["Qwen3", null],
-      ["Mistral Nemo", null],
+      ["Qwen4", null],
+      ["Mistral Large 4", null],
     ];
 
     desenharSeletor(

@@ -75,8 +75,10 @@ import { isDeepStrictEqual } from "node:util";
  * `tiktoken` (ADR-4 da spec 003). O `tokenizer.model` é gravado byte a byte com o nome
  * `tokenizer.model.txt`: a hospedagem só comprime o arquivo com um tipo de texto, e é pela
  * extensão que ela dá o tipo (sem ela, o arquivo sai sem compressão, com o dobro do tamanho). O
- * repositório do Mistral Nemo declara a Apache-2.0 sem trazer o texto dela, que vem do
- * `mistral-common`, a biblioteca de tokenização da própria Mistral AI, sob a mesma licença.
+ * Qwen4 vem do `tokenizer.json` que a equipe do Qwen publica na pasta `tokenizer-compat/`, com
+ * o mesmo vocabulário BPE do tokenizador principal dela, que é lido pelo `tiktoken` (ADR-1 da
+ * spec 003). Os `tokenizer.json` são gravados em JSON compacto (ADR-3 da spec 003): o do Mistral
+ * Large 4 tem 27,9 MB como publicado, acima do limite por arquivo da hospedagem.
  *
  * @type {readonly Vocabulario[]}
  */
@@ -117,46 +119,50 @@ export const VOCABULARIOS = Object.freeze([
     ],
   },
   {
-    id: "qwen3",
+    id: "qwen4",
     licenca: "Apache-2.0",
     arquivos: [
       {
         nome: "tokenizer.json",
         fonte: "huggingface",
-        repositorio: "Qwen/Qwen3-8B",
-        commit: "b968826d9c46dd6066d109eabc6255188de91218",
-        caminho: "tokenizer.json",
-        sha256: "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+        repositorio: "Qwen/Qwen4-35B-A3B",
+        commit: "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+        caminho: "tokenizer-compat/tokenizer.json",
+        sha256: "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+        compactar: true,
+        sha256Salvo: "ee146ec809f412fa69faa612fb81e0dcb0d9aa23e4276591ee1b51cce70ded05",
       },
       {
         nome: "LICENSE",
         fonte: "huggingface",
-        repositorio: "Qwen/Qwen3-8B",
-        commit: "b968826d9c46dd6066d109eabc6255188de91218",
+        repositorio: "Qwen/Qwen4-35B-A3B",
+        commit: "c93e56b88723044caa5fb44d752795e41f7a0cc8",
         caminho: "LICENSE",
-        sha256: "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+        sha256: "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
       },
     ],
   },
   {
-    id: "mistral-nemo",
-    licenca: "Apache-2.0",
+    id: "mistral-large-4",
+    licenca: "Mistral Ecosystem Open-Weight License",
     arquivos: [
       {
         nome: "tokenizer.json",
         fonte: "huggingface",
-        repositorio: "mistralai/Mistral-Nemo-Instruct-2407",
-        commit: "04d8a90549d23fc6bd7f642064003592df51e9b3",
+        repositorio: "mistralai/Mistral-Large-4-1T-A52B",
+        commit: "6c0166e17ab8a3d504ff1553804abec9fb0993dc",
         caminho: "tokenizer.json",
-        sha256: "e11c71726323d33da7b8d6f6f269f1988931c0a52b7122bcdd8c05042974e0db",
+        sha256: "23a444357919e98375ac640bdd08723430ba5965da96c5f920ee2bad2390dc3e",
+        compactar: true,
+        sha256Salvo: "5f250790d1267bee988378a7645f4753d2717615f8082964222197517083c6fd",
       },
       {
         nome: "LICENSE",
-        fonte: "github",
-        repositorio: "mistralai/mistral-common",
-        commit: "0977d705e7eed1927af46193cb684494719138c8",
+        fonte: "huggingface",
+        repositorio: "mistralai/Mistral-Large-4-1T-A52B",
+        commit: "6c0166e17ab8a3d504ff1553804abec9fb0993dc",
         caminho: "LICENSE",
-        sha256: "5ed6f79e77734b5a60740dd821af5ecac9a6f33709c860eea4e20fcb6cca7fcc",
+        sha256: "d242ebedb53ffd7e26c220e3305665ca47e4e5267fa62ff4cdeb3953b8353c78",
       },
     ],
   },

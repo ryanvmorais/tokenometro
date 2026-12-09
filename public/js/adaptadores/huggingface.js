@@ -1,5 +1,5 @@
 /**
- * @file Adaptador dos modelos abertos com `tokenizer.json` (Qwen3, Mistral Nemo) pela
+ * @file Adaptador dos modelos abertos com `tokenizer.json` (Qwen4, Mistral Large 4) pela
  * `@huggingface/tokenizers`.
  *
  * Recebe a classe `Tokenizer` da biblioteca e o `tokenizer.json` já lido, e conta sem tokens
@@ -75,9 +75,9 @@ const criarMapaDeBytes = () => {
 // Montado uma vez, ao carregar o módulo: a contagem o consulta a cada caractere de cada token.
 const MAPA_DE_BYTES = criarMapaDeBytes();
 
-// Sem tokens especiais somados à contagem (ADR-3): o Mistral Nemo, por exemplo, poria o `<s>` no
-// começo de todo texto. Um token especial escrito pelo visitante continua sendo reconhecido,
-// como na biblioteca de referência.
+// Sem tokens especiais somados à contagem (ADR-3): um vocabulário com modelo de abertura poria o
+// `<s>` no começo de todo texto. Um token especial escrito pelo visitante continua sendo
+// reconhecido, como na biblioteca de referência.
 const SEM_ESPECIAIS = { add_special_tokens: false };
 
 /**

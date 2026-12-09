@@ -72,8 +72,8 @@ describe("catálogo", () => {
       ]),
       [
         ["llama-4", "Llama 4", "Meta", "Llama 4 Scout e Maverick", "tiktoken"],
-        ["qwen3", "Qwen3", "Alibaba", "Qwen3", "huggingface"],
-        ["mistral-nemo", "Mistral Nemo", "Mistral AI", "Mistral Nemo", "huggingface"],
+        ["qwen4", "Qwen4", "Alibaba", "Qwen3.5 ao Qwen4", "huggingface"],
+        ["mistral-large-4", "Mistral Large 4", "Mistral AI", "Mistral Large 4", "huggingface"],
       ],
     );
     assert.equal(CATALOGO.length, 5);

@@ -290,7 +290,7 @@ describe("pastaNoVendor e separarDoVendor: o caminho sem o @ do escopo", () => {
   for (const caminho of [
     "vendor/@huggingface/tokenizers/LICENSE",
     "vendor/gpt-tokenizerx/LICENSE",
-    "vocabularios/qwen3/LICENSE",
+    "vocabularios/qwen4/LICENSE",
   ]) {
     it(`recusa '${caminho}', que não fica na pasta de nenhuma dependência`, () => {
       assert.throws(() => separarDoVendor(caminho), {
