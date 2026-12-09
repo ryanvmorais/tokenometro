@@ -212,6 +212,21 @@
               Tutorial
             </button>
           </div>
+          <!-- O quadro do Claude: `desenharClaude`, em js/tela.js, preenche a situação, as
+               gerações e a nota, e o esconde com um campo vazio. -->
+          <div
+            class="claude-bloco claude-quadro"
+            role="group"
+            aria-labelledby="t-claude-quadro"
+            hidden
+          >
+            <div class="claude-cabeca">
+              <h3 id="t-claude-quadro" class="claude-nome">Claude</h3>
+              <span class="claude-situacao"></span>
+            </div>
+            <div class="claude-geracoes"></div>
+            <p class="claude-nota" hidden></p>
+          </div>
         </section>
         <!-- fim: EXEMPLOS -->
 
@@ -313,7 +328,8 @@
               <p>
                 O mostrador diz quantos tokens o português gasta a mais que o inglês no mesmo texto.
                 Os tokenizadores aprenderam com muito mais texto em inglês, por isso partem o
-                português em mais pedaços.
+                português em mais pedaços. O Claude não publica o tokenizador: nos exemplos, a
+                contagem é medida; no seu texto, estimada.
               </p>
             </div>
           </div>
@@ -360,6 +376,10 @@
           <div class="limites">
             <h3>O que ele não garante</h3>
             <ul>
+              <li>
+                A contagem do Claude no seu texto é uma estimativa, com margem de ±15%. Nos
+                exemplos, é a medida pela API da Anthropic em 08/12/2026.
+              </li>
               <li>Token não é preço: cada modelo cobra um valor diferente por token.</li>
             </ul>
           </div>
@@ -465,7 +485,7 @@
         <div class="rodape-base rodape-legal">
           <p>
             Os nomes dos modelos e das empresas são marcas dos seus donos. O Tokenômetro não tem
-            vínculo com a OpenAI, a Meta, a Alibaba, a Mistral AI nem o Google.
+            vínculo com a OpenAI, a Meta, a Alibaba, a Mistral AI, o Google nem a Anthropic.
           </p>
           <p class="rodape-licenca">Tokenômetro · Apache-2.0</p>
         </div>

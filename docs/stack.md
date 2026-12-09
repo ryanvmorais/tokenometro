@@ -85,6 +85,16 @@ O script `scripts/baixar-vocabularios.mjs` (`pnpm vocabularios:baixar`) baixa o 
 
 **Docs:** [Hugging Face Hub: download de arquivos](https://huggingface.co/docs/hub/models-downloading); [gitattributes](https://git-scm.com/docs/gitattributes).
 
+### Medição do Claude pela CLI `ant`
+
+O Claude não publica o tokenizador, e a página não manda o texto do visitante à Anthropic. O script `scripts/medir-claude.mjs` (`pnpm claude:medir`) roda à mão, com a CLI `ant` da Anthropic logada numa organização (`ant auth login` antes, `ant auth logout` depois): para cada geração de tokenizador, conta os doze textos dos exemplos pelo endpoint gratuito de contagem (`ant messages count-tokens`), desconta a moldura que a API soma a toda mensagem (a contagem do texto `a`, menos 1), calcula o fator de cada idioma contra o `o200k_base` e a margem de uma validação "deixa um de fora", e grava `public/js/medicao-claude.js`, com o hash de cada texto. A CLI é chamada sem shell, com a mensagem como argumento JSON. A página só importa o módulo gravado; `public/js/claude.js` decide se o quadro mostra a medida (os dois campos são um exemplo) ou a estimativa, com "≈" e a margem medida.
+
+**Por que este:** a CLI usa o login de quem roda, sem chave de API numa variável de ambiente que outras ferramentas da máquina leriam, e o resultado versionado deixa a medição à vista no diff. Alternativas descartadas: chamar a API a partir da página (o texto sairia do navegador) e o script com chave em `ANTHROPIC_API_KEY`.
+
+**Estudar:** contagem de tokens pela API (`count_tokens`), validação cruzada "deixa um de fora", `child_process.execFile` sem shell.
+
+**Docs:** [Contagem de tokens](https://platform.claude.com/docs/en/build-with-claude/token-counting).
+
 ---
 
 ## Na página

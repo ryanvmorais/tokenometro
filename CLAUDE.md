@@ -8,7 +8,7 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 Stack: JavaScript puro (módulos ES, sem build), HTML e CSS, Node 26 e pnpm 12 para as ferramentas de desenvolvimento. As bibliotecas de tokenização (`gpt-tokenizer` para os encodings da OpenAI, `@huggingface/tokenizers` para os `tokenizer.json` dos modelos abertos) são copiadas de `node_modules` para `public/vendor/` e carregadas direto pelo navegador. Público, Apache-2.0. Não tem versão numerada: é uma página que se atualiza a cada merge na `main`.
 
-Estado atual: as specs 001 e 002 implementadas inteiras. A página principal tem os seis tokenizadores: o `o200k_base` e o `cl100k_base` da OpenAI e os modelos abertos Llama 4, Qwen4, Mistral Large 4 e Gemma 4, cujos vocabulários ficam versionados em `public/vocabularios/` (o do Llama 4 é o `tokenizer.model` da Meta, contado pelo `GptEncoding` do `gpt-tokenizer`). Seletor, exemplos, campos, tokens, contagens, faixa com o imposto, tabela dos carregados, limite e falha de carregamento. A página de licenças (`public/licencas.html`), sem script, traz o texto completo de cada licença servida, que `test/paginas.test.js` compara com o arquivo de origem. A `public/404.html`, também sem script, carrega tudo a partir da raiz, porque a hospedagem a serve em qualquer endereço. Mais o favicon, o ícone de app e a imagem social (`public/social.png`). A hospedagem (spec 002) está no repositório: a pasta `public/` servida pela Cloudflare como Workers Static Assets (`wrangler.json`, `public/_headers`, `robots.txt`, `sitemap.xml`), publicada pelo `deploy.yml` e conferida no ar pelo `scripts/conferir-hospedagem.mjs`. A página está no ar em `https://tokenometro.ryanmorais.com.br`.
+Estado atual: as specs 001 e 002 implementadas inteiras. A página principal tem os seis tokenizadores: o `o200k_base` e o `cl100k_base` da OpenAI e os modelos abertos Llama 4, Qwen4, Mistral Large 4 e Gemma 4, cujos vocabulários ficam versionados em `public/vocabularios/` (o do Llama 4 é o `tokenizer.model` da Meta, contado pelo `GptEncoding` do `gpt-tokenizer`). Seletor, exemplos, campos, tokens, contagens, faixa com o imposto, tabela dos carregados, limite e falha de carregamento. Abaixo dos exemplos, o quadro do Claude (spec 003, Etapa 5): a contagem medida pela API da Anthropic nos seis exemplos, gravada em `public/js/medicao-claude.js` por `scripts/medir-claude.mjs`, e, no texto editado, a estimativa a partir do `o200k_base`, com a margem medida (±15%) à vista. A página de licenças (`public/licencas.html`), sem script, traz o texto completo de cada licença servida, que `test/paginas.test.js` compara com o arquivo de origem. A `public/404.html`, também sem script, carrega tudo a partir da raiz, porque a hospedagem a serve em qualquer endereço. Mais o favicon, o ícone de app e a imagem social (`public/social.png`). A hospedagem (spec 002) está no repositório: a pasta `public/` servida pela Cloudflare como Workers Static Assets (`wrangler.json`, `public/_headers`, `robots.txt`, `sitemap.xml`), publicada pelo `deploy.yml` e conferida no ar pelo `scripts/conferir-hospedagem.mjs`. A página está no ar em `https://tokenometro.ryanmorais.com.br`.
 
 ## Comandos comuns
 
@@ -27,6 +27,10 @@ pnpm vocabularios:baixar
 
 # Confere o site no ar contra public/ (precisa do public/vendor/ copiado; usa a rede)
 pnpm hospedagem:conferir
+
+# Mede os exemplos no Claude e grava public/js/medicao-claude.js (precisa da CLI `ant` logada:
+# `ant auth login` antes, `ant auth logout` depois; usa a rede)
+pnpm claude:medir
 
 # Roda todos os testes
 pnpm test
@@ -67,6 +71,7 @@ Camadas: o que vai ao navegador é código do repositório, em `public/`, mais a
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | uma biblioteca do navegador (`dependencies`)        | o cabeçalho e a lista `DEPENDENCIAS` de `scripts/copiar-dependencias.mjs`, o [NOTICE](NOTICE) e a seção dela em `public/licencas.html` |
 | o que `public/**` pode fazer com texto              | a regra de `public/**` em `eslint.config.mjs` e `test/lint-dom.test.js`                                                                |
+| o quadro do Claude ou um texto de exemplo           | o cabeçalho de `scripts/medir-claude.mjs` e os ADRs 6 a 9 de `specs/003-modelos-atuais/design.md`: exemplo mudado pede medir de novo   |
 | um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                                                                 |
 | o CI                                                | `.github/workflows/ci.yml` e a armadilha do nome do job em "Qualidade e automação", abaixo                                             |
 | a hospedagem ou o deploy                            | o cabeçalho do `.github/workflows/deploy.yml`, os ADRs de `specs/002-hospedagem/design.md` e os testes que leem cada arquivo           |

@@ -17,7 +17,9 @@
  * âncora leva a um elemento que existe na página de destino (spec 003, RF-11). Todo link para fora
  * do site abre em nova aba, com `noopener` e o aviso para o leitor de tela (RF-12). Na principal,
  * os quatro passos de "Como funciona", as garantias e o rodapé seguem o design (RF-08 a RF-10), e
- * o aviso de marcas cita as empresas do catálogo.
+ * o aviso de marcas cita as empresas do catálogo e a Anthropic. O quadro do Claude fica abaixo dos
+ * exemplos, e o que a página diz dele (passo 4 e "O que ele não garante") acompanha a medição
+ * gravada: a data e a margem (RF-05, RF-08, RF-09).
  *
  * A 404 aparece em qualquer endereço, então tudo o que ela carrega e cada link do site partem da
  * raiz. Os ícones e a imagem social que as páginas citam precisam existir, com as medidas do
@@ -34,6 +36,8 @@ import { parseHTML } from "linkedom";
 
 import { CATALOGO } from "../public/js/catalogo.js";
 import { EXEMPLOS } from "../public/js/exemplos.js";
+import { MEDICAO_CLAUDE } from "../public/js/medicao-claude.js";
+import { formatarData } from "../public/js/tela.js";
 import { VOCABULARIOS } from "../scripts/baixar-vocabularios.mjs";
 import { DEPENDENCIAS, pastaNoVendor, separarDoVendor } from "../scripts/copiar-dependencias.mjs";
 
@@ -409,14 +413,48 @@ describe("index.html: Como funciona e O que ele garante (RF-08, RF-09)", () => {
     );
   });
 
-  it("O que ele não garante: só que token não é preço", () => {
+  it("o passo 4 diz como o Claude é contado", () => {
+    const passo = doc.querySelectorAll("#como-funciona .como-item")[3];
+    const texto = (passo?.querySelector("p")?.textContent ?? "").replace(/\s+/g, " ").trim();
+
+    assert.ok(
+      texto.endsWith(
+        "O Claude não publica o tokenizador: nos exemplos, a contagem é medida; no seu texto, " +
+          "estimada.",
+      ),
+      texto,
+    );
+  });
+
+  it("O que ele não garante: o Claude, com a data e a margem da medição, e o preço", () => {
     const limites = doc.querySelector("#garantias .limites");
+    const data = formatarData(MEDICAO_CLAUDE.data);
+    const { margem } = MEDICAO_CLAUDE;
 
     assert.equal(limites?.querySelector("h3")?.textContent, "O que ele não garante");
     assert.deepEqual(
-      [...(limites?.querySelectorAll("li") ?? [])].map((li) => li.textContent),
-      ["Token não é preço: cada modelo cobra um valor diferente por token."],
+      [...(limites?.querySelectorAll("li") ?? [])].map((li) =>
+        (li.textContent ?? "").replace(/\s+/g, " ").trim(),
+      ),
+      [
+        `A contagem do Claude no seu texto é uma estimativa, com margem de ±${margem}%. ` +
+          `Nos exemplos, é a medida pela API da Anthropic em ${data}.`,
+        "Token não é preço: cada modelo cobra um valor diferente por token.",
+      ],
     );
+  });
+
+  it("o quadro do Claude fica abaixo dos exemplos, escondido até o script o preencher", () => {
+    const quadro = doc.querySelector(".exemplos .botoes-exemplo + .claude-quadro");
+
+    assert.notEqual(quadro, null);
+    assert.equal(quadro?.getAttribute("role"), "group");
+    assert.equal(quadro?.hasAttribute("hidden"), true);
+    const titulo = doc.getElementById(quadro?.getAttribute("aria-labelledby") ?? "");
+    assert.equal(titulo?.textContent, "Claude");
+    for (const parte of [".claude-situacao", ".claude-geracoes", ".claude-nota"]) {
+      assert.notEqual(quadro?.querySelector(parte), null, parte);
+    }
   });
 });
 
@@ -444,8 +482,9 @@ describe("rodapé (RF-10)", () => {
       const base = [...documento(nome).querySelectorAll(".rodape-legal p")].map((p) =>
         (p.textContent ?? "").replace(/\s+/g, " ").trim(),
       );
-      // Com o artigo de cada uma: "a OpenAI", mas "o Google".
-      const empresas = [...new Set(CATALOGO.map((entrada) => entrada.familia))].map(
+      // Com o artigo de cada uma: "a OpenAI", mas "o Google". A Anthropic vem por último: o
+      // Claude está no quadro, e não no catálogo.
+      const empresas = [...new Set(CATALOGO.map((entrada) => entrada.familia)), "Anthropic"].map(
         (empresa) => `${empresa === "Google" ? "o" : "a"} ${empresa}`,
       );
       const lista = `${empresas.slice(0, -1).join(", ")} nem ${empresas.at(-1)}`;
