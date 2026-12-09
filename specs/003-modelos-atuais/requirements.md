@@ -1,6 +1,6 @@
 ---
 feature: Modelos atuais (Claude, Gemma 4 e os tokenizadores mais novos, com a página revista)
-status: em andamento
+status: concluído
 date: 2026-12-08
 related: [001-pagina, 002-hospedagem]
 origin: concepção
@@ -95,6 +95,8 @@ Esta spec troca os tokenizadores pelas versões mais novas publicadas oficialmen
   **Then** o quadro do Claude não aparece.
 
 ### RF-06 — Estimar a contagem do Claude no texto editado, se a margem for pequena
+
+**Superseded by** desvio 4 do design (na parte do limite de 10%).
 
 Este requisito vale se a margem medida pelo método do RF-07 for de até 10%.
 

@@ -75,7 +75,7 @@ const NOMES = [
 ];
 
 // O nível de brotli da borda na medida do catálogo (ADR-13 da spec 001).
-const NIVEL_DA_BORDA = 4;
+const NIVEL_DA_BORDA = 3;
 
 // O bloco que a zona põe na frente do `robots.txt`, no formato dela.
 const BLOCO_DA_ZONA =
