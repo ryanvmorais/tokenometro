@@ -80,8 +80,18 @@ const CARREGAM = [
  * @returns {boolean} `true` se o navegador o busca na própria origem.
  */
 const ehDoProprioSite = (endereco) => {
-  const limpo = endereco.trim();
-  return !/^[a-z][a-z\d+.-]*:/i.test(limpo) && !limpo.startsWith("//") && !limpo.startsWith("\\");
+  // O endereço lido como o navegador o lê: sem tabulação e quebra de linha em qualquer ponto,
+  // sem controle nem espaço nas pontas, e com a barra invertida valendo barra. Sem isso,
+  // `/\cdn.example/x.js` e `ht<tab>tps://…` passariam por caminho do site.
+  const semQuebras = endereco.replace(/[\t\n\r]/g, "");
+  // Controle ou espaço é todo caractere até U+0020, comparado pelo código: o lint recusa o
+  // controle dentro de uma regex.
+  let inicio = 0;
+  let fim = semQuebras.length;
+  while (inicio < fim && semQuebras.charCodeAt(inicio) <= 0x20) inicio += 1;
+  while (fim > inicio && semQuebras.charCodeAt(fim - 1) <= 0x20) fim -= 1;
+  const limpo = semQuebras.slice(inicio, fim).replaceAll("\\", "/");
+  return !/^[a-z][a-z\d+.-]*:/i.test(limpo) && !limpo.startsWith("//");
 };
 
 /**
@@ -233,6 +243,54 @@ describe("conferência de páginas (controles)", () => {
       "https://c.example/: sem target",
       "https://d.example/: sem noopener",
     ]);
+  });
+
+  it("reprova cada par de etiqueta e atributo que faz o navegador buscar algo", () => {
+    // Um caso por par, escrito aqui e não lido de CARREGAM: tirar um par da lista derruba o dele.
+    const DE_FORA = "https://x.example/a";
+    for (const [etiqueta, atributo, trecho] of [
+      ["script", "src", `<script src="${DE_FORA}"></script>`],
+      ["link", "href", `<link rel="stylesheet" href="${DE_FORA}">`],
+      ["img", "src", `<img src="${DE_FORA}">`],
+      ["img", "srcset", `<img srcset="${DE_FORA} 2x">`],
+      ["source", "src", `<audio><source src="${DE_FORA}"></audio>`],
+      ["source", "srcset", `<picture><source srcset="${DE_FORA} 2x"></picture>`],
+      ["iframe", "src", `<iframe src="${DE_FORA}"></iframe>`],
+      ["video", "src", `<video src="${DE_FORA}"></video>`],
+      ["video", "poster", `<video poster="${DE_FORA}"></video>`],
+      ["audio", "src", `<audio src="${DE_FORA}"></audio>`],
+      ["object", "data", `<object data="${DE_FORA}"></object>`],
+      ["embed", "src", `<embed src="${DE_FORA}">`],
+      ["track", "src", `<video><track src="${DE_FORA}"></video>`],
+      ["form", "action", `<form action="${DE_FORA}"></form>`],
+      ["use", "href", `<svg><use href="${DE_FORA}"></use></svg>`],
+      ["image", "href", `<svg><image href="${DE_FORA}"></image></svg>`],
+    ]) {
+      const html = `<!doctype html><html><head></head><body>${trecho}</body></html>`;
+      assert.deepEqual(conferirHtml(html), [`${etiqueta}[${atributo}]: ${DE_FORA}`], trecho);
+    }
+  });
+
+  it("lê o endereço como o navegador: caixa, espaço, controle e barra invertida", () => {
+    for (const endereco of [
+      "HTTPS://x.example/a",
+      " https://x.example/a",
+      "\u0001https://x.example/a",
+      "ht\ttps://x.example/a",
+      "\\\\x.example/a",
+      "/\\x.example/a",
+      "\\/x.example/a",
+      "data:text/css,a",
+    ]) {
+      // Pré-condição: o navegador de fato busca esse endereço fora da origem.
+      assert.notEqual(new URL(endereco, ENDERECO).origin, new URL(ENDERECO).origin, endereco);
+      assert.equal(ehDoProprioSite(endereco), false, JSON.stringify(endereco));
+    }
+    // Controle: os caminhos do site continuam aceitos.
+    for (const endereco of ["css/pagina.css", "/favicon.svg", "#topo", " licencas.html "]) {
+      assert.equal(new URL(endereco, ENDERECO).origin, new URL(ENDERECO).origin, endereco);
+      assert.equal(ehDoProprioSite(endereco), true, endereco);
+    }
   });
 
   it("reprova uma folha com fonte de fora", () => {
