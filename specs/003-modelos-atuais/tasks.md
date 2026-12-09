@@ -64,13 +64,13 @@ Bloqueada por: Etapa 0.
 
 Bloqueada por: Etapa 0.
 
-- [ ] `scripts/baixar-vocabularios.mjs`: as entradas do Qwen4 (`tokenizer-compat/tokenizer.json` e `LICENSE` de `Qwen/Qwen4-35B-A3B`) e do Mistral Large 4 (`tokenizer.json` e `LICENSE` de `mistralai/Mistral-Large-4-1T-A52B`), com `compactar`; as do Qwen3 e do Mistral Nemo saem. Rodar `pnpm vocabularios:baixar`. — RF-02, ADR-1, ADR-2, ADR-3, ADR-12
-- [ ] Conferir que os dois são byte-level e que o compacto do Mistral Large 4 fica abaixo de 25 MiB; se não, parar e levar a decisão de volta ao design. — ADR-2, ADR-3
-- [ ] `test/adaptadores.test.js`: os ids dos dois para os doze textos, gerados uma vez pela biblioteca `tokenizers` com o arquivo publicado, antes da compactação (o comando num comentário), e a ida e volta dos bytes. Anotar a contagem do Qwen4 contra a do Qwen3.5 nos doze textos. — RNF-04, ADR-1
-- [ ] `public/js/catalogo.js`: Qwen4 ("Qwen3.5 ao Qwen4") e Mistral Large 4 nos lugares do Qwen3 e do Mistral Nemo, com o `bytesDownload` medido; `test/catalogo.test.js` acompanha. — RF-01
-- [ ] `public/licencas.html`: as seções do Qwen4 (Apache-2.0) e do Mistral Large 4 (Mistral Ecosystem Open-Weight License, com o aviso de atribuição); as do Qwen3 e do Mistral Nemo saem. `test/paginas.test.js` acompanha. — RF-02, RF-04
-- [ ] Os dois cards iguais ao desenho de referência a 390 e 1280 px, nos dois temas. — RNF-06
-- [ ] Portão de qualidade.
+- [x] `scripts/baixar-vocabularios.mjs`: as entradas do Qwen4 (`tokenizer-compat/tokenizer.json` e `LICENSE` de `Qwen/Qwen4-35B-A3B`) e do Mistral Large 4 (`tokenizer.json` e `LICENSE` de `mistralai/Mistral-Large-4-1T-A52B`), com `compactar`; as do Qwen3 e do Mistral Nemo saem. Rodar `pnpm vocabularios:baixar`. — RF-02, ADR-1, ADR-2, ADR-3, ADR-12
+- [x] Conferir que os dois são byte-level e que o compacto do Mistral Large 4 fica abaixo de 25 MiB; se não, parar e levar a decisão de volta ao design. — ADR-2, ADR-3
+- [x] `test/adaptadores.test.js`: os ids dos dois para os doze textos, gerados uma vez pela biblioteca `tokenizers` com o arquivo publicado, antes da compactação (o comando num comentário), e a ida e volta dos bytes. Anotar a contagem do Qwen4 contra a do Qwen3.5 nos doze textos. — RNF-04, ADR-1
+- [x] `public/js/catalogo.js`: Qwen4 ("Qwen3.5 ao Qwen4") e Mistral Large 4 nos lugares do Qwen3 e do Mistral Nemo, com o `bytesDownload` medido; `test/catalogo.test.js` acompanha. — RF-01
+- [x] `public/licencas.html`: as seções do Qwen4 (Apache-2.0) e do Mistral Large 4 (Mistral Ecosystem Open-Weight License, com o aviso de atribuição); as do Qwen3 e do Mistral Nemo saem. `test/paginas.test.js` acompanha. — RF-02, RF-04
+- [x] Os dois cards iguais ao desenho de referência a 390 e 1280 px, nos dois temas. — RNF-06
+- [x] Portão de qualidade.
 
 ## Etapa 4 — Gemma 4
 

@@ -16,8 +16,9 @@ lado):
   USE_POLICY.md e o aviso de atribuição em NOTICE. Built with Llama.
   Llama 4 is licensed under the Llama 4 Community License, Copyright © Meta Platforms, Inc. All
   Rights Reserved.
-- Qwen3, da Alibaba, sob a Apache License 2.0.
-- Mistral Nemo, da Mistral AI, sob a Apache License 2.0.
+- Qwen4, da Alibaba, sob a Apache License 2.0.
+- Mistral Large 4, da Mistral AI, sob a Mistral Ecosystem Open-Weight License, com o aviso de
+  atribuição dela: 2026 - Mistral.
 
 Fontes (o texto da licença é copiado com cada uma para public/vendor/):
 
