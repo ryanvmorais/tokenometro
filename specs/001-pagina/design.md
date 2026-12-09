@@ -403,6 +403,8 @@ O happy-dom sai pelos avisos. Entre os outros dois, a fidelidade no uso da tela 
 
 ### ADR-13 — Tamanho do download gravado no catálogo e conferido por teste
 
+**Superseded by** 003-modelos-atuais, desvio 5 (na parte do nível de brotli).
+
 **Decisão.** O seletor mostra o tamanho que o visitante baixa (RF-03), gravado em `bytesDownload`. O número é o arquivo comprimido em brotli de nível 4, o nível que a borda da hospedagem usou na medida da concepção, mostrado em MB com uma casa ("2,3 MB"). Um teste comprime os arquivos reais no mesmo nível e confere o catálogo.
 **Alternativas.** (a) o tamanho bruto; (b) medir no navegador, na hora.
 **Porquê.** O tamanho bruto (9 a 11 MB) assustaria sem motivo. O tamanho real só existe depois do download.

@@ -1,6 +1,6 @@
 ---
 feature: Modelos atuais (Claude, Gemma 4 e os tokenizadores mais novos, com a página revista)
-status: em andamento
+status: concluído
 date: 2026-12-08
 related:
   - 003-modelos-atuais/requirements.md
@@ -104,9 +104,9 @@ Bloqueada por: Etapa 1.
 
 Bloqueada por: Etapa 1, Etapa 2, Etapa 3, Etapa 4, Etapa 5.
 
-- [ ] A página inteira igual ao desenho de referência a 390 e 1280 px, nos dois temas, nos estados pronto, menu aberto, estimado, vazio, erro, carregando e limite. — RNF-06
-- [ ] No navegador: o axe sem falha; a abertura abaixo de 1,5 MB comprimidos; cada vocabulário novo carrega e conta nos dois campos. — RNF-03, RNF-05, RNF-07
-- [ ] `CLAUDE.md`: o aviso de `public/vocabularios/` com "conteúdo idêntico ao publicado, com o hash da origem" e o `NOTICE` do projeto; o script de medição nos comandos comuns; o estado atual. — ADR-3, ADR-6, ADR-10
-- [ ] `README.md`, `README.en.md`, `docs/stack.md` e `NOTICE`: os seis tokenizadores, o Claude e o `GptEncoding`. — RF-01, RF-05
-- [ ] `specs/`: `status: concluído` nos três arquivos e no roadmap do `specs/README.md`; os desvios e as medições (margem, tamanhos, tempos) no `design.md`. — RF-13
-- [ ] Portão de qualidade.
+- [x] A página inteira igual ao desenho de referência a 390 e 1280 px, nos dois temas, nos estados pronto, menu aberto, estimado, vazio, erro, carregando e limite. — RNF-06. 26 pares sem diferença; a rodada 13 do desenho de referência mostra o quadro do Claude no carregando e no erro.
+- [x] No navegador: o axe sem falha; a abertura abaixo de 1,5 MB comprimidos; cada vocabulário novo carrega e conta nos dois campos. — RNF-03, RNF-05, RNF-07. Abertura no ar com 1,17 MB; o seletor passou ao nível 3 de brotli (desvio 5).
+- [x] `CLAUDE.md`: o aviso de `public/vocabularios/` com "conteúdo idêntico ao publicado, com o hash da origem" e o `NOTICE` do projeto; o script de medição nos comandos comuns; o estado atual. — ADR-3, ADR-6, ADR-10
+- [x] `README.md`, `README.en.md`, `docs/stack.md` e `NOTICE`: os seis tokenizadores, o Claude e o `GptEncoding`. — RF-01, RF-05
+- [x] `specs/`: `status: concluído` nos três arquivos e no roadmap do `specs/README.md`; os desvios e as medições (margem, tamanhos, tempos) no `design.md`. — RF-13
+- [x] Portão de qualidade. — Prettier, ESLint e `tsc` sem erro; 700 testes, 700 passando.

@@ -6,7 +6,8 @@ Este produto inclui software, vocabulários e fontes de terceiros, cada um sob a
 
 Bibliotecas (o texto de cada licença acompanha o pacote e é copiado com ele para public/vendor/):
 
-- gpt-tokenizer, sob a licença MIT. Traz os vocabulários o200k_base e cl100k_base da OpenAI.
+- gpt-tokenizer, sob a licença MIT. Traz os vocabulários o200k_base e cl100k_base da OpenAI e a
+  classe GptEncoding, que conta o vocabulário do Llama 4.
 - @huggingface/tokenizers, sob a Apache License 2.0.
 
 Vocabulários dos modelos abertos (versionados em public/vocabularios/, cada um com a licença ao
