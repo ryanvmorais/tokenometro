@@ -219,17 +219,23 @@ describe("listarAlcancados: imports seguidos e recusados", () => {
     });
   });
 
-  it("recusa o import que sai da pasta do pacote", async () => {
-    // O `fora.js` existe, ao lado da pasta do pacote: o defeito é só estar fora dela.
-    const pasta = await montar({
-      "fora.js": "export const fora = 1;\n",
-      "pacote/a.js": 'import { fora } from "../fora.js";\nexport default fora;\n',
-    });
+  // O alvo existe nos dois casos: o defeito é só estar fora da pasta do pacote. A pasta vizinha
+  // começa com o nome do pacote: comparar só o começo do caminho a tomaria por dele.
+  for (const [rotulo, alvo] of /** @type {Array<[string, string]>} */ ([
+    ["ao lado da pasta do pacote", "fora.js"],
+    ["numa pasta vizinha de nome parecido", "pacote-vizinho/fora.js"],
+  ])) {
+    it(`recusa o import que sai da pasta do pacote, ${rotulo}`, async () => {
+      const pasta = await montar({
+        [alvo]: "export const fora = 1;\n",
+        "pacote/a.js": `import { fora } from "../${alvo}";\nexport default fora;\n`,
+      });
 
-    await assert.rejects(listarAlcancados(join(pasta, "pacote"), ["a.js"]), {
-      message: "'a.js' importa '../fora.js', que fica fora do pacote.",
+      await assert.rejects(listarAlcancados(join(pasta, "pacote"), ["a.js"]), {
+        message: `'a.js' importa '../${alvo}', que fica fora do pacote.`,
+      });
     });
-  });
+  }
 
   it("falha quando a entrada não existe no pacote", async () => {
     const pasta = await montar({ "a.js": "export const a = 1;\n" });

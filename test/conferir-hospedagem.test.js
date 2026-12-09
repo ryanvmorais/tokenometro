@@ -90,11 +90,17 @@ const VAZIO = new Uint8Array();
  * @property {boolean} [naoEncontradoCom200] A 404 chega com status 200.
  * @property {string} [faltaNa404] Um cabeçalho que a 404 não traz.
  * @property {boolean} [mjsComTipoErrado] O `.mjs` chega como `application/octet-stream`.
+ * @property {boolean} [cssComTipoErrado] O `.css` chega como `text/plain`.
  * @property {boolean} [licencasSem307] `/licencas.html` dá 200 em vez do 307.
+ * @property {boolean} [licencas307ParaOutro] O 307 de `/licencas.html` leva a outro caminho.
  * @property {string} [semCompressao] Um arquivo servido sem brotli.
+ * @property {string} [corpoAlterado] Um arquivo servido com uma linha a mais no fim.
+ * @property {string} [statusNoArquivo] Um arquivo servido inteiro, mas com status 203.
  * @property {boolean} [semRevalidacao] O `If-None-Match` é ignorado.
  * @property {boolean} [headersPublico] O `_headers` é servido.
  * @property {boolean} [httpCom200] O `http://` serve a página.
+ * @property {boolean} [httpParaHttp] O `http://` redireciona para o próprio `http://`.
+ * @property {boolean} [httpParaOutroHost] O `http://` redireciona para o `https://` de outro host.
  * @property {boolean} [httpRecusado] O `http://` recusa a conexão.
  * @property {boolean} [httpsForaDoAr] Nenhuma conexão abre.
  * @property {boolean} [cacheProprio] Todo arquivo chega com um `Cache-Control` de quatro horas.
@@ -150,6 +156,24 @@ const emBrotli = (conteudo) => {
     comprimidos.set(conteudo, comprimido);
   }
   return comprimido;
+};
+
+/** @type {WeakMap<Buffer, string>} */
+const etags = new WeakMap();
+/**
+ * O `ETag` de um conteúdo, calculado uma vez: cada conferência pede cada vocabulário três vezes,
+ * e refazer o hash de megabytes a cada pedido dominava o tempo destes testes.
+ *
+ * @param {Buffer} conteudo Os bytes.
+ * @returns {string} O `ETag`, entre aspas.
+ */
+const etagDe = (conteudo) => {
+  let etag = etags.get(conteudo);
+  if (etag === undefined) {
+    etag = `"${createHash("sha256").update(conteudo).digest("hex").slice(0, 16)}"`;
+    etags.set(conteudo, etag);
+  }
+  return etag;
 };
 
 /**
@@ -213,12 +237,16 @@ const montarBuscar = (defeitos = {}) => {
     if (url.protocol === "http:") {
       if (defeitos.httpRecusado) throw new Error("connect ECONNREFUSED");
       if (defeitos.httpCom200) return resposta(200, { "content-type": "text/html" });
-      return resposta(301, { location: `https://${url.host}${url.pathname}` });
+      let destino = `https://${url.host}`;
+      if (defeitos.httpParaHttp) destino = `http://${url.host}`;
+      if (defeitos.httpParaOutroHost) destino = "https://outro.exemplo";
+      return resposta(301, { location: `${destino}${url.pathname}` });
     }
 
     let caminho = url.pathname.slice(1);
     if (caminho === "licencas.html" && !defeitos.licencasSem307) {
-      return resposta(307, { ...base, location: "/licencas" });
+      const location = defeitos.licencas307ParaOutro ? "/outra" : "/licencas";
+      return resposta(307, { ...base, location });
     }
     if (caminho === "") caminho = "index.html";
     if (caminho === "licencas") caminho = "licencas.html";
@@ -234,7 +262,7 @@ const montarBuscar = (defeitos = {}) => {
       return resposta(defeitos.naoEncontradoCom200 ? 200 : 404, cabecalhos, pagina);
     }
 
-    const etag = `"${createHash("sha256").update(conteudo).digest("hex").slice(0, 16)}"`;
+    const etag = etagDe(conteudo);
     if (pedido["if-none-match"] === etag && !defeitos.semRevalidacao) {
       return resposta(304, { ...base, etag });
     }
@@ -248,17 +276,18 @@ const montarBuscar = (defeitos = {}) => {
       const extra = Buffer.from(defeitos.robotsAlterado ? "Disallow: /\n" : "");
       corpo = Buffer.concat([Buffer.from(BLOCO_DA_ZONA), conteudo, extra]);
     }
+    if (caminho === defeitos.corpoAlterado) corpo = Buffer.concat([corpo, Buffer.from("\n")]);
 
-    const tipo =
-      caminho.endsWith(".mjs") && defeitos.mjsComTipoErrado
-        ? "application/octet-stream"
-        : tipoDe(caminho);
+    let tipo = tipoDe(caminho);
+    if (caminho.endsWith(".mjs") && defeitos.mjsComTipoErrado) tipo = "application/octet-stream";
+    if (caminho.endsWith(".css") && defeitos.cssComTipoErrado) tipo = "text/plain; charset=utf-8";
     const cabecalhos = { ...base, "content-type": tipo, etag };
+    const status = caminho === defeitos.statusNoArquivo ? 203 : 200;
     const aceitaBrotli = (pedido["accept-encoding"] ?? "").includes("br");
     if (!aceitaBrotli || defeitos.semCompressao === caminho) {
-      return resposta(200, cabecalhos, corpo);
+      return resposta(status, cabecalhos, corpo);
     }
-    return resposta(200, { ...cabecalhos, "content-encoding": "br" }, emBrotli(corpo), corpo);
+    return resposta(status, { ...cabecalhos, "content-encoding": "br" }, emBrotli(corpo), corpo);
   };
 
   return { buscar: buscarMontado, pedidos };
@@ -521,10 +550,28 @@ describe("conferirHospedagem", () => {
       "3. Página 404",
     ],
     ["o .mjs com tipo errado", { mjsComTipoErrado: true }, "4. Código"],
+    ["o .css com tipo errado", { cssComTipoErrado: true }, "4. Código"],
     ["o 307 da página de licenças ausente", { licencasSem307: true }, "2. Página de licenças"],
+    [
+      "o 307 da página de licenças para outro caminho",
+      { licencas307ParaOutro: true },
+      "2. Página de licenças",
+    ],
     [
       "um vocabulário sem compressão",
       { semCompressao: "vocabularios/qwen4/tokenizer.json" },
+      "5. Vocabulário qwen4",
+    ],
+    // Uma linha a mais não leva o tamanho acima da margem, e o status 203 vem com o corpo
+    // inteiro: só a comparação do corpo e a do status pegam cada um.
+    [
+      "um vocabulário com o corpo diferente",
+      { corpoAlterado: "vocabularios/qwen4/tokenizer.json" },
+      "5. Vocabulário qwen4",
+    ],
+    [
+      "um vocabulário com status 203",
+      { statusNoArquivo: "vocabularios/qwen4/tokenizer.json" },
       "5. Vocabulário qwen4",
     ],
     // Um módulo de 1,3 KB sem compressão não leva a soma acima da margem: só a exigência do
@@ -538,7 +585,18 @@ describe("conferirHospedagem", () => {
     ["o _headers público", { headersPublico: true }, "7. _headers não é público"],
     ["um Cache-Control próprio", { cacheProprio: true }, "1. Página inicial"],
     ["o robots.txt alterado", { robotsAlterado: true }, "6. Descoberta"],
+    ["o sitemap.xml alterado", { corpoAlterado: "sitemap.xml" }, "6. Descoberta"],
     ["o http:// servido com 200", { httpCom200: true }, "8. http:// não é servido"],
+    [
+      "o http:// redirecionado para o próprio http://",
+      { httpParaHttp: true },
+      "8. http:// não é servido",
+    ],
+    [
+      "o http:// redirecionado para outro host",
+      { httpParaOutroHost: true },
+      "8. http:// não é servido",
+    ],
   ];
 
   /** @type {Promise<Awaited<ReturnType<typeof conferir>>> | undefined} */
