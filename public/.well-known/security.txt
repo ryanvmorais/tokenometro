@@ -1,0 +1,7 @@
+# Contato de segurança do Tokenômetro (RFC 9116). Relate em privado, pelos avisos de segurança
+# do GitHub; o escopo e os prazos estão na política.
+Contact: https://github.com/ryanvmorais/tokenometro/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: pt, en
+Canonical: https://tokenometro.ryanmorais.com.br/.well-known/security.txt
+Policy: https://github.com/ryanvmorais/tokenometro/blob/main/SECURITY.md

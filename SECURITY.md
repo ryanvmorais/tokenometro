@@ -11,7 +11,7 @@ O Tokenômetro não tem versão numerada: só a branch `main` recebe correção 
 
 ## Como relatar uma vulnerabilidade
 
-Relate problemas de segurança no próprio Tokenômetro **em privado**, pelos avisos de segurança do GitHub: abra a aba **Security and quality** do repositório e escolha **Report a vulnerability**. Não abra issue nem pull request público para isso.
+Relate problemas de segurança no próprio Tokenômetro **em privado**, pelos avisos de segurança do GitHub: abra a aba **Security and quality** do repositório e escolha **Report a vulnerability**, ou vá direto ao [formulário de aviso privado](https://github.com/ryanvmorais/tokenometro/security/advisories/new). Não abra issue nem pull request público para isso. O site publica o mesmo endereço em [`/.well-known/security.txt`](https://tokenometro.ryanmorais.com.br/.well-known/security.txt) (RFC 9116).
 
 Inclua o necessário para reproduzir: o commit, o que você fez, o que esperava e o que aconteceu, e o impacto que você enxerga. Use um texto de exemplo escrito por você, nunca um texto pessoal, de cliente ou de outra pessoa.
 

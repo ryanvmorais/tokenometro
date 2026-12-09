@@ -560,10 +560,17 @@ export const conferirHospedagem = async ({ endereco, pasta, buscar, catalogo = C
     if (sha256(sitemap.corpo) !== sha256(await lerLocal("sitemap.xml"))) {
       problemas.push("sitemap.xml: corpo diferente");
     }
+    // O `security.txt` fica numa pasta que começa com ponto: a conferência prova que ela foi
+    // publicada, além de o corpo ser o de `public/`.
+    const seguranca = await pedir(".well-known/security.txt");
+    if (seguranca.status !== 200) problemas.push(`security.txt: status ${seguranca.status}`);
+    if (sha256(seguranca.corpo) !== sha256(await lerLocal(".well-known/security.txt"))) {
+      problemas.push("security.txt: corpo diferente");
+    }
     const social = await pedir("social.png");
     if (social.status !== 200) problemas.push(`social.png: status ${social.status}`);
     const bloco = semBlocoDaZona(textoRobots) === textoRobots ? "sem" : "com";
-    return `robots.txt ${bloco} o bloco da zona; sitemap.xml e social.png certos`;
+    return `robots.txt ${bloco} o bloco da zona; sitemap.xml, security.txt e social.png certos`;
   });
 
   // 7. O `_headers` é configuração: a plataforma o consome e não o serve.
