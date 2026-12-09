@@ -1,6 +1,7 @@
 /**
  * @file Testes da descoberta e da prévia: `canonical`, `og:url`, `og:image`, `robots.txt`,
- * `sitemap.xml` e o endereço que o Lighthouse de produção mede (RF-10 da spec 002; ADR-2 e ADR-10).
+ * `sitemap.xml`, `security.txt` e o endereço que o Lighthouse de produção mede (RF-10 da spec
+ * 002; ADR-2 e ADR-10).
  *
  * O endereço público tem uma fonte só, a rota do `wrangler.json`. `public/` é estático e não pode
  * lê-lo, então os arquivos repetem o texto e estes testes fazem a ligação: mudou a rota, cada
@@ -40,6 +41,14 @@ const PAGINAS = [
   { arquivo: "public/index.html", endereco: ENDERECO },
   { arquivo: "public/licencas.html", endereco: `${ENDERECO}licencas` },
 ];
+
+// O `Expires` do security.txt é obrigatório (RFC 9116, seção 2.5.5) e vence. Este prazo deixa o
+// portão vermelho um mês antes, com tempo de renovar antes de o arquivo valer como vencido. Por
+// isso o teste lê o relógio de verdade: acusar o vencimento é o trabalho dele.
+const AVISO_EXPIRES_DIAS = 30;
+// A RFC recomenda um `Expires` a menos de um ano; o dia a mais cobre a renovação no dia exato.
+const MAXIMO_EXPIRES_DIAS = 366;
+const DIA_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Lê o documento de uma página.
@@ -148,6 +157,37 @@ describe("robots.txt", () => {
       await ler("public/robots.txt"),
       `User-agent: *\nAllow: /\n\nSitemap: ${ENDERECO}sitemap.xml\n`,
     );
+  });
+});
+
+describe("security.txt", async () => {
+  const campos = (await ler("public/.well-known/security.txt"))
+    .split("\n")
+    .filter((linha) => linha !== "" && !linha.startsWith("#"));
+  const expires = campos.filter((linha) => linha.startsWith("Expires: "));
+
+  it("traz o aviso privado, a política e o Canonical do endereço da rota, e só", () => {
+    // Os campos inteiros, na ordem: um segundo `Contact` levaria o relato para outro lugar.
+    assert.deepEqual(
+      campos.map((linha) => (linha.startsWith("Expires: ") ? "Expires: (data)" : linha)),
+      [
+        "Contact: https://github.com/ryanvmorais/tokenometro/security/advisories/new",
+        "Expires: (data)",
+        "Preferred-Languages: pt, en",
+        `Canonical: ${ENDERECO}.well-known/security.txt`,
+        "Policy: https://github.com/ryanvmorais/tokenometro/blob/main/SECURITY.md",
+      ],
+    );
+  });
+
+  it(`o Expires vale por mais ${AVISO_EXPIRES_DIAS} dias e por menos de um ano`, () => {
+    assert.equal(expires.length, 1);
+    const data = expires[0]?.slice("Expires: ".length) ?? "";
+    assert.match(data, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
+    const restam = (Date.parse(data) - Date.now()) / DIA_MS;
+
+    assert.ok(restam > AVISO_EXPIRES_DIAS, `o Expires vence em ${Math.floor(restam)} dias: renove`);
+    assert.ok(restam < MAXIMO_EXPIRES_DIAS, `o Expires está a ${Math.ceil(restam)} dias`);
   });
 });
 

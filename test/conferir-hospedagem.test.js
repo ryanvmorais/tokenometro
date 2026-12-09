@@ -586,6 +586,12 @@ describe("conferirHospedagem", () => {
     ["um Cache-Control próprio", { cacheProprio: true }, "1. Página inicial"],
     ["o robots.txt alterado", { robotsAlterado: true }, "6. Descoberta"],
     ["o sitemap.xml alterado", { corpoAlterado: "sitemap.xml" }, "6. Descoberta"],
+    ["o security.txt alterado", { corpoAlterado: ".well-known/security.txt" }, "6. Descoberta"],
+    [
+      "o security.txt com status 203",
+      { statusNoArquivo: ".well-known/security.txt" },
+      "6. Descoberta",
+    ],
     ["o http:// servido com 200", { httpCom200: true }, "8. http:// não é servido"],
     [
       "o http:// redirecionado para o próprio http://",
