@@ -346,6 +346,24 @@ describe("index.html", async () => {
       EXEMPLOS.map((exemplo) => [exemplo.id, exemplo.nome, "false"]),
     );
   });
+
+  // Um `role="status"` que nasce escondido e aparece já com o texto costuma não ser lido: a
+  // região existe desde o carregamento, vazia, e o script só escreve nela (WCAG 4.1.3).
+  it("cada campo é descrito pelo aviso do limite, uma região de status vazia desde o carregamento (RF-02)", () => {
+    const { document } = parseHTML(html);
+    const campos = [...document.querySelectorAll("textarea")];
+
+    assert.equal(campos.length, 2);
+    for (const campo of campos) {
+      const aviso = document.getElementById(campo.getAttribute("aria-describedby") ?? "");
+      assert.ok(aviso?.classList.contains("aviso"), `${campo.id}: sem o aviso na descrição`);
+      assert.ok(aviso);
+      assert.equal(aviso.getAttribute("role"), "status", campo.id);
+      assert.equal(aviso.hasAttribute("hidden"), false, campo.id);
+      assert.equal(aviso.textContent, "", campo.id);
+      assert.equal(aviso.closest(".campo"), campo.closest(".campo"), campo.id);
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -858,8 +876,144 @@ describe("ícones e prévia social (desvio 8 do design)", async () => {
   });
 });
 
+/**
+ * @typedef {object} Regra
+ * @property {string[]} seletores Os seletores da regra.
+ * @property {Map<string, string>} declaracoes Cada propriedade e o valor dela.
+ * @property {string[]} blocos Os blocos `@media` e `@container` onde a regra está, de fora para dentro.
+ */
+
+/**
+ * Lê as regras de estilo de uma folha, com o bloco onde cada uma está. Serve à folha do
+ * projeto, sem `{` nem `}` dentro de valores; as regras `@font-face` ficam de fora.
+ *
+ * @param {string} css A folha.
+ * @returns {Regra[]} As regras, na ordem da folha.
+ */
+const lerRegras = (css) => {
+  const texto = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  /** @type {Regra[]} */
+  const regras = [];
+  /** @type {string[]} */
+  const pilha = [];
+  let inicio = 0;
+  for (let i = 0; i < texto.length; i++) {
+    if (texto[i] === "{") {
+      pilha.push(texto.slice(inicio, i).trim().replace(/\s+/g, " "));
+      inicio = i + 1;
+    } else if (texto[i] === "}") {
+      const cabeca = pilha.pop() ?? "";
+      if (!cabeca.startsWith("@")) {
+        const declaracoes = new Map();
+        for (const linha of texto.slice(inicio, i).split(";")) {
+          const [propriedade, ...valor] = linha.split(":");
+          if (valor.length > 0) declaracoes.set(propriedade?.trim(), valor.join(":").trim());
+        }
+        regras.push({
+          seletores: cabeca.split(",").map((seletor) => seletor.trim()),
+          declaracoes,
+          blocos: pilha.filter((bloco) => bloco.startsWith("@")),
+        });
+      }
+      inicio = i + 1;
+    }
+  }
+  return regras;
+};
+
 describe("css/pagina.css", async () => {
   const css = await readFile(new URL("css/pagina.css", PUBLIC), "utf8");
+  const regras = lerRegras(css);
+  const ALTO_CONTRASTE = "@media (forced-colors: active)";
+  const foraDeBloco = regras.filter((regra) => regra.blocos.length === 0);
+  const noAltoContraste = regras.filter((regra) => regra.blocos.includes(ALTO_CONTRASTE));
+
+  it("o leitor de regras acha seletores, declarações e blocos (controle)", () => {
+    const [fora, dentro] = lerRegras(
+      "/* a { b } */ .a, .b { color: red; fill: url(x:y) }\n@media (x) { .c { stroke: blue } }",
+    );
+    assert.deepEqual(fora?.seletores, [".a", ".b"]);
+    assert.equal(fora?.declaracoes.get("fill"), "url(x:y)");
+    assert.deepEqual(dentro?.blocos, ["@media (x)"]);
+    assert.ok(noAltoContraste.length > 0);
+  });
+
+  // Desenho da spec 001: seis tamanhos de fonte. Um tamanho declarado sem uso faz a escala
+  // crescer sem que a página o mostre.
+  it("a escala tem seis tamanhos, e cada um declarado é usado", () => {
+    const declaradas = [
+      ...(foraDeBloco.find((r) => r.seletores.includes(".pagina"))?.declaracoes.keys() ?? []),
+    ]
+      .filter((propriedade) => propriedade.startsWith("--fs-"))
+      .sort();
+    const usadas = [
+      ...new Set([...css.matchAll(/var\((--fs-[\w-]+)\)/g)].map(([, nome]) => nome)),
+    ].sort();
+
+    assert.equal(declaradas.length, 6);
+    assert.deepEqual(usadas, declaradas);
+  });
+
+  it("a página atual tem a mesma marca na navegação em linha e no menu do celular (RF-11)", () => {
+    const marcados = regras
+      .filter((regra) => regra.declaracoes.has("text-decoration-thickness"))
+      .flatMap((regra) => regra.seletores)
+      .filter((seletor) => seletor.endsWith('a[aria-current="page"]'));
+
+    assert.deepEqual(marcados.sort(), [
+      '.pagina .menu-painel a[aria-current="page"]',
+      '.pagina .nav a[aria-current="page"]',
+    ]);
+  });
+
+  // O grafite da faixa vira a cor de fundo do sistema: um traço do mostrador que segue na cor
+  // pensada para o grafite some (1,14:1 no alto contraste claro).
+  it("no alto contraste, todo traço do mostrador na cor do grafite passa a CanvasText", () => {
+    const naCorDoGrafite = foraDeBloco.flatMap((regra) =>
+      regra.seletores
+        .filter((seletor) => seletor.startsWith(".mostrador "))
+        .flatMap((seletor) =>
+          ["fill", "stroke"]
+            .filter((propriedade) =>
+              /--(instrumento|sobre-instrumento)/.test(regra.declaracoes.get(propriedade) ?? ""),
+            )
+            .map((propriedade) => ({ seletor, propriedade })),
+        ),
+    );
+    const semCorDoSistema = naCorDoGrafite.filter(
+      ({ seletor, propriedade }) =>
+        !noAltoContraste.some(
+          (regra) =>
+            regra.seletores.includes(seletor) &&
+            regra.declaracoes.get(propriedade) === "CanvasText",
+        ),
+    );
+
+    assert.ok(naCorDoGrafite.length >= 5);
+    assert.deepEqual(semCorDoSistema, []);
+  });
+
+  // No alto contraste o fundo das caixas some; nas barras, a cor é o próprio desenho.
+  it("no alto contraste, toda barra e todo trilho das comparações e da tabela mantêm as cores", () => {
+    const mantidas = noAltoContraste
+      .filter((regra) => regra.declaracoes.get("forced-color-adjust") === "none")
+      .flatMap((regra) => regra.seletores);
+    const barras = [
+      ...new Set(
+        foraDeBloco
+          .filter((regra) => regra.declaracoes.has("background"))
+          .flatMap((regra) => regra.seletores)
+          .map((seletor) => seletor.split(" ").at(-1) ?? "")
+          .filter((classe) => /^\.(comp|bala)-/.test(classe)),
+      ),
+    ];
+
+    assert.ok(barras.includes(".comp-trilho") && barras.includes(".bala-trilho"));
+    assert.deepEqual(
+      barras.filter((classe) => !mantidas.includes(classe)),
+      [],
+    );
+  });
 
   it("não busca nada de fora do site", () => {
     assert.deepEqual(conferirCss(css), []);

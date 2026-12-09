@@ -170,14 +170,13 @@ A página não usa cookie, então não tem banner de consentimento, e o rodapé 
 
 O tema segue a preferência do sistema (`prefers-color-scheme`), sem botão (RNF-06). No desenho de referência, o tema escuro troca as mesmas variáveis.
 
-**Fontes e escala.** Chivo no texto e Chivo Mono nos números, nos rótulos técnicos e nos tokens. Sete tamanhos, em variáveis. O desktop vale a partir de 900 px de largura do contêiner.
+**Fontes e escala.** Chivo no texto e Chivo Mono nos números, nos rótulos técnicos e nos tokens. Seis tamanhos, em variáveis. O desktop vale a partir de 900 px de largura do contêiner. Os parágrafos usam `text-wrap: pretty`, para não deixar uma palavra sozinha na última linha. O tamanho de destaque (34 e 26 px) saiu em 2026-12, quando o título "Claude" da spec 003, o único que o usava, passou ao tamanho de bloco.
 
 | Papel                    | Variável         | Desktop | Celular | Peso                                       |
 | ------------------------ | ---------------- | ------- | ------- | ------------------------------------------ |
 | Leitura do mostrador     | `--fs-mostrador` | 64 px   | 40 px   | 700, mono                                  |
 | Título da página         | `--fs-titulo`    | 48 px   | 32 px   | 900, entrelinha 1,05, `text-wrap: balance` |
-| Destaque                 | `--fs-destaque`  | 34 px   | 26 px   | 700                                        |
-| Título de bloco e marca  | `--fs-bloco`     | 24 px   | 20 px   | 700 (marca 900)                            |
+| Título de bloco e marca  | `--fs-bloco`     | 24 px   | 20 px   | 700 (marca e "Claude" 900)                 |
 | Abertura e nome da opção | `--fs-abertura`  | 18 px   | 18 px   | 400 / 700                                  |
 | Corpo, campos, tokens    | `--fs-corpo`     | 16 px   | 16 px   | 400, entrelinha 1,5                        |
 | Apoio, legendas, selo    | `--fs-apoio`     | 14 px   | 14 px   | 400 / 700                                  |
@@ -216,7 +215,7 @@ O tema segue a preferência do sistema (`prefers-color-scheme`), sem botão (RNF
 No celular, a mesma ordem numa coluna só.
 
 - **Seletor:**
-  - legenda "Tokenizador";
+  - legenda "Tokenizador", com 12 px até os cartões (a `<legend>` fica fora da grade do `fieldset` e não recebe o vão);
   - cinco cartões, em cinco colunas no desktop e numa coluna no celular, com 8 px entre eles;
   - cada cartão tem fundo `--superficie`, borda de 1 px `--borda-campo`, raio de 6 px e respiro de 12 px. O marcado tem borda de 3 px `--texto` e respiro de 10 px;
   - dentro do cartão: o rádio de 20 px em `--acao`; a família em mono 14 px, negrito e caixa alta; o nome em 18 px negrito; e o apoio "modelos · estado", em que o estado é "carregado", "1,0 MB para baixar", "carregando 1,0 MB…" ou "não carregou";
@@ -230,7 +229,7 @@ No celular, a mesma ordem numa coluna só.
   - rótulo "Português" ou "Inglês" no tamanho de bloco;
   - área de texto com 132 px de altura mínima, respiro de 12 px, borda de 2 px `--borda-campo` e raio de 6 px;
   - contagem em 14 px ("**69 tokens** · 266 caracteres");
-  - aviso de limite em 14 px, com borda de 2 px `--texto` ("Este campo aceita até 10.000 caracteres: 1.240 ficaram de fora.");
+  - aviso de limite em 14 px, com borda de 2 px `--texto` ("Este campo aceita até 10.000 caracteres: 1.240 ficaram de fora."). Ele é uma região `role="status"` que existe vazia desde o carregamento, para o leitor de tela anunciar o texto que chega nela, e descreve o campo (`aria-describedby`); vazio, sai da vista sem ocupar lugar;
   - caixa dos tokens em mono 16 px, com respiro de 12 px, borda de 1 px `--linha-forte`, raio de 6 px e altura mínima de 88 px. Os blocos quebram linha, com 6 px entre as linhas e 2 px entre os blocos.
 - **Blocos de token:**
   - borda de 1 px `--borda-campo`, raio de 2 px e respiro lateral de 2 px; fundo alternado entre `--tk-a` e `--tk-b`;
@@ -265,7 +264,7 @@ No celular, a mesma ordem numa coluna só.
 **Foco e modos.**
 
 - Foco: contorno de 3 px em `--texto`, afastado 2 px. Sobre o grafite, o contorno é `--sobre-instrumento`.
-- Em `forced-colors: active`, os blocos de token, as opções e os botões ganham borda `CanvasText`; o marcado e o pressionado ganham contorno `Highlight`.
+- Em `forced-colors: active`, os blocos de token, as opções e os botões ganham borda `CanvasText`; o marcado e o pressionado ganham contorno `Highlight`. O fundo grafite vira a cor de fundo do sistema: no mostrador, os rótulos, o eixo, o arco de fundo, as marcas longas e o ponteiro passam a `CanvasText`, e as marcas curtas e o arco do valor seguem em `--sinal`. As barras e os trilhos das comparações e da tabela mantêm as cores (`forced-color-adjust: none`), porque a cor é o próprio desenho.
 - O ponteiro só anima com `prefers-reduced-motion: no-preference` (transição de 300 ms).
 
 ## Interfaces
