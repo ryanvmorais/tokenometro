@@ -1,4 +1,4 @@
-# 🧮 Tokenômetro
+# <img align="absmiddle" alt="Logotipo do Tokenômetro: um medidor com o ponteiro na faixa laranja" src="public/favicon.svg" width="30"> Tokenômetro
 
 **Português (Brasil)** · [English](README.en.md)
 
@@ -24,8 +24,37 @@ Ele é feito para quem usa a API de um modelo de IA e quer entender a conta, e p
 - **Seis tokenizadores:** o `o200k_base` (GPT-4o, GPT-4.1 e GPT-5) e o `cl100k_base` (GPT-4 e GPT-3.5), da OpenAI, e os dos modelos abertos Llama 4, Qwen4, Mistral Large 4 e Gemma 4. Cada um só é baixado quando escolhido, com o tamanho mostrado antes, e uma tabela compara as contagens de todos os que já foram carregados.
 - **O Claude, medido e estimado:** a Anthropic não publica o tokenizador do Claude, e a página não manda o seu texto à Anthropic. Um quadro mostra as duas gerações de tokenizador (Claude 4.7 em diante e Claude até 4.6): nos seis exemplos, a contagem medida pela API da Anthropic, com a data da medição; no seu texto, uma estimativa a partir do `o200k_base`, com "≈" e a margem de erro medida. A medição, o método e a margem ficam versionados no repositório.
 - **Seis exemplos prontos:** e-mail de trabalho, prompt para IA, código comentado, cláusula de contrato, conversa informal e trecho de tutorial, escritos para o projeto nas duas línguas.
-- **Não manda o seu texto a lugar nenhum:** a contagem roda no navegador, num worker por tokenizador. O site não usa cookies, não guarda o texto e não carrega nada de terceiros: vocabulários, bibliotecas e fontes são servidos por ele mesmo.
 - **Mostra as licenças:** a página de licenças traz o texto completo da licença de cada vocabulário, biblioteca e fonte servidos.
+
+### O que ele garante
+
+- **Seu texto não sai do navegador.** A contagem roda no seu aparelho, num worker por tokenizador. Nada do que você escreve é enviado, gravado ou guardado: a página não usa cookies nem armazenamento.
+- **Os números são os dos modelos.** Cada tokenizador usa o vocabulário publicado para o modelo, numa versão fixa, a mesma para todo visitante. Os testes conferem o hash de cada vocabulário servido contra a tabela da origem, e uma troca de versão fica registrada no código.
+- **Nada vem de outro site.** Vocabulários, bibliotecas e fontes são servidos pelo próprio site. Nenhum script de terceiros, sem rastreamento e sem anúncio.
+- **A conta do Claude diz de onde vem.** Nos exemplos, o número é o medido pela API da Anthropic, com a data da medição; no seu texto, é uma estimativa marcada com "≈" e com a margem de erro medida.
+
+## Tokenômetro e outras ferramentas
+
+|                | Tokenômetro                                                                           | [OpenAI Tokenizer](https://platform.openai.com/tokenizer) | [Tiktokenizer](https://tiktokenizer.vercel.app)         | [The Tokenizer Playground](https://huggingface.co/spaces/Xenova/the-tokenizer-playground)  |
+| -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Textos por vez | Dois, português e inglês lado a lado, com quanto o português usa a mais               | Um                                                        | Uma conversa no formato de chat, mensagem por mensagem  | Um                                                                                         |
+| Tokenizadores  | `o200k_base`, `cl100k_base`, Llama 4, Qwen4, Mistral Large 4 e Gemma 4                | Só os da OpenAI (GPT-5.x e o1/o3, GPT-4 e GPT-3.5, GPT-3) | Os da OpenAI e alguns abertos (Llama 3, Qwen2.5, Gemma) | Llama 3, Mistral v3, Gemma, GPT-4, Grok-1 e outros, e qualquer tokenizador do Hugging Face |
+| Claude         | Medido pela API da Anthropic nos exemplos; estimado, com margem de ±15%, no seu texto | Não tem                                                   | Não tem                                                 | Um tokenizador "Claude" publicado pela comunidade, não a contagem da Anthropic             |
+| Interface      | Português                                                                             | Inglês                                                    | Inglês                                                  | Inglês                                                                                     |
+
+_Comparação conferida nas páginas oficiais e no código de cada ferramenta em dezembro de 2026._
+
+Use o Tokenômetro para ver quanto o mesmo conteúdo custa a mais em português e comparar vários modelos de uma vez. Para contar uma conversa inteira no formato de chat da OpenAI, com os tokens especiais de cada mensagem, use o Tiktokenizer; para testar um tokenizador que não está aqui, use o The Tokenizer Playground, que carrega qualquer um do Hugging Face. O que o Tokenômetro não faz está em [Escopo e limitações](#escopo-e-limitações).
+
+## Escopo e limitações
+
+O Tokenômetro conta tokens e compara duas línguas. Para cada limite, o que usar no lugar.
+
+- **O Claude é estimado no seu texto.** A Anthropic não publica o tokenizador do Claude, e a página não manda o seu texto a ninguém: a estimativa parte do `o200k_base`, com margem de ±15%. _Em vez disso:_ para a contagem exata, use o endpoint gratuito de contagem de tokens da API da Anthropic (`POST /v1/messages/count_tokens`).
+- **Não tem o Gemini.** O Google não publica o tokenizador do Gemini, e o relatório do Gemma 4 diz que o tokenizador dele é o mesmo do Gemini, sem dizer de que versão. _Em vez disso:_ use a contagem de tokens da API do Gemini.
+- **Token não é preço.** Cada modelo cobra um valor diferente por token, e as tabelas mudam. _Em vez disso:_ multiplique a contagem pela tabela de preços do provedor.
+- **Até 10.000 caracteres por campo.** É o que cabe para a contagem continuar imediata num computador comum. _Em vez disso:_ para um texto maior, use a biblioteca do tokenizador no seu código (`gpt-tokenizer`, `@huggingface/tokenizers`) ou a contagem da API do provedor.
+- **Português e inglês.** Os campos e o mostrador comparam essas duas línguas. _Em vez disso:_ cole um texto em outra língua num dos campos: a contagem vale para qualquer texto, só o nome do campo e o mostrador continuam falando em português e inglês.
 
 ## Desenvolvimento
 
