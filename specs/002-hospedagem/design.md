@@ -246,7 +246,7 @@ O `buscar` de verdade usa `node:https` (e `node:http` para a verificação 8), n
 **Decisão.** A conferência compara o SHA-256 do HTML, do CSS, do JavaScript, dos vocabulários, do `robots.txt` e do `sitemap.xml` servidos (já descomprimidos) com os de `public/`. A configuração da zona não é alterada: a Web Analytics não é ligada para o subdomínio, e nenhuma otimização que reescreve conteúdo entra para ele.
 **Alternativas.** (a) Confiar que o plano gratuito não injeta nada, mas a Web Analytics se liga pelo painel, sem commit; (b) olhar só no navegador.
 **Porquê.** A regra de que o texto do visitante não sai do navegador vale para a página inteira. A CSP bloquearia um _beacon_ injetado, mas quebraria a página em silêncio. A comparação transforma "nada foi injetado" de promessa em fato verificado a cada deploy.
-**Trade-off.** O que depende do agente ou do navegador escapa da comparação. Por isso a página é aberta uma vez num navegador, com o painel de rede, antes de o endereço ser divulgado.
+**Trade-off.** O que depende do agente ou do navegador escapa da comparação. Por isso a página é aberta uma vez num navegador, com o painel de rede, depois do primeiro deploy.
 
 ### ADR-10 — Descoberta: `canonical`, `og:url`, `og:image` absoluto, `robots.txt` e `sitemap.xml`
 
@@ -262,7 +262,7 @@ O `buscar` de verdade usa `node:https` (e `node:http` para a verificação 8), n
 1. Reverter o commit por PR. O deploy automático republica o estado anterior.
 2. Na emergência, `wrangler rollback` na conta, para a versão anterior.
 
-Os dois são exercitados uma vez antes de o endereço ser divulgado.
+Os dois são exercitados uma vez, logo depois do primeiro deploy.
 **Alternativas.** (a) Token da conta inteira, com alcance maior que o necessário; (b) a chave global, nunca; (c) sem caminho de volta exercitado.
 **Porquê.** Um segredo vazado pode, no máximo, trocar o conteúdo deste site.
 **Trade-off.** Criar o domínio personalizado pode pedir permissão de DNS na zona. Ela só aparece no primeiro deploy, que é à mão, e é ampliada o mínimo necessário, só para essa zona.

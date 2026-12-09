@@ -118,7 +118,7 @@ Mesma folha de estilos, cabeçalho e escala da principal (RF-12). Traz uma seç�
 - vocabulários: os cinco;
 - fontes: Chivo e Chivo Mono.
 
-O Llama 3 tem o contrato completo e a política de uso aceitável. O desenho dela passa por mockup antes da tarefa que a constrói.
+O Llama 3 tem o contrato completo e a política de uso aceitável. O desenho dela é fechado antes da tarefa que a constrói, como o da página principal.
 
 **Desenho (2026-12-08).** A página não tem script.
 
@@ -132,7 +132,7 @@ Foram descartadas duas outras opções. A primeira deixava os textos abertos: a 
 
 ### Desenho
 
-O desenho de referência é um mockup a 390 e 1280 px, nos dois temas, com os estados pronto, carregando, vazio, erro e limite. O conceito é um **painel de instrumentos**, e o leiaute é a **faixa**: a abertura é uma faixa grafite de ponta a ponta com o mostrador do imposto.
+O desenho de referência foi feito a 390 e 1280 px, nos dois temas, com os estados pronto, carregando, vazio, erro e limite. Ele e a ferramenta que compara a página com ele (o comparador das notas de implementação) ficam fora do repositório; esta seção registra em texto as decisões e os valores que a página segue. O conceito é um **painel de instrumentos**, e o leiaute é a **faixa**: a abertura é uma faixa grafite de ponta a ponta com o mostrador do imposto.
 
 Foram descartados dois outros conceitos (taxímetro e fita) e dois outros leiautes do painel:
 
@@ -168,7 +168,7 @@ A página não usa cookie, então não tem banner de consentimento, e o rodapé 
 | Barra da tabela               | `--barra`                  | `#b54400`             | `#ff8a3d`             |
 | Trilho da barra               | `--trilho`                 | `#d9dadc`             | `#2e3034`             |
 
-O tema segue a preferência do sistema (`prefers-color-scheme`), sem botão (RNF-06). No mockup, o tema escuro troca as mesmas variáveis.
+O tema segue a preferência do sistema (`prefers-color-scheme`), sem botão (RNF-06). No desenho de referência, o tema escuro troca as mesmas variáveis.
 
 **Fontes e escala.** Chivo no texto e Chivo Mono nos números, nos rótulos técnicos e nos tokens. Sete tamanhos, em variáveis. O desktop vale a partir de 900 px de largura do contêiner.
 
@@ -325,7 +325,7 @@ img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'
 **Decisão.** Cada tokenizador carrega e conta num worker de módulo próprio, criado quando o tokenizador é escolhido pela primeira vez.
 **Alternativas.** (a) um worker para todos; (b) a contagem na thread principal.
 **Porquê.** Cada vocabulário aberto ocupou de 90 a 190 MB de memória na concepção, e montar um levou até 1 s, o que travaria a digitação na thread principal (RNF-03). Com um worker por tokenizador, uma falha em um não derruba os outros, dois carregam ao mesmo tempo, e encerrar um worker devolve a memória dele inteira.
-**Trade-off.** Com os cinco carregados, um celular modesto pode passar de 600 MB. A medida no celular está em `tasks.md`, e o risco, em Riscos.
+**Trade-off.** Com os cinco carregados, um celular modesto pode passar de 600 MB. A medida no celular está nas notas de implementação (Etapa 3), e o risco, em Riscos.
 
 ### ADR-5 — O texto legível sai dos bytes de cada token
 
@@ -415,7 +415,7 @@ O happy-dom sai pelos avisos. Entre os outros dois, a fidelidade no uso da tela 
 **Decisão.** As fontes vêm de `@fontsource-variable/chivo` e `@fontsource-variable/chivo-mono` (OFL-1.1), na versão exata que tiver passado da espera de 7 dias na instalação. Os arquivos `latin-wght-normal` e `latin-ext-wght-normal` são copiados como extras de `DEPENDENCIAS`. A folha da página declara o próprio `@font-face` com os nomes "Chivo" e "Chivo Mono", peso de 100 a 900, `font-display: swap` e o `unicode-range` do pacote.
 **Alternativas.** (a) Google Fonts; (b) só fontes do sistema.
 **Porquê.** O Google Fonts quebra o RNF-02. As fontes do sistema mudariam o desenho de referência. As fontes variáveis cobrem os pesos 400, 700 e 900 com um arquivo por subconjunto: 33 KB do Chivo e 26 KB do Chivo Mono no subconjunto latino, que já cobre o português.
-**Trade-off.** O mockup carregou as fontes estáticas do Google Fonts, e a página usa as variáveis. A comparação com o desenho de referência pode acusar diferença de traçado, que é aceita com esse motivo ou resolvida antes da tela ficar pronta.
+**Trade-off.** O desenho de referência carregou as fontes estáticas do Google Fonts, e a página usa as variáveis. A comparação com o desenho de referência pode acusar diferença de traçado, que é aceita com esse motivo ou resolvida antes da tela ficar pronta.
 
 ### ADR-15 — Ponteiro e barras presos à escala, número com o valor real
 
@@ -426,7 +426,7 @@ O happy-dom sai pelos avisos. Entre os outros dois, a fidelidade no uso da tela 
 
 ## Rascunho dos exemplos
 
-Textos escritos para o projeto, um par por tipo do RF-11. Os do e-mail são os do mockup. O emoji no fim do e-mail mostra o caractere partido em vários tokens (RF-07).
+Textos escritos para o projeto, um par por tipo do RF-11. Os do e-mail são os do desenho de referência. O emoji no fim do e-mail mostra o caractere partido em vários tokens (RF-07).
 
 1. **E-mail de trabalho**
    - PT: "Oi, Marina! Revisei a proposta do cliente e fiz três ajustes no cronograma: a entrega da primeira fase passa para o dia 15, a reunião de alinhamento fica na quinta-feira às 10h e o orçamento revisado segue em anexo. Pode dar uma olhada antes de enviarmos? Obrigado 🧾"
@@ -468,7 +468,7 @@ Textos escritos para o projeto, um par por tipo do RF-11. Os do e-mail são os d
    - PT: "Para instalar as dependências do projeto, abra o terminal na pasta raiz e rode o comando abaixo. Ele lê o arquivo de configuração, baixa as bibliotecas necessárias e cria a pasta node_modules. Se aparecer um erro de permissão, confira se você está usando a versão do Node indicada no README."
    - EN: "To install the project's dependencies, open the terminal in the root folder and run the command below. It reads the configuration file, downloads the required libraries and creates the node_modules folder. If you see a permission error, check that you are using the Node version listed in the README."
 
-A página abre com o e-mail escolhido, que é o exemplo do mockup (69 tokens contra 61 no `o200k_base`; 83 contra 62 no `cl100k_base`).
+A página abre com o e-mail escolhido, que é o exemplo do desenho de referência (69 tokens contra 61 no `o200k_base`; 83 contra 62 no `cl100k_base`).
 
 ## Impacto no código existente
 
@@ -494,7 +494,7 @@ A página abre com o e-mail escolhido, que é o exemplo do mockup (69 tokens con
 
   Mitigação: medir no navegador servido. Se passar de 1,5 MB, a primeira saída é o esbuild só nas dependências (ADR-1).
 
-- **Diferença de traçado das fontes** (ADR-14): pode impedir a comparação com o desenho de referência de chegar a zero. Mitigação: aceitar a diferença com o motivo registrado, ou mudar o mockup antes da tela ficar pronta.
+- **Diferença de traçado das fontes** (ADR-14): pode impedir a comparação com o desenho de referência de chegar a zero. Mitigação: aceitar a diferença com o motivo registrado, ou mudar o desenho de referência antes da tela ficar pronta.
 - **Licença do Llama 3**: servir o vocabulário obriga ao selo junto da opção, ao contrato completo e à política de uso aceitável na página de licenças (RF-12, RF-13). Mitigação: um teste confere o texto exato do selo no catálogo e a presença dos dois arquivos na pasta do vocabulário.
 
 ## Estratégia de testes

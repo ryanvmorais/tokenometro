@@ -18,7 +18,7 @@ O que a spec 001 deixou para esta:
 
 - **A CSP vai por `<meta>`**, que não cobre `frame-ancestors` nem os cabeçalhos `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`.
 - **O `og:image` é um caminho relativo** (desvio 8 da spec 001), e os leitores de prévia pedem o endereço absoluto.
-- **O seletor mostra o tamanho comprimido de cada vocabulário** (ADR-13 da spec 001): o arquivo em brotli de nível 4, o nível que a borda usou na medida da concepção. O número só vale se a borda comprimir os vocabulários.
+- **O seletor mostra o tamanho comprimido de cada vocabulário** (ADR-13 da spec 001): o arquivo em brotli de nível 4, o nível que a borda usou na medida da concepção (nível 3 desde o desvio 5 da spec 003). O número só vale se a borda comprimir os vocabulários.
 - **O deploy precisa de `pnpm dependencias:copiar`**, porque `public/vendor/` não é versionado.
 
 Duas regras do projeto pesam aqui (`CLAUDE.md`):
@@ -151,7 +151,7 @@ Duas regras do projeto pesam aqui (`CLAUDE.md`):
   **Then** tem o menor escopo possível (o deploy deste site, na conta e na zona do mantenedor), vive só como segredo de um ambiente do GitHub restrito à `main` e nunca aparece em log, no repositório ou em `.claude/`.
 - **Given** um deploy com falha ou um site quebrado no ar
   **When** o mantenedor precisa desfazer
-  **Then** há dois caminhos para voltar à versão anterior em minutos (reverter o commit na `main`, ou o _rollback_ da plataforma), e os dois são exercitados uma vez antes de o endereço ser divulgado.
+  **Then** há dois caminhos para voltar à versão anterior em minutos (reverter o commit na `main`, ou o _rollback_ da plataforma), e os dois são exercitados uma vez, logo depois do primeiro deploy.
 - **Given** o workflow de deploy
   **When** é lido
   **Then** cada `uses:` está fixada por SHA, o job roda em `ubuntu-26.04`, todo `actions/checkout` tem `persist-credentials: false`, e a ferramenta de deploy não entra no `package.json` nem na árvore do `pnpm audit`.

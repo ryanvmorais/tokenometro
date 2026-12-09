@@ -16,7 +16,7 @@ O portão de qualidade de cada etapa é:
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 ```
 
-Cada teste novo é visto falhando uma vez antes do commit, com a sabotagem registrada no PR (como manda o `specs/README.md`). "Igual ao desenho de referência" significa comparado por medida com o código do mockup descrito no `design.md`: com os mesmos dados, a 390 e 1280 px e nos dois temas, até zero diferença. Uma diferença que não dá para tirar só fica se o mantenedor a aceitar, com o motivo registrado.
+Cada teste novo é visto falhando uma vez antes do commit, com a sabotagem registrada no PR (como manda o `specs/README.md`). "Igual ao desenho de referência" significa comparado por medida com o desenho de referência da seção "Desenho" do `design.md`, que fica fora do repositório: com os mesmos dados, a 390 e 1280 px e nos dois temas, até zero diferença. Uma diferença que não dá para tirar só fica se o mantenedor a aceitar, com o motivo registrado.
 
 ## Etapa 0 — Preparação
 
@@ -72,7 +72,7 @@ Entrega: a página abre, carrega o `o200k_base` sozinha e mostra os dois textos 
   — RF-01, RF-02, RF-04, ADR-10, RNF-03, RNF-06
 
 - [x] `public/index.html` e `public/css/pagina.css`:
-  - os blocos transpostos do código do mockup: cabeçalho, faixa, campos com os tokens, "Como funciona" e rodapé;
+  - os blocos transpostos do desenho de referência: cabeçalho, faixa, campos com os tokens, "Como funciona" e rodapé;
   - as variáveis dos dois temas por `prefers-color-scheme`;
   - o `@font-face` de Chivo e Chivo Mono;
   - a CSP em `<meta>`;
@@ -104,7 +104,7 @@ Entrega: o visitante escolhe entre o `o200k_base` e o `cl100k_base`, troca de ex
   — RF-03, RF-05, RF-10, ADR-4
 
 - [x] `public/js/pagina.js`: os seis botões de exemplo preenchem os dois campos e marcam `aria-pressed`. — RF-11
-- [x] `public/index.html` e `public/css/pagina.css`: o seletor, os exemplos e a tabela, transpostos do código do mockup, com a linha própria da barra no celular. — RF-03, RF-10, RF-11
+- [x] `public/index.html` e `public/css/pagina.css`: o seletor, os exemplos e a tabela, transpostos do desenho de referência, com a linha própria da barra no celular. — RF-03, RF-10, RF-11
 - [x] O seletor, os exemplos e a tabela iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento, nos estados pronto e erro. — RF-03, RF-05, RF-10, RF-11
 - [x] Portão de qualidade: Prettier, ESLint e `tsc` verdes; 299 testes, 299 passaram.
 
@@ -150,7 +150,7 @@ Bloqueada por: Etapa 3.
 
 Entrega: a página de licenças, ligada pelo cabeçalho e pelo rodapé.
 
-- [x] O desenho da página de licenças fechado num mockup, a 390 e 1280 px, nos dois temas, antes de qualquer código dela. — RF-12
+- [x] O desenho da página de licenças fechado num desenho de referência, a 390 e 1280 px, nos dois temas, antes de qualquer código dela. — RF-12
 - [x] `public/licencas.html`: uma seção por biblioteca, vocabulário e fonte servidos, com a licença completa; o contrato e a política de uso aceitável do Llama 3; a CSP em `<meta>`. — RF-12, RNF-02, ADR-8
 - [x] `test/paginas.test.js`:
   - o `licencas.html` tem a CSP e nenhum endereço externo;
@@ -171,7 +171,7 @@ Entrega: os requisitos não funcionais medidos na página servida e a documenta�
 - [x] Medir o que a abertura transfere comprimido (até 1,5 MB). Se passar, a saída do ADR-1. — RNF-05, ADR-1
 - [x] Conferir as duas páginas pelo teclado, com o axe e com um leitor de tela. Os anúncios da contagem e do imposto devem soar ao mudar. — RNF-06
 - [x] Conferir no Chrome, no Edge e no Firefox do computador, nas versões atuais. Conferir também a 360 e 430 px. — RNF-07, RNF-06
-- [x] `public/favicon.svg`, `public/apple-touch-icon.png` e a imagem social, transpostos do código do mockup; no `index.html`, no `licencas.html` e no `404.html`, o `<link rel="icon">` e o `apple-touch-icon`, e no `index.html` o `og:*` e o `twitter:card`. `test/paginas.test.js` confere que cada arquivo citado existe. — desvio 8 do `design.md`
+- [x] `public/favicon.svg`, `public/apple-touch-icon.png` e a imagem social, transpostos do desenho de referência; no `index.html`, no `licencas.html` e no `404.html`, o `<link rel="icon">` e o `apple-touch-icon`, e no `index.html` o `og:*` e o `twitter:card`. `test/paginas.test.js` confere que cada arquivo citado existe. — desvio 8 do `design.md`
 - [x] `public/404.html` e a seção dela em `public/css/pagina.css`: sem script, com a CSP em `<meta>` e os caminhos a partir da raiz. `test/paginas.test.js` confere a CSP, a ausência de script e os recursos. — desvio 8 do `design.md`, RNF-02
 - [x] A 404 igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — desvio 8 do `design.md`
 - [x] `README.md` e `README.en.md`: a seção "O que ele faz". `docs/stack.md`: linkedom, Web Workers e as fontes. `CLAUDE.md`: o estado atual. — RF-11, ADR-6, ADR-14
