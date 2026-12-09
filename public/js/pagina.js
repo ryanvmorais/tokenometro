@@ -470,16 +470,18 @@ const usarExemplo = (id) => {
 // ---------------------------------------------------------------------------
 
 /**
- * Mostra ou esconde o aviso do limite de um campo.
+ * Escreve ou apaga o aviso do limite de um campo.
+ *
+ * O aviso é uma região `role="status"` que existe desde o carregamento: o leitor de tela anuncia
+ * o texto que chega nela, e o CSS a tira da vista quando vazia. Apagar o texto, em vez de só
+ * esconder, também tira a descrição do campo (`aria-describedby`), que leria um aviso velho.
  *
  * @param {Campo} campo O campo.
- * @param {number} cortados Quantos caracteres ficaram de fora; 0 esconde o aviso.
+ * @param {number} cortados Quantos caracteres ficaram de fora; 0 apaga o aviso.
  * @returns {void}
  */
 const avisar = (campo, cortados) => {
-  const { aviso } = campos[campo];
-  if (cortados > 0) aviso.textContent = avisoDoLimite(cortados);
-  aviso.hidden = cortados === 0;
+  campos[campo].aviso.textContent = cortados > 0 ? avisoDoLimite(cortados) : "";
 };
 
 /**

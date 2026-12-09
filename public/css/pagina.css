@@ -86,13 +86,12 @@
 /* 2. Escala de fontes e cores                                            */
 /* ===================================================================== */
 
-/* Sete tamanhos, os do celular; o desktop sobe quatro deles no bloco 11. O `.pagina` é o
+/* Seis tamanhos, os do celular; o desktop sobe três deles no bloco 11. O `.pagina` é o
    contêiner da consulta de largura. */
 .pagina {
   --fs-mostrador: 40px; /* leitura do medidor */
   --fs-titulo: 32px; /* título da página */
-  --fs-destaque: 26px; /* números de destaque */
-  --fs-bloco: 20px; /* título de bloco e marca */
+  --fs-bloco: 20px; /* título de bloco, "Claude" e marca */
   --fs-abertura: 18px; /* abertura e subtítulo */
   --fs-corpo: 16px; /* corpo, campos, tokens, botões */
   --fs-apoio: 14px; /* apoio, legendas */
@@ -256,6 +255,11 @@ body {
   font-weight: 900;
   letter-spacing: -0.01em;
   text-wrap: balance;
+}
+
+/* Sem palavra sozinha na última linha dos parágrafos. */
+.pagina p {
+  text-wrap: pretty;
 }
 
 .abertura {
@@ -678,6 +682,11 @@ details[open] > .menu-botao::before {
   gap: 12px;
 }
 
+/* A <legend> fica fora da grade do fieldset e não recebe o `gap`. */
+.seletor > legend {
+  margin-bottom: 12px;
+}
+
 .opcoes {
   display: grid;
   gap: 8px;
@@ -776,7 +785,7 @@ details[open] > .menu-botao::before {
 
 .claude-nome {
   margin: 0;
-  font-size: var(--fs-destaque);
+  font-size: var(--fs-bloco);
   font-weight: 900;
   line-height: 1.1;
 }
@@ -881,12 +890,25 @@ details[open] > .menu-botao::before {
   color: var(--texto);
 }
 
-/* O aviso do limite de 10.000 caracteres (RF-02), mostrado por js/pagina.js. */
+/* O aviso do limite de 10.000 caracteres (RF-02), escrito por js/pagina.js. Ele é uma região
+   `role="status"` que existe desde o carregamento, para o leitor de tela anunciar o texto que
+   chega; vazio, sai da vista sem sair da árvore de acessibilidade, como o `.so-leitor`, e fica
+   fora da grade do campo, sem somar um `gap`. */
 .aviso {
   font-size: var(--fs-apoio);
   padding: 8px 12px;
   border: 2px solid var(--texto);
   border-radius: var(--raio);
+}
+
+.aviso:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* A caixa dos tokens: os blocos quebram linha, com 6 px entre as linhas e 2 px entre eles. */
@@ -1286,7 +1308,9 @@ details[open] > .menu-botao::before {
 /* A faixa com o título e o sumário, e uma seção por item servido, cada uma com a licença num
    <details> (licencas.html). A página não tem script: nada aqui muda por JS. */
 
-.pagina .nav a[aria-current="page"] {
+/* A página atual tem a mesma marca na navegação em linha e no menu do celular. */
+.pagina .nav a[aria-current="page"],
+.pagina .menu-painel a[aria-current="page"] {
   text-decoration-thickness: 3px;
   text-decoration-color: var(--sinal);
 }
@@ -1332,6 +1356,8 @@ details[open] > .menu-botao::before {
   align-items: center;
   min-height: 44px;
   font-weight: 700;
+  /* Um nome de pacote longo quebra em vez de alargar a página a 320 px. */
+  overflow-wrap: anywhere;
 }
 
 .sumario-licenca {
@@ -1542,7 +1568,6 @@ details[open] > .menu-botao::before {
   .pagina > * {
     --fs-mostrador: 64px;
     --fs-titulo: 48px;
-    --fs-destaque: 34px;
     --fs-bloco: 24px;
   }
 
@@ -1728,10 +1753,30 @@ details[open] > .menu-botao::before {
     outline: 2px solid Highlight;
   }
 
+  .bala-trilho,
   .bala-valor,
   .comp-base,
-  .comp-excesso {
+  .comp-excesso,
+  .comp-trilho {
     forced-color-adjust: none;
+  }
+
+  /* O fundo grafite da faixa vira `Canvas`: o desenho claro do mostrador passa à cor de texto
+     do sistema, e as marcas curtas seguem no laranja. */
+  .mostrador text,
+  .mostrador .eixo {
+    fill: CanvasText;
+  }
+
+  .mostrador .arco-fundo,
+  .mostrador .marca,
+  .mostrador .agulha,
+  .mostrador .agulha-parada {
+    stroke: CanvasText;
+  }
+
+  .mostrador .marca-sinal {
+    stroke: var(--sinal);
   }
 
   .placa,

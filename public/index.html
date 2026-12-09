@@ -230,16 +230,20 @@
         </section>
         <!-- fim: EXEMPLOS -->
 
-        <!-- SEÇÃO: CAMPOS (`pagina.js` conta; `desenharTokens` e `desenharContagem` desenham) -->
+        <!-- SEÇÃO: CAMPOS (`pagina.js` conta; `desenharTokens` e `desenharContagem` desenham).
+             O aviso do limite é uma região `role="status"` vazia desde o carregamento: o leitor
+             de tela anuncia o texto que chega nela, o que não acontece com uma que nasce junto
+             com o texto. -->
         <section class="campo texto-pt">
           <label for="campo-pt">Português</label>
           <textarea
             id="campo-pt"
             rows="5"
             placeholder="Escreva ou cole um texto em português"
+            aria-describedby="aviso-pt"
           ></textarea>
           <p class="contagem" aria-live="polite"><strong>— tokens</strong> · 0 caracteres</p>
-          <p class="aviso" hidden></p>
+          <p class="aviso" id="aviso-pt" role="status"></p>
           <div class="tokens" role="group" aria-label="Tokens do texto em português">
             <p class="tokens-vazio">
               Os tokens aparecem quando o vocabulário terminar de carregar.
@@ -252,9 +256,10 @@
             id="campo-en"
             rows="5"
             placeholder="Escreva ou cole o mesmo texto em inglês"
+            aria-describedby="aviso-en"
           ></textarea>
           <p class="contagem" aria-live="polite"><strong>— tokens</strong> · 0 caracteres</p>
-          <p class="aviso" hidden></p>
+          <p class="aviso" id="aviso-en" role="status"></p>
           <div class="tokens" role="group" aria-label="Tokens do texto em inglês">
             <p class="tokens-vazio">
               Os tokens aparecem quando o vocabulário terminar de carregar.
