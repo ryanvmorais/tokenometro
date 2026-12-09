@@ -89,9 +89,10 @@ describe("impessoalidade: o nome do mantenedor", () => {
 // ---------------------------------------------------------------------------
 
 // Comandos de skills pessoais: quem clona o repositório não os tem.
-// As famílias (`atualizar-*`, `auditoria-*`) pegam também o comando que ainda não existe.
+// As famílias (`atualizar-*`, `auditoria-*`, `enxugar-*`) pegam também o comando que ainda não
+// existe.
 const COMANDOS_PESSOAIS =
-  /(?<![\w/.-])\/(spec|idioma|stack|estilo-arquivos|fechar-sessao|atualizar-[a-z]+|revisar-dependabot|nova-interface|novo-projeto|preparar-release|qualidade(-python)?|limpar-branches|enxugar-memoria|retrospectiva|auditoria-[a-z]+)(?![\w-])/;
+  /(?<![\w/.-])\/(spec|idioma|stack|estilo-arquivos|fechar-sessao|atualizar-[a-z]+|revisar-dependabot|nova-interface|novo-projeto|preparar-release|qualidade(-python)?|limpar-branches|enxugar-[a-z]+|retrospectiva|auditoria-[a-z]+)(?![\w-])/;
 
 /**
  * Diz se o arquivo orienta o Claude Code ou é uma spec: é onde um comando pessoal deixaria quem
@@ -145,6 +146,7 @@ describe("impessoalidade: os detectores acusam o que procuram", () => {
     "/qualidade-python",
     "/limpar-branches",
     "/enxugar-memoria",
+    "/enxugar-skill",
     "/retrospectiva",
     "/auditoria-testes",
   ]) {
@@ -164,6 +166,7 @@ describe("impessoalidade: os detectores acusam o que procuram", () => {
       "/spec-nova",
       "/stack_x",
       "/auditoria-",
+      "/enxugar-",
       "docs/qualidade.md",
       "/qualidades",
     ]) {
