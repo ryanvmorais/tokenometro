@@ -6,21 +6,25 @@
  * quando ele é escolhido (RF-05). Pede a contagem de cada campo 150 ms depois da última mudança,
  * a todos os tokenizadores já carregados, para a tabela ficar em dia (RF-10), e descarta a
  * resposta de um pedido velho (ADR-10). Com as duas contagens do escolhido, calcula o imposto e
- * chama as funções de `tela.js`. O texto dos campos só vai aos workers, que rodam na mesma
- * página: nenhuma requisição, log ou armazenamento o leva (RNF-01).
+ * chama as funções de `tela.js`. O quadro do Claude sai da medição gravada e, no texto editado, das
+ * contagens do `o200k_base` (`claude.js`, spec 003). O texto dos campos só vai aos workers, que
+ * rodam na mesma página: nenhuma requisição, log ou armazenamento o leva (RNF-01).
  */
 
 // @ts-check
 
 import { CATALOGO, formatarMegabytes } from "./catalogo.js";
+import { estadoDoClaude } from "./claude.js";
 import { EXEMPLOS } from "./exemplos.js";
 import { calcularImposto } from "./imposto.js";
 import { avisoDoLimite, contarCaracteres, LIMITE, limitarTexto } from "./limite.js";
 import { contagemEmDia } from "./mensagens.js";
+import { MEDICAO_CLAUDE } from "./medicao-claude.js";
 import { ligarMenu } from "./menu.js";
 import { pedacosLegiveis } from "./pedacos.js";
 import {
   agendarTokens,
+  desenharClaude,
   desenharContagem,
   desenharFaixa,
   desenharSeletor,
@@ -129,6 +133,8 @@ const faixa = exigir(".faixa");
 const opcoes = exigir(".seletor .opcoes");
 /** @type {HTMLElement} */
 const resumo = exigir(".resumo");
+/** @type {HTMLElement} */
+const quadroDoClaude = exigir(".claude-quadro");
 /** @type {HTMLButtonElement[]} */
 const botoesDeExemplo = [...document.querySelectorAll(".botoes-exemplo .botao")].map(
   (botao) => /** @type {HTMLButtonElement} */ (botao),
@@ -252,7 +258,26 @@ const desenharResumo = () => {
 };
 
 /**
- * Desenha tudo o que depende do escolhido e dos estados: campos, faixa, seletor e tabela.
+ * Desenha o quadro do Claude (RF-05, RF-06). A estimativa usa o o200k_base, carregado na abertura
+ * e mantido vivo quando outro tokenizador é escolhido, seja qual for o escolhido.
+ *
+ * @returns {void}
+ */
+const desenharQuadroDoClaude = () => {
+  const o200k = estado.tokenizadores.find(({ entrada }) => entrada.id === "o200k_base");
+  const pt = o200k?.contagens.pt ?? null;
+  const en = o200k?.contagens.en ?? null;
+  const contagens =
+    o200k?.situacao === "carregado" && pt !== null && en !== null
+      ? { pt: pt.tokens, en: en.tokens }
+      : null;
+  const textos = { pt: campos.pt.texto.value, en: campos.en.texto.value };
+  desenharClaude(quadroDoClaude, estadoDoClaude(textos, contagens, MEDICAO_CLAUDE, EXEMPLOS));
+};
+
+/**
+ * Desenha tudo o que depende do escolhido e dos estados: campos, faixa, seletor, quadro do Claude
+ * e tabela.
  *
  * @returns {void}
  */
@@ -260,6 +285,7 @@ const desenharTudo = () => {
   for (const campo of CAMPOS) desenharCampo(campo);
   desenharAbertura();
   desenharOpcoes();
+  desenharQuadroDoClaude();
   desenharResumo();
 };
 

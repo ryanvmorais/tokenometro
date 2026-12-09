@@ -779,3 +779,127 @@ export const desenharTabela = (resumo, linhas) => {
   }
   resumo.replaceChildren(...(topo === null ? [] : [topo]), conteudo);
 };
+
+// ---------------------------------------------------------------------------
+// QUADRO DO CLAUDE
+// ---------------------------------------------------------------------------
+
+/** @typedef {import("./claude.js").EstadoDoClaude} EstadoDoClaude */
+
+// O sinal da estimativa, antes de cada número estimado (RF-06).
+const APROXIMADO = "≈";
+
+/**
+ * Escreve uma data `AAAA-MM-DD` como se lê no Brasil.
+ *
+ * @param {string} data A data.
+ * @returns {string} "08/12/2026", por exemplo.
+ */
+export const formatarData = (data) => data.split("-").reverse().join("/");
+
+/**
+ * Escreve a situação do quadro, ao lado do nome "Claude".
+ *
+ * @param {EstadoDoClaude} estado O estado do quadro.
+ * @returns {string} De onde vêm os números, ou por que não há números.
+ */
+const situacaoDoClaude = ({ estado, data, margem }) => {
+  if (estado === "estimado" || estado === "espera") {
+    return `estimativa no seu navegador · margem ±${formatarNumero(margem)}%`;
+  }
+  return `medido pela API da Anthropic em ${formatarData(data)}`;
+};
+
+/**
+ * Escreve a nota abaixo das gerações, ou nada.
+ *
+ * @param {EstadoDoClaude} estado O estado do quadro.
+ * @returns {string | null} A nota, ou `null` quando o quadro não a tem.
+ */
+const notaDoClaude = ({ estado }) => {
+  switch (estado) {
+    case "estimado":
+      return (
+        "O Claude não publica o tokenizador. No seu texto, a contagem é estimada a partir do " +
+        "o200k_base; nos seis exemplos, é a medida pela API."
+      );
+    case "espera":
+      return "A estimativa aparece quando o o200k_base terminar de carregar.";
+    default:
+      return null;
+  }
+};
+
+/**
+ * Cria a linha de uma geração: o nome, o imposto e as barras PT × EN.
+ *
+ * @param {Document} documento O documento.
+ * @param {import("./claude.js").GeracaoNoQuadro} geracao A geração.
+ * @param {boolean} estimado Se os números levam o "≈".
+ * @returns {HTMLElement} O `.claude-geracao`.
+ */
+const criarGeracao = (documento, geracao, estimado) => {
+  const sinal = estimado ? APROXIMADO : "";
+  const topo = criar(documento, "p", ["claude-geracao-topo"]);
+  topo.append(
+    criar(documento, "span", ["claude-geracao-nome"], geracao.nome),
+    criar(documento, "b", ["claude-imposto"], sinal + leituraDoImposto(geracao.imposto)),
+  );
+
+  const bloco = criar(documento, "div", ["claude-geracao"]);
+  bloco.append(topo);
+  for (const rotulo of ["Português", "Inglês"]) {
+    const trilho = criar(documento, "span", ["comp-trilho"]);
+    trilho.setAttribute("aria-hidden", "true");
+    const linha = criar(documento, "div", ["comp-linha"]);
+    linha.append(
+      criar(documento, "span", ["comp-rotulo"], rotulo),
+      trilho,
+      criar(documento, "b", ["comp-numero"]),
+    );
+    bloco.append(linha);
+  }
+
+  // As barras e os números saem do mesmo desenho da faixa; o "≈" entra depois, no número.
+  desenharComparacao(bloco, { pt: geracao.pt, en: geracao.en });
+  if (estimado) {
+    for (const numero of bloco.querySelectorAll(".comp-numero")) {
+      numero.textContent = APROXIMADO + (numero.textContent ?? "");
+    }
+  }
+  return bloco;
+};
+
+/**
+ * Desenha o quadro do Claude (RF-05, RF-06): a situação, as gerações com as barras e a nota.
+ * Escondido quando um dos campos está vazio. Todo texto entra por `textContent`.
+ *
+ * @param {HTMLElement} quadro O `.claude-quadro`, com `.claude-situacao`, `.claude-geracoes` e
+ *   `.claude-nota`.
+ * @param {EstadoDoClaude} estado O que mostrar, de `estadoDoClaude`.
+ * @returns {void}
+ */
+export const desenharClaude = (quadro, estado) => {
+  quadro.hidden = estado.estado === "oculto";
+  if (quadro.hidden) return;
+
+  const documento = quadro.ownerDocument;
+  const situacao = quadro.querySelector(".claude-situacao");
+  if (situacao !== null) situacao.textContent = situacaoDoClaude(estado);
+
+  const geracoes = /** @type {HTMLElement | null} */ (quadro.querySelector(".claude-geracoes"));
+  if (geracoes !== null) {
+    const estimado = estado.estado === "estimado";
+    geracoes.replaceChildren(
+      ...estado.geracoes.map((geracao) => criarGeracao(documento, geracao, estimado)),
+    );
+    geracoes.hidden = estado.geracoes.length === 0;
+  }
+
+  const nota = /** @type {HTMLElement | null} */ (quadro.querySelector(".claude-nota"));
+  if (nota !== null) {
+    const texto = notaDoClaude(estado);
+    nota.textContent = texto ?? "";
+    nota.hidden = texto === null;
+  }
+};

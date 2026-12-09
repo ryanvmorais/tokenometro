@@ -17,6 +17,7 @@ import { CATALOGO, formatarMegabytes } from "../public/js/catalogo.js";
 import { calcularImposto } from "../public/js/imposto.js";
 import {
   agendarTokens,
+  desenharClaude,
   desenharComparacao,
   desenharContagem,
   desenharFaixa,
@@ -24,6 +25,7 @@ import {
   desenharSeletor,
   desenharTabela,
   desenharTokens,
+  formatarData,
   larguraDaBarra,
   posicaoDoPonteiro,
 } from "../public/js/tela.js";
@@ -869,5 +871,155 @@ describe("desenharTabela", () => {
     assert.equal(larguraDaBarra(calcularImposto(125, 100)), 50);
     assert.equal(larguraDaBarra(calcularImposto(150, 100)), 100);
     assert.equal(larguraDaBarra(calcularImposto(100, 100)), 0);
+  });
+});
+
+describe("desenharClaude", () => {
+  // O quadro como o `index.html` o traz.
+  const QUADRO =
+    '<div class="claude-quadro" role="group" aria-labelledby="t" hidden>' +
+    '<div class="claude-cabeca"><h3 id="t">Claude</h3><span class="claude-situacao"></span></div>' +
+    '<div class="claude-geracoes"></div><p class="claude-nota" hidden></p></div>';
+
+  /**
+   * Monta um estado do quadro.
+   *
+   * @param {import("../public/js/claude.js").SituacaoDoClaude} estado A situação.
+   * @param {[string, number, number][]} [geracoes] Nome, PT e EN de cada geração.
+   * @returns {import("../public/js/claude.js").EstadoDoClaude} O estado.
+   */
+  const estadoDoQuadro = (estado, geracoes = []) => ({
+    estado,
+    data: "2026-12-08",
+    margem: 15,
+    geracoes: geracoes.map(([nome, pt, en]) => ({
+      nome,
+      pt,
+      en,
+      imposto: calcularImposto(pt, en),
+    })),
+  });
+
+  /**
+   * Lê o que o quadro mostra: a situação, cada geração (nome, imposto e números) e a nota.
+   *
+   * @param {HTMLElement} quadro O quadro.
+   * @returns {object} O texto de cada parte.
+   */
+  const ler = (quadro) => ({
+    situacao: achar(quadro, ".claude-situacao").textContent,
+    geracoes: [...quadro.querySelectorAll(".claude-geracao")].map((geracao) => [
+      achar(geracao, ".claude-geracao-nome").textContent,
+      achar(geracao, ".claude-imposto").textContent,
+      [...geracao.querySelectorAll(".comp-linha")].map((linha) => [
+        achar(linha, ".comp-rotulo").textContent,
+        achar(linha, ".comp-numero").textContent,
+      ]),
+    ]),
+    geracoesVisiveis: !achar(quadro, ".claude-geracoes").hidden,
+    nota: achar(quadro, ".claude-nota").hidden ? null : achar(quadro, ".claude-nota").textContent,
+  });
+
+  it("some com um campo vazio e aparece com os números medidos, sem o ≈", () => {
+    const quadro = achar(documento(QUADRO), ".claude-quadro");
+    desenharClaude(quadro, estadoDoQuadro("oculto"));
+    assert.equal(quadro.hidden, true);
+
+    // Controle: com os dois campos, o quadro aparece.
+    desenharClaude(quadro, estadoDoQuadro("medido", [["Claude 4.7 em diante", 121, 92]]));
+    assert.equal(quadro.hidden, false);
+    assert.deepEqual(ler(quadro), {
+      situacao: "medido pela API da Anthropic em 08/12/2026",
+      geracoes: [
+        [
+          "Claude 4.7 em diante",
+          "+32%",
+          [
+            ["Português", "121"],
+            ["Inglês", "92"],
+          ],
+        ],
+      ],
+      geracoesVisiveis: true,
+      nota: null,
+    });
+  });
+
+  it("desenha as barras de cada geração como a comparação da faixa", () => {
+    const quadro = achar(documento(QUADRO), ".claude-quadro");
+    desenharClaude(quadro, estadoDoQuadro("medido", [["Nova", 120, 90]]));
+
+    const [pt, en] = quadro.querySelectorAll(".comp-linha");
+    assert.equal(
+      achar(/** @type {Element} */ (pt), ".comp-trilho").getAttribute("aria-hidden"),
+      "true",
+    );
+    assert.equal(achar(/** @type {Element} */ (pt), ".comp-base").style.width, "75%");
+    assert.equal(achar(/** @type {Element} */ (pt), ".comp-excesso").style.width, "25%");
+    assert.equal(en?.querySelector(".comp-excesso"), null);
+  });
+
+  it("põe o ≈ em cada número estimado, com a margem e a nota", () => {
+    const quadro = achar(documento(QUADRO), ".claude-quadro");
+    desenharClaude(
+      quadro,
+      estadoDoQuadro("estimado", [
+        ["Nova", 1240, 1000],
+        ["Antiga", 9, 10],
+      ]),
+    );
+
+    assert.deepEqual(ler(quadro), {
+      situacao: "estimativa no seu navegador · margem ±15%",
+      geracoes: [
+        [
+          "Nova",
+          "≈+24%",
+          [
+            ["Português", "≈1.240"],
+            ["Inglês", "≈1.000"],
+          ],
+        ],
+        [
+          "Antiga",
+          "≈−10%",
+          [
+            ["Português", "≈9"],
+            ["Inglês", "≈10"],
+          ],
+        ],
+      ],
+      geracoesVisiveis: true,
+      nota:
+        "O Claude não publica o tokenizador. No seu texto, a contagem é estimada a partir do " +
+        "o200k_base; nos seis exemplos, é a medida pela API.",
+    });
+  });
+
+  it("na espera do o200k_base, esconde as gerações e diz o motivo na nota", () => {
+    const quadro = achar(documento(QUADRO), ".claude-quadro");
+    // Antes, um estado com números: o seguinte precisa apagá-los.
+    desenharClaude(quadro, estadoDoQuadro("medido", [["Nova", 12, 10]]));
+
+    desenharClaude(quadro, estadoDoQuadro("espera"));
+    assert.deepEqual(ler(quadro), {
+      situacao: "estimativa no seu navegador · margem ±15%",
+      geracoes: [],
+      geracoesVisiveis: false,
+      nota: "A estimativa aparece quando o o200k_base terminar de carregar.",
+    });
+  });
+
+  it("escreve o nome da geração como texto, nunca como marcação", () => {
+    const quadro = achar(documento(QUADRO), ".claude-quadro");
+    for (const marcacao of MARCACAO) {
+      desenharClaude(quadro, estadoDoQuadro("medido", [[marcacao, 2, 1]]));
+      assert.equal(achar(quadro, ".claude-geracao-nome").textContent, marcacao);
+      assert.equal(quadro.querySelector("script, img"), null);
+    }
+  });
+
+  it("escreve a data no formato brasileiro", () => {
+    assert.equal(formatarData("2026-12-08"), "08/12/2026");
   });
 });

@@ -751,6 +751,102 @@ details[open] > .menu-botao::before {
   gap: 8px;
 }
 
+/* O quadro do Claude (RF-05, RF-06), abaixo dos exemplos: as duas gerações, cada uma com as
+   barras PT × EN no desenho da comparação da faixa, sobre o fundo claro. As larguras das barras
+   saem de `desenharComparacao`, em js/tela.js. */
+.claude-bloco {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.claude-quadro {
+  padding: 16px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+
+.claude-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.claude-nome {
+  margin: 0;
+  font-size: var(--fs-destaque);
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.claude-situacao {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-apoio);
+}
+
+.claude-geracoes {
+  display: grid;
+  gap: 20px;
+}
+
+.claude-geracao {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.claude-geracao-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.claude-geracao-nome {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-apoio);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.claude-imposto {
+  font-family: var(--fonte-mono);
+  font-size: var(--fs-bloco);
+  white-space: nowrap;
+}
+
+/* O número leva o "≈" e passa de 3 caracteres: a coluna é mais larga que a da faixa. */
+.claude-bloco .comp-linha {
+  grid-template-columns: 6.5em minmax(0, 1fr) 5.5ch;
+}
+
+.claude-bloco .comp-numero {
+  white-space: nowrap;
+}
+
+.claude-nota {
+  font-size: var(--fs-apoio);
+  max-width: 70ch;
+}
+
+.claude-quadro .comp-rotulo,
+.claude-quadro .claude-situacao,
+.claude-quadro .claude-geracao-nome,
+.claude-quadro .claude-nota {
+  color: var(--apoio);
+}
+
+.claude-quadro .comp-trilho {
+  background: var(--trilho);
+}
+
+.claude-quadro .comp-excesso {
+  background: repeating-linear-gradient(135deg, var(--barra) 0 3px, var(--trilho) 3px 6px);
+}
+
 .campo {
   display: grid;
   gap: 8px;
@@ -1479,6 +1575,15 @@ details[open] > .menu-botao::before {
   .botoes-exemplo {
     display: flex;
     flex-wrap: wrap;
+  }
+
+  .claude-geracoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 48px;
+  }
+
+  .claude-quadro {
+    padding: 20px 24px;
   }
 
   /* Quatro passos em 2 × 2: em quatro colunas, cada uma teria uns 30 caracteres por linha. */
