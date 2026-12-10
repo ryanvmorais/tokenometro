@@ -90,7 +90,7 @@ Um worker de módulo por tokenizador (ADR-4), criado quando o tokenizador é esc
 - Espera 150 ms depois da última tecla antes de pedir a contagem (ADR-10). Cada pedido leva um `seq` crescente por campo, e uma resposta com `seq` menor que o último enviado é descartada.
 - Cada campo é contado por todos os tokenizadores já carregados, para manter a tabela atualizada (RF-10).
 - Com as duas contagens do tokenizador escolhido, chama `calcularImposto` e as funções de `tela.js`.
-- Os anúncios para leitor de tela ficam em regiões `aria-live="polite"`: a frase do imposto e a contagem de cada campo (RNF-06).
+- Os anúncios para leitor de tela ficam em regiões `aria-live="polite"`: a frase do imposto e o anúncio da contagem de cada campo (RNF-06). O anúncio sai só com a contagem do texto atual: ela guarda o `seq` do pedido que a gerou, e nenhuma mudança pode estar à espera dos 150 ms. Sai uma vez por tokenizador e pedido, e o campo vazio, uma vez por pedido.
 
 ### Lógica pura
 
@@ -228,7 +228,7 @@ No celular, a mesma ordem numa coluna só.
 - **Campos:**
   - rótulo "Português" ou "Inglês" no tamanho de bloco;
   - área de texto com 132 px de altura mínima, respiro de 12 px, borda de 2 px `--borda-campo` e raio de 6 px;
-  - contagem em 14 px ("**69 tokens** · 266 caracteres");
+  - contagem em 14 px ("**69 tokens** · 266 caracteres"). Ela não é região viva: muda os caracteres a cada tecla e os tokens só quando a contagem chega, e o leitor de tela falava o número velho. Logo abaixo, uma região `aria-live` só para o leitor (`.so-leitor`), vazia desde o carregamento, recebe "Português: 69 tokens, 266 caracteres" com a contagem em dia e fica vazia sem ela (vocabulário carregando ou em falha, ou mudança ainda não contada);
   - aviso de limite em 14 px, com borda de 2 px `--texto` ("Este campo aceita até 10.000 caracteres: 1.240 ficaram de fora."). Ele é uma região `role="status"` que existe vazia desde o carregamento, para o leitor de tela anunciar o texto que chega nela, e descreve o campo (`aria-describedby`); vazio, sai da vista sem ocupar lugar;
   - caixa dos tokens em mono 16 px, com respiro de 12 px, borda de 1 px `--linha-forte`, raio de 6 px e altura mínima de 88 px. Os blocos quebram linha, com 6 px entre as linhas e 2 px entre os blocos.
 - **Blocos de token:**
@@ -266,6 +266,7 @@ No celular, a mesma ordem numa coluna só.
 - Foco: contorno de 3 px em `--texto`, afastado 2 px. Sobre o grafite, o contorno é `--sobre-instrumento`.
 - Em `forced-colors: active`, os blocos de token, as opções e os botões ganham borda `CanvasText`; o marcado e o pressionado ganham contorno `Highlight`. O fundo grafite vira a cor de fundo do sistema: no mostrador, os rótulos, o eixo, o arco de fundo, as marcas longas e o ponteiro passam a `CanvasText`, e as marcas curtas e o arco do valor seguem em `--sinal`. As barras e os trilhos das comparações e da tabela mantêm as cores (`forced-color-adjust: none`), porque a cor é o próprio desenho.
 - O ponteiro só anima com `prefers-reduced-motion: no-preference` (transição de 300 ms).
+- Leitor de tela: partes que a tela mostra separadas, em `<span>` lado a lado numa grade ou num flex (família, nome, apoio e selo do cartão; nome e apoio na primeira coluna da tabela), chegam coladas na leitura pelas setas. Entre elas vai um espaço sem quebra num `.so-leitor`, que não ocupa lugar na grade; o espaço comum e `display: block` não as separam no NVDA.
 
 ## Interfaces
 
