@@ -24,6 +24,7 @@ import { ligarMenu } from "./menu.js";
 import { pedacosLegiveis } from "./pedacos.js";
 import {
   agendarTokens,
+  anunciarContagem,
   desenharClaude,
   desenharContagem,
   desenharFaixa,
@@ -49,6 +50,7 @@ const CAMPOS = ["pt", "en"];
  * @typedef {object} ContagemDoCampo
  * @property {number} tokens Quantos tokens.
  * @property {Pedaco[]} pedacos Os pedaços legíveis.
+ * @property {number} seq O `seq` do pedido que a gerou: igual ao do campo, ela é do texto atual.
  */
 
 /**
@@ -63,7 +65,9 @@ const CAMPOS = ["pt", "en"];
 /**
  * @typedef {object} ElementosDoCampo
  * @property {HTMLTextAreaElement} texto A área de texto.
+ * @property {string} rotulo O nome do campo, como o `<label>` o mostra.
  * @property {HTMLElement} contagem A linha "69 tokens · 266 caracteres".
+ * @property {HTMLElement} anuncio A região que anuncia a contagem ao leitor de tela.
  * @property {HTMLElement} aviso O aviso do limite.
  * @property {HTMLElement} tokens A caixa dos tokens.
  */
@@ -116,13 +120,17 @@ const exigir = (seletor) => {
 const campos = {
   pt: {
     texto: exigir("#campo-pt"),
+    rotulo: "Português",
     contagem: exigir(".texto-pt .contagem"),
+    anuncio: exigir(".texto-pt .anuncio"),
     aviso: exigir(".texto-pt .aviso"),
     tokens: exigir(".texto-pt .tokens"),
   },
   en: {
     texto: exigir("#campo-en"),
+    rotulo: "Inglês",
     contagem: exigir(".texto-en .contagem"),
+    anuncio: exigir(".texto-en .anuncio"),
     aviso: exigir(".texto-en .aviso"),
     tokens: exigir(".texto-en .tokens"),
   },
@@ -160,26 +168,47 @@ const semTokens = (motivo) =>
 /**
  * Desenha a contagem e os tokens de um campo pelo tokenizador escolhido. Sem contagem dele, o
  * campo mostra o estado, nunca a contagem de outro tokenizador (RF-05). A contagem muda na hora,
- * e os blocos, depois do próximo quadro (`agendarTokens`, RNF-03).
+ * e os blocos, depois do próximo quadro (`agendarTokens`, RNF-03). O leitor de tela ouve a
+ * contagem só quando ela é do texto atual (`anunciarContagem`, RNF-06).
  *
  * @param {Campo} campo O campo.
  * @returns {void}
  */
 const desenharCampo = (campo) => {
-  const { texto, contagem, tokens } = campos[campo];
-  const { situacao, contagens } = estado.escolhido;
+  const { texto, rotulo, contagem, anuncio, tokens } = campos[campo];
+  const { entrada, situacao, contagens } = estado.escolhido;
   const caracteres = contarCaracteres(texto.value);
   const atual = contagens[campo];
+  const seq = estado.seq[campo];
+  // Uma mudança à espera dos 150 ms ainda não foi contada: até ela ser, nada é anunciado.
+  const semEspera = estado.esperas[campo] === undefined;
 
   if (texto.value === "") {
     desenharContagem(contagem, 0, 0);
     agendarTokens(tokens, semTokens("vazio"));
+    // O campo vazio tem 0 tokens em qualquer tokenizador: a chave não leva o nome dele, e trocar
+    // de tokenizador não repete o anúncio.
+    anunciarContagem(
+      anuncio,
+      semEspera ? { chave: `vazio:${seq}`, rotulo, tokens: 0, caracteres: 0 } : null,
+    );
   } else if (situacao !== "carregado") {
     desenharContagem(contagem, null, caracteres);
     agendarTokens(tokens, semTokens(situacao === "erro" ? "erro" : "carregando"));
+    // O estado do vocabulário já é anunciado pela frase da faixa.
+    anunciarContagem(anuncio, null);
   } else if (atual !== null) {
     desenharContagem(contagem, atual.tokens, caracteres);
     agendarTokens(tokens, atual.pedacos);
+    // A linha visível pode juntar os tokens do texto anterior aos caracteres do atual; o anúncio
+    // espera a contagem do texto atual.
+    const emDia = semEspera && atual.seq === seq;
+    anunciarContagem(
+      anuncio,
+      emDia ? { chave: `${entrada.id}:${seq}`, rotulo, tokens: atual.tokens, caracteres } : null,
+    );
+  } else {
+    anunciarContagem(anuncio, null);
   }
 };
 
@@ -304,7 +333,7 @@ const desenharTudo = () => {
 const pedirContagem = (tokenizador, campo) => {
   const texto = campos[campo].texto.value;
   if (texto === "") {
-    tokenizador.contagens[campo] = { tokens: 0, pedacos: [] };
+    tokenizador.contagens[campo] = { tokens: 0, pedacos: [], seq: estado.seq[campo] };
     return;
   }
   if (tokenizador.situacao !== "carregado" || tokenizador.worker === null) return;
@@ -323,6 +352,8 @@ const pedirContagem = (tokenizador, campo) => {
  */
 const contar = (campo) => {
   clearTimeout(estado.esperas[campo]);
+  // Sem espera pendente, o anúncio sabe que a próxima contagem é do texto atual.
+  estado.esperas[campo] = undefined;
   estado.seq[campo] += 1;
   for (const tokenizador of estado.tokenizadores) pedirContagem(tokenizador, campo);
   desenharTudo();
@@ -379,6 +410,7 @@ const receber =
         tokenizador.contagens[resposta.campo] = {
           tokens: resposta.fronteiras.length,
           pedacos: pedacosLegiveis(resposta.bytes, resposta.fronteiras),
+          seq: resposta.seq,
         };
         desenharTudo();
         return;

@@ -213,7 +213,8 @@
             </button>
           </div>
           <!-- O quadro do Claude: `desenharClaude`, em js/tela.js, preenche a situação, as
-               gerações e a nota, e o esconde com um campo vazio. -->
+               gerações e a nota, e o esconde com um campo vazio. O espaço sem quebra depois da
+               situação a separa, para o leitor de tela, do nome da primeira geração. -->
           <div
             class="claude-bloco claude-quadro"
             role="group"
@@ -222,7 +223,7 @@
           >
             <div class="claude-cabeca">
               <h3 id="t-claude-quadro" class="claude-nome">Claude</h3>
-              <span class="claude-situacao"></span>
+              <span class="claude-situacao"></span><span class="so-leitor">&nbsp;</span>
             </div>
             <div class="claude-geracoes"></div>
             <p class="claude-nota" hidden></p>
@@ -233,7 +234,10 @@
         <!-- SEÇÃO: CAMPOS (`pagina.js` conta; `desenharTokens` e `desenharContagem` desenham).
              O aviso do limite é uma região `role="status"` vazia desde o carregamento: o leitor
              de tela anuncia o texto que chega nela, o que não acontece com uma que nasce junto
-             com o texto. -->
+             com o texto. Pelo mesmo motivo, a contagem é anunciada numa região à parte, vazia e
+             só para o leitor (`anunciarContagem`), que recebe a contagem em dia: a linha visível
+             muda os caracteres na hora e os tokens depois, e como região viva falava o número
+             velho. -->
         <section class="campo texto-pt">
           <label for="campo-pt">Português</label>
           <textarea
@@ -242,7 +246,8 @@
             placeholder="Escreva ou cole um texto em português"
             aria-describedby="aviso-pt"
           ></textarea>
-          <p class="contagem" aria-live="polite"><strong>— tokens</strong> · 0 caracteres</p>
+          <p class="contagem"><strong>— tokens</strong> · 0 caracteres</p>
+          <p class="so-leitor anuncio" aria-live="polite"></p>
           <p class="aviso" id="aviso-pt" role="status"></p>
           <div class="tokens" role="group" aria-label="Tokens do texto em português">
             <p class="tokens-vazio">
@@ -258,7 +263,8 @@
             placeholder="Escreva ou cole o mesmo texto em inglês"
             aria-describedby="aviso-en"
           ></textarea>
-          <p class="contagem" aria-live="polite"><strong>— tokens</strong> · 0 caracteres</p>
+          <p class="contagem"><strong>— tokens</strong> · 0 caracteres</p>
+          <p class="so-leitor anuncio" aria-live="polite"></p>
           <p class="aviso" id="aviso-en" role="status"></p>
           <div class="tokens" role="group" aria-label="Tokens do texto em inglês">
             <p class="tokens-vazio">
