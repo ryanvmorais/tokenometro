@@ -364,6 +364,34 @@ describe("index.html", async () => {
       assert.equal(aviso.closest(".campo"), campo.closest(".campo"), campo.id);
     }
   });
+
+  // A linha visível muda os caracteres na hora e os tokens só quando a contagem chega: como
+  // região viva, ela fazia o leitor de tela falar o número velho. O anúncio fica numa região à
+  // parte, só para o leitor, que o script preenche com a contagem em dia (RNF-06).
+  it("a contagem visível não é região viva; cada campo anuncia numa região vazia, só para o leitor (RNF-06)", () => {
+    const { document } = parseHTML(html);
+    const secoes = [...document.querySelectorAll(".campo")];
+
+    assert.equal(secoes.length, 2);
+    for (const secao of secoes) {
+      const contagem = secao.querySelector(".contagem");
+      assert.ok(contagem, "sem a linha de contagem");
+      assert.equal(contagem.getAttribute("aria-live"), null);
+      const anuncio = contagem.nextElementSibling;
+      assert.deepEqual(
+        [anuncio?.className, anuncio?.getAttribute("aria-live"), anuncio?.textContent],
+        ["so-leitor anuncio", "polite", ""],
+      );
+    }
+  });
+
+  it("a situação do Claude chega ao leitor de tela separada da primeira geração", () => {
+    const { document } = parseHTML(html);
+    const separador = document.querySelector(".claude-situacao")?.nextElementSibling;
+
+    assert.equal(separador?.className, "so-leitor");
+    assert.equal(separador?.textContent, "\u00a0");
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -17,6 +17,7 @@ import { CATALOGO, formatarMegabytes } from "../public/js/catalogo.js";
 import { calcularImposto } from "../public/js/imposto.js";
 import {
   agendarTokens,
+  anunciarContagem,
   desenharClaude,
   desenharComparacao,
   desenharContagem,
@@ -64,6 +65,18 @@ const simples = (textos) => textos.map((texto) => ({ texto, tokens: 1, parcial: 
 
 // Marcação escrita para o teste: se virasse nó, rodaria código.
 const MARCACAO = ['<script>alert("x")</script>', '<img src="x" onerror="alert(1)">'];
+
+// O espaço sem quebra que separa, para o leitor de tela, partes que a tela mostra separadas.
+const ESPACO = "\u00a0";
+
+/**
+ * Lista o texto de cada `.so-leitor` dentro de um elemento.
+ *
+ * @param {ParentNode} raiz Onde buscar.
+ * @returns {string[]} O texto de cada um, na ordem do documento.
+ */
+const soLeitor = (raiz) =>
+  [...raiz.querySelectorAll(".so-leitor")].map((elemento) => elemento.textContent ?? "");
 
 describe("desenharTokens", () => {
   it("um bloco por pedaço, na ordem, com as cores alternadas", () => {
@@ -318,6 +331,66 @@ describe("desenharContagem", () => {
     desenharContagem(linha, null, 266);
 
     assert.equal(linha.textContent, "— tokens · 266 caracteres");
+  });
+});
+
+describe("anunciarContagem", () => {
+  const regiao = () =>
+    achar(documento('<p class="so-leitor anuncio" aria-live="polite"></p>'), ".anuncio");
+
+  /**
+   * Monta um anúncio do campo em português.
+   *
+   * @param {string} chave Quem contou e qual pedido.
+   * @param {number} tokens Os tokens.
+   * @param {number} caracteres Os caracteres.
+   * @returns {import("../public/js/tela.js").AnuncioDaContagem} O anúncio.
+   */
+  const anuncio = (chave, tokens, caracteres) => ({
+    chave,
+    rotulo: "Português",
+    tokens,
+    caracteres,
+  });
+
+  it("diz o campo, os tokens e os caracteres, no singular e com o milhar", () => {
+    const linha = regiao();
+
+    anunciarContagem(linha, anuncio("a:1", 70, 267));
+    assert.equal(linha.textContent, "Português: 70 tokens, 267 caracteres");
+
+    anunciarContagem(linha, { ...anuncio("a:2", 1, 1), rotulo: "Inglês" });
+    assert.equal(linha.textContent, "Inglês: 1 token, 1 caractere");
+
+    anunciarContagem(linha, anuncio("a:3", 2489, 10000));
+    assert.equal(linha.textContent, "Português: 2.489 tokens, 10.000 caracteres");
+  });
+
+  it("a mesma chave não anuncia de novo; controle: outra chave, com o mesmo número, anuncia", () => {
+    const linha = regiao();
+    anunciarContagem(linha, anuncio("o200k_base:7", 70, 267));
+    const anunciado = linha.firstChild;
+
+    // Cada resposta de worker redesenha a página: o mesmo pedido não pode ser falado de novo.
+    anunciarContagem(linha, anuncio("o200k_base:7", 70, 267));
+    assert.equal(linha.firstChild, anunciado);
+
+    // Outro tokenizador com a mesma contagem: o texto é o mesmo, mas o nó é novo e é falado.
+    anunciarContagem(linha, anuncio("cl100k_base:7", 70, 267));
+    assert.notEqual(linha.firstChild, anunciado);
+    assert.equal(linha.textContent, "Português: 70 tokens, 267 caracteres");
+  });
+
+  it("sem contagem em dia, esvazia; a mesma chave, depois, volta a ser anunciada", () => {
+    const linha = regiao();
+    anunciarContagem(linha, anuncio("o200k_base:7", 70, 267));
+
+    anunciarContagem(linha, null);
+    assert.equal(linha.textContent, "");
+    assert.equal(linha.childNodes.length, 0);
+
+    anunciarContagem(linha, anuncio("o200k_base:7", 70, 267));
+    assert.equal(linha.textContent, "Português: 70 tokens, 267 caracteres");
   });
 });
 
@@ -720,6 +793,22 @@ describe("desenharSeletor", () => {
     );
   });
 
+  it("as partes do cartão chegam separadas ao leitor de tela, também o selo", () => {
+    const caixa = opcoes();
+
+    desenharSeletor(caixa, [opcao({}), opcao({ id: "outro", selo: "Selo da licença" })]);
+
+    assert.deepEqual(
+      [...caixa.querySelectorAll(".opcao")].map((cartao) => cartao.textContent),
+      [
+        `OpenAI${ESPACO}o200k_base${ESPACO}GPT-4o, GPT-4.1 e GPT-5 · 1,0 MB para baixar`,
+        `OpenAI${ESPACO}o200k_base${ESPACO}GPT-4o, GPT-4.1 e GPT-5 · 1,0 MB para baixar` +
+          `${ESPACO}Selo da licença`,
+      ],
+    );
+    assert.deepEqual(soLeitor(caixa), [ESPACO, ESPACO, ESPACO, ESPACO, ESPACO]);
+  });
+
   it("o selo aparece só no cartão que o tem", () => {
     const caixa = opcoes();
 
@@ -815,7 +904,11 @@ describe("desenharTabela", () => {
 
     desenharTabela(secao, [O200K]);
 
-    assert.deepEqual(celulas(secao), [["o200k_baseOpenAI · GPT-4o", "69", "61", "1,13×", "+13%"]]);
+    assert.deepEqual(celulas(secao), [
+      [`o200k_base${ESPACO}OpenAI · GPT-4o`, "69", "61", "1,13×", "+13%"],
+    ]);
+    // O espaço entre o nome e o apoio fica só para o leitor de tela: a tela os mostra em linhas.
+    assert.deepEqual(soLeitor(achar(secao, "tbody th")), [ESPACO]);
     // A barra aparece duas vezes: na coluna (desktop) e na linha própria (celular).
     assert.deepEqual(larguras(secao), ["26%", "26%"]);
     assert.equal(achar(secao, ".linha-bala").getAttribute("aria-hidden"), "true");
@@ -831,7 +924,7 @@ describe("desenharTabela", () => {
     desenharTabela(secao, [O200K, CL100K]);
     assert.deepEqual(
       celulas(secao).map(([nome]) => nome),
-      ["o200k_baseOpenAI · GPT-4o", "cl100k_baseOpenAI · GPT-4"],
+      [`o200k_base${ESPACO}OpenAI · GPT-4o`, `cl100k_base${ESPACO}OpenAI · GPT-4`],
     );
     assert.deepEqual(celulas(secao)[1]?.slice(1), ["83", "62", "1,34×", "+34%"]);
   });
@@ -1008,6 +1101,24 @@ describe("desenharClaude", () => {
       geracoesVisiveis: false,
       nota: "A estimativa aparece quando o o200k_base terminar de carregar.",
     });
+  });
+
+  it("o nome da geração e o imposto chegam separados ao leitor de tela", () => {
+    const quadro = achar(documento(QUADRO), ".claude-quadro");
+
+    desenharClaude(
+      quadro,
+      estadoDoQuadro("medido", [
+        ["Nova", 120, 90],
+        ["Antiga", 9, 10],
+      ]),
+    );
+
+    assert.deepEqual(
+      [...quadro.querySelectorAll(".claude-geracao-topo")].map((topo) => topo.textContent),
+      [`Nova${ESPACO}+33%`, `Antiga${ESPACO}−10%`],
+    );
+    assert.deepEqual(soLeitor(achar(quadro, ".claude-geracoes")), [ESPACO, ESPACO]);
   });
 
   it("escreve o nome da geração como texto, nunca como marcação", () => {

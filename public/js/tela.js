@@ -56,6 +56,19 @@ const criar = (documento, etiqueta, classes = [], texto) => {
 };
 
 /**
+ * Cria o espaço que separa, para o leitor de tela, partes que a tela mostra separadas.
+ *
+ * Partes em `<span>` lado a lado, dentro de uma grade ou de um flex, chegam coladas ao leitor de
+ * tela na leitura pelas setas ("OpenAIo200k_base"). O espaço comum entre elas some com o
+ * leiaute; o sem quebra, num `.so-leitor`, fica, e não ocupa lugar na grade (`position:
+ * absolute`).
+ *
+ * @param {Document} documento O documento dono do elemento.
+ * @returns {HTMLElement} O `<span class="so-leitor">` com um espaço sem quebra.
+ */
+const separar = (documento) => criar(documento, "span", ["so-leitor"], "\u00a0");
+
+/**
  * Põe num bloco o texto de um pedaço, com o sinal de cada espaço, quebra de linha e tabulação.
  *
  * O sinal (`·`, `↵`, `→`) é o que se vê, escondido do leitor de tela; o caractere real fica ao
@@ -206,6 +219,46 @@ export const desenharContagem = (linha, tokens, caracteres) => {
   // repetir o anúncio.
   if (linha.textContent === forte + resto) return;
   linha.replaceChildren(criar(linha.ownerDocument, "strong", [], forte), resto);
+};
+
+/**
+ * @typedef {object} AnuncioDaContagem
+ * @property {string} chave Quem contou e qual pedido ("o200k_base:7"): o mesmo anúncio não é
+ *   falado duas vezes, e o de outro tokenizador é, mesmo com o mesmo número.
+ * @property {string} rotulo O campo, como a página o mostra: "Português" ou "Inglês".
+ * @property {number} tokens Os tokens do texto contado.
+ * @property {number} caracteres Os caracteres do mesmo texto.
+ */
+
+// A chave do último anúncio de cada região. Cada resposta de worker redesenha a página, e
+// escrever de novo o mesmo texto faria o leitor de tela repeti-lo.
+/** @type {WeakMap<HTMLElement, string>} */
+const anunciados = new WeakMap();
+
+/**
+ * Anuncia ao leitor de tela a contagem de um campo: "Português: 70 tokens, 267 caracteres".
+ *
+ * A região é `aria-live` e fica fora da vista (`.so-leitor`). Ela só recebe a contagem em dia,
+ * com os tokens e os caracteres do mesmo texto; enquanto a contagem não chega, fica vazia, e
+ * esvaziar não é falado. A linha visível não é região viva: ela muda os caracteres a cada tecla
+ * e os tokens só depois, e o leitor falava o número velho (RNF-06).
+ *
+ * @param {HTMLElement} regiao O `.anuncio` do campo.
+ * @param {AnuncioDaContagem | null} anuncio A contagem em dia, ou `null` sem ela.
+ * @returns {void}
+ */
+export const anunciarContagem = (regiao, anuncio) => {
+  if (anuncio === null) {
+    anunciados.delete(regiao);
+    if (regiao.childNodes.length > 0) regiao.replaceChildren();
+    return;
+  }
+  if (anunciados.get(regiao) === anuncio.chave) return;
+  anunciados.set(regiao, anuncio.chave);
+  const { rotulo, tokens, caracteres } = anuncio;
+  regiao.replaceChildren(
+    `${rotulo}: ${quantos(tokens, "token")}, ${quantos(caracteres, "caractere")}`,
+  );
 };
 
 // ---------------------------------------------------------------------------
@@ -593,10 +646,14 @@ const criarCartao = (documento, opcao) => {
   cartao.append(
     radio,
     criar(documento, "span", ["opcao-familia"], opcao.familia),
+    separar(documento),
     criar(documento, "span", ["opcao-nome"], opcao.nome),
+    separar(documento),
     criar(documento, "span", ["opcao-apoio"]),
   );
-  if (opcao.selo !== null) cartao.append(criar(documento, "span", ["selo"], opcao.selo));
+  if (opcao.selo !== null) {
+    cartao.append(separar(documento), criar(documento, "span", ["selo"], opcao.selo));
+  }
   return cartao;
 };
 
@@ -720,7 +777,7 @@ const criarLinhas = (documento, dados, imposto) => {
   apoio.append(criar(documento, "span", ["so-desktop"], ` · ${dados.modelos}`));
   const nome = criar(documento, "th", []);
   nome.setAttribute("scope", "row");
-  nome.append(criar(documento, "span", ["linha-nome"], dados.nome), apoio);
+  nome.append(criar(documento, "span", ["linha-nome"], dados.nome), separar(documento), apoio);
 
   const bala = criar(documento, "span", ["bala"]);
   bala.append(
@@ -843,6 +900,7 @@ const criarGeracao = (documento, geracao, estimado) => {
   const topo = criar(documento, "p", ["claude-geracao-topo"]);
   topo.append(
     criar(documento, "span", ["claude-geracao-nome"], geracao.nome),
+    separar(documento),
     criar(documento, "b", ["claude-imposto"], sinal + leituraDoImposto(geracao.imposto)),
   );
 
