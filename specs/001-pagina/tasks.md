@@ -189,14 +189,14 @@ Bloqueada por: nenhuma.
 
 Entrega: na faixa de hoje, a legenda que diz de que exemplo e de que tokenizador vêm os números, vazia sem leitura, sem mudar a altura da faixa.
 
-- [ ] `public/index.html`: `<p class="legenda-exemplo"></p>` como primeira linha da `.comparacao`, e o grupo das barras chamado "Tokens nos dois idiomas". — RF-18
-- [ ] `public/css/pagina.css`, bloco 5: a `.legenda-exemplo` (`--fs-apoio`, `--instrumento-apoio`, `min-height: 1.5em`) e o `<b>` dela (`--sobre-faixa`, 700). — RNF-08, ADR-17
-- [ ] `public/js/tela.js`: o campo `exemplo` no `EstadoDaFaixa`; o `desenharFaixa` escreve a legenda com `createElement` e `textContent` e a deixa sem filhos sem leitura. — RF-18, ADR-16
-- [ ] `public/js/pagina.js`: o `desenharAbertura` passa o nome do exemplo achado pela `exemploDosCampos`, ou `null`. — RF-18, ADR-16
-- [ ] `test/tela.test.js`: a legenda com o exemplo, com o texto do visitante e com outro tokenizador; o nome no `<b>`; a legenda refeita ao trocar de estado; sem filhos em vazio, carregando e erro, com o controle positivo da mesma faixa pronta. — RF-18, RF-20
-- [ ] `test/paginas.test.js`: a legenda vazia na carga e o nome fixo do grupo; a regra `min-height` da `.legenda-exemplo` lida do `pagina.css`, com o controle da mesma folha sem a regra, que reprova. — RF-18, RNF-08, RF-20
-- [ ] No navegador: com o exemplo, editado, de volta ao texto exato do exemplo, com outro tokenizador e com um campo vazio, a legenda acompanha e a faixa mantém a altura. — RF-18, RNF-08, ADR-16
-- [ ] Portão de qualidade.
+- [x] `public/index.html`: `<p class="legenda-exemplo"></p>` como primeira linha da `.comparacao`, e o grupo das barras chamado "Tokens nos dois idiomas". — RF-18
+- [x] `public/css/pagina.css`, bloco 5: a `.legenda-exemplo` (`--fs-apoio`, `--instrumento-apoio`, `min-height: 1.5em`) e o `<b>` dela (`--sobre-faixa`, 700). — RNF-08, ADR-17
+- [x] `public/js/tela.js`: o campo `exemplo` no `EstadoDaFaixa`; o `desenharFaixa` escreve a legenda com `createElement` e `textContent` e a deixa sem filhos sem leitura. — RF-18, ADR-16
+- [x] `public/js/pagina.js`: o `desenharAbertura` passa o nome do exemplo achado pela `exemploDosCampos`, ou `null`. — RF-18, ADR-16
+- [x] `test/tela.test.js`: a legenda com o exemplo, com o texto do visitante e com outro tokenizador; o nome no `<b>`; a legenda refeita ao trocar de estado; sem filhos em vazio, carregando e erro, com o controle positivo da mesma faixa pronta. — RF-18, RF-20
+- [x] `test/paginas.test.js`: a legenda vazia na carga e o nome fixo do grupo; a regra `min-height` da `.legenda-exemplo` lida do `pagina.css`, com o controle da mesma folha sem a regra, que reprova. — RF-18, RNF-08, RF-20
+- [x] No navegador: com o exemplo, editado, de volta ao texto exato do exemplo, com outro tokenizador e com um campo vazio, a legenda acompanha e a faixa mantém a altura. — RF-18, RNF-08, ADR-16
+- [x] Portão de qualidade: Prettier, ESLint e `tsc` limpos; 741 testes passando.
 
 ## Etapa 7 — O texto e os botões da faixa
 

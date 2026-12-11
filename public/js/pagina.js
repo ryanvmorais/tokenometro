@@ -14,7 +14,7 @@
 // @ts-check
 
 import { CATALOGO, formatarMegabytes } from "./catalogo.js";
-import { estadoDoClaude } from "./claude.js";
+import { estadoDoClaude, exemploDosCampos } from "./claude.js";
 import { EXEMPLOS } from "./exemplos.js";
 import { calcularImposto } from "./imposto.js";
 import { avisoDoLimite, contarCaracteres, LIMITE, limitarTexto } from "./limite.js";
@@ -224,6 +224,7 @@ const desenharAbertura = () => {
     tamanho: formatarMegabytes(entrada.bytesDownload),
     tokens: null,
     imposto: null,
+    exemplo: null,
   };
   if (situacao !== "carregado") {
     desenharFaixa(faixa, { ...base, situacao: situacao === "erro" ? "erro" : "carregando" });
@@ -238,6 +239,11 @@ const desenharAbertura = () => {
     situacao: "pronto",
     tokens,
     imposto: calcularImposto(tokens.pt, tokens.en),
+    // O mesmo critério do quadro do Claude: os dois campos iguais, caractere por caractere, aos
+    // de um exemplo (ADR-16).
+    exemplo:
+      exemploDosCampos({ pt: campos.pt.texto.value, en: campos.en.texto.value }, EXEMPLOS)?.nome ??
+      null,
   });
 };
 
