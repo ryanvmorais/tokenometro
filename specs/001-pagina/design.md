@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: concluído
+status: em andamento
 date: 2026-12-07
 related:
   - 001-pagina/requirements.md
@@ -689,3 +689,50 @@ O caminho do `pagina.js` (o nome do exemplo que chega ao `desenharFaixa`) não t
 - **Destino dos links:** o teste de âncoras que já existe reprova o `id` que não existe; o controle é o dele.
 
 **Dados da comparação.** A página abre com o e-mail no `o200k_base` (69 × 61, +13%). O texto editado é o e-mail com " Obrigado." no fim do campo em português (72 × 61, +18%). O vazio é o campo em português apagado.
+
+## Adendo (2026-12-11): ajustes de leiaute das seções
+
+> Status do adendo: em andamento. O texto acima fica como está.
+
+Cada parte dos requisitos do adendo tem aqui o desenho, as decisões e a estratégia de testes dela. A numeração dos ADR continua a da spec. O desenho de referência de cada parte é feito sobre o CSS e a marcação da página no ar, a 390 e 1280 px, nos dois temas; cada parte registra aqui as decisões e os valores dele.
+
+### Parte 1 — O selo do Llama alinhado aos textos do cartão
+
+#### Visão geral da abordagem
+
+Uma regra do `pagina.css` muda: o `.selo` do cartão passa da largura toda da grade (`grid-column: 1 / -1`) para a segunda coluna (`grid-column: 2`). O `tela.js`, que monta o cartão, a marcação e a ordem das partes ficam como estão.
+
+#### Desenho
+
+- **Selo:** na segunda coluna da grade do cartão, a dos textos. O resto da regra fica: 14 px em negrito, borda de 1 px em `--texto`, raio de 3 px, respiro de `0 6px`, `margin-top: 4px`, `white-space: nowrap` e `justify-self: start`.
+- **Por que o cartão não cresce:** o rádio já ocupa as quatro linhas da grade (`grid-row: span 4`): família, nome, apoio e selo. O selo cai na quarta linha, ao lado do rádio, em vez de abrir uma quinta.
+- **Medidas no desenho:** o selo começa 32 px à direita do começo do rádio (20 px do rádio e 12 px de espaço entre as colunas), na mesma linha da família. O cartão do Llama 4 tem 358 × 139 px a 390 px e 368 × 118 px a 1280 px, as mesmas medidas de antes.
+- **Modos:** o tema escuro e o alto contraste não mudam: as cores e a borda do selo são as de antes. Não há movimento novo.
+
+#### ADR-19 — O selo vai à coluna dos textos pela grade do cartão
+
+**Decisão.** O `.selo` ganha `grid-column: 2`.
+**Alternativas.** (a) Manter a largura toda e recuar o selo com `margin-left: 32px`. (b) Envolver a família, o nome, o apoio e o selo num bloco próprio, na segunda coluna.
+**Porquê.** A grade do cartão já define a coluna dos textos. Com (a), o recuo repetiria a largura do rádio e o espaço entre as colunas, e se desalinharia quando um dos dois mudasse. (b) mudaria a marcação que o `tela.js` monta e os testes dela, sem ganho para o leitor de tela, que lê as partes na mesma ordem.
+**Trade-off.** O selo fica preso à segunda coluna: um cartão com outra grade precisa rever a regra.
+
+#### Impacto no código existente
+
+- `public/css/pagina.css`: a regra `.selo` do bloco do seletor. A `.licenca-placas .selo` não muda.
+- `test/paginas.test.js`: o teste do RF-22.
+- O `index.html`, o `tela.js`, a página de licenças e os workers não mudam.
+
+#### Riscos
+
+- **Diferença de traçado das fontes** (ADR-14): o desenho de referência carregou as fontes do Google Fonts, e a página serve as suas. A comparação pode acusar diferença de traçado, aceita com esse motivo ou resolvida antes da parte ficar pronta.
+
+#### Estratégia de testes
+
+**Pontos de encaixe:**
+
+| Ponto                          | Pega                                                                                                                                                       | Deixa passar                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| a leitura do `pagina.css`      | o `.selo` na segunda coluna, a grade do cartão com duas colunas e o rádio nas quatro linhas (RF-21, ADR-19)                                                | a regra que existe e não funciona |
+| a página servida, no navegador | a comparação com o desenho de referência a 390 e 1280 px, nos dois temas, com a mesma altura do cartão; 360 e 430 px sem rolagem lateral nem selo quebrado | —                                 |
+
+**Dados da comparação.** A página abre com o `o200k_base` escolhido e carregado, e os outros cinco cartões com o tamanho para baixar, como no ar.

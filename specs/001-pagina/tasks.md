@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: concluído
+status: em andamento
 date: 2026-12-07
 related:
   - 001-pagina/requirements.md
@@ -213,3 +213,20 @@ Entrega: a faixa inteira do desenho do adendo, com os dois botões levando à fe
 - [x] `README.md` e `README.en.md`, `CLAUDE.md` e `docs/stack.md`: acompanhar a faixa nova onde a descrevem. O `docs/stack.md` não descreve a faixa e fica como está.
 - [x] Fechar o adendo: o status do adendo como concluído nos três arquivos, e a spec de volta a `concluído` no frontmatter e no roadmap do `specs/README.md`.
 - [x] Portão de qualidade: Prettier, ESLint e `tsc` limpos; 745 testes passando.
+
+## Adendo (2026-12-11): ajustes de leiaute das seções
+
+> Status do adendo: em andamento. O texto acima fica como está.
+
+O portão de qualidade é o mesmo do começo deste arquivo. Cada parte do adendo tem as suas etapas. "Igual ao desenho de referência" vale para o desenho da parte, na seção dela no `design.md`: os mesmos dados, a 390 e 1280 px, nos dois temas, até zero diferença.
+
+## Etapa 8 — O selo na coluna dos textos (parte 1)
+
+Bloqueada por: nenhuma.
+
+Entrega: o cartão do Llama 4 com o selo alinhado à família, ao nome e ao apoio, com a mesma altura de antes.
+
+- [x] `test/paginas.test.js`, no bloco do `css/pagina.css`: o `.selo` com `grid-column: 2`, o `.opcao` com duas colunas e o `.opcao input` com `grid-row: span 4`, visto falhando com a regra de hoje (`'1 / -1' !== '2'`). — RF-22, ADR-19
+- [x] `public/css/pagina.css`: o `.selo` com `grid-column: 2` e o comentário da regra em dia. — RF-21, ADR-19
+- [x] O seletor igual ao desenho de referência da parte 1, a 390 e 1280 px, nos dois temas, elemento por elemento, com o cartão do Llama 4 na mesma altura de antes; a 360 e 430 px, sem rolagem lateral nem selo quebrado. — RF-21 — Zero diferença nos 4 pares (27 elementos cada); o controle com o selo na largura toda reprova os 4. O cartão do Llama 4 mede 358 × 139 e 368 × 118 px, como antes; a 360 e 430 px, 328 × 139 e 398 × 118, sem rolagem lateral, com o selo numa linha. O axe no seletor não acusa nada.
+- [x] Portão: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`.
