@@ -245,3 +245,15 @@ Entrega: o Claude numa seção própria, logo abaixo de "Tokenizadores carregado
 - [x] A página igual ao desenho de referência da parte 2, a 390 e 1280 px: medido nos dois temas, estimado e vazio no tema claro, elemento por elemento, da seção "Exemplos" à seção do Claude; a 360 e 430 px, sem rolagem lateral; o link do passo 4 rola até a seção; o axe na seção e na tabela sem falha. — RF-23 a RF-26 — Zero diferença nos 8 pares (62 elementos a 390 px, 68 a 1280 px, 24 no vazio), sem aceitas; o controle com o vão dos itens e uma barra mudados reprova os 8. A 360, 390, 430 e 1280 px, nos dois temas, sem rolagem lateral; os itens com 3 linhas (4 a 360 px); o link do passo 4 leva a `#claude`; o axe na seção, na tabela e em "Como funciona" não acusa nada.
 - [x] `specs/003-modelos-atuais/requirements.md`: o RF-05 e o RF-06 apontam para esta parte; `CLAUDE.md`: o "Estado atual" com a seção abaixo da tabela. — RF-23, RF-24
 - [x] Portão de qualidade: Prettier, ESLint e `tsc` limpos; 755 testes passando.
+
+## Etapa 10 — Os textos de "Como funciona" e "O que ele garante" (parte 3)
+
+Bloqueada por: nenhuma.
+
+Entrega: as duas seções com os textos do desenho da parte 3, no mesmo leiaute, e o README com o título novo da segunda garantia.
+
+- [ ] `test/paginas.test.js`: o texto inteiro de cada passo de "Como funciona", com o limite vindo do `LIMITE` e o passo 4 terminando no link para `#claude`, que existe; os títulos das quatro garantias, o texto da primeira, da segunda e da quarta, com o link da segunda para `#claude` e os da quarta para o código e para as licenças; os quatro itens de "O que ele não garante", com a margem e a data da `MEDICAO_CLAUDE`. No lugar do teste dos títulos das garantias e do teste do passo 4 da parte 2. Visto falhando com a página de hoje. — RF-28, RF-29, RF-30, ADR-23
+- [ ] `public/index.html`: os textos dos quatro passos e das garantias, o título "Os vocabulários são os publicados", o link da segunda garantia e os quatro itens de "O que ele não garante". — RF-28, RF-29
+- [ ] As duas seções iguais ao desenho de referência da parte 3, a 390 e 1280 px, nos dois temas, elemento por elemento; a 360 e 430 px, sem rolagem lateral; os dois links para `#claude` levam à seção; o axe nas duas seções sem falha. — RF-28, RF-29
+- [ ] `specs/003-modelos-atuais/requirements.md`: o RF-08 e o RF-09 apontam para esta parte; `README.md` e `README.en.md`: a segunda garantia com o título novo. — RF-29
+- [ ] Portão de qualidade: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`.

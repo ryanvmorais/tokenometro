@@ -448,3 +448,62 @@ Travadas no desenho de referência da parte 2 (2026-12-11):
 - **Given** a suíte rodando sem acesso à rede
   **When** os testes da parte 2 rodam
   **Then** cobrem: a seção do Claude depois da tabela, com o título, os três itens e o quadro sem nome próprio, e "Exemplos" sem o quadro (RF-23); a frase no lugar do quadro com um campo vazio, o quadro sem nota no texto editado e com a nota de espera (RF-24); o passo 4 com o link para a seção, que precisa existir na página (RF-25); e o apoio da tabela embaixo do título, com o texto novo (RF-26).
+
+### Parte 3 — Os textos de "Como funciona" e "O que ele garante"
+
+**Contexto.** Os textos de "Como funciona" e de "O que ele garante" (RF-08 e RF-09 da spec 003) foram escritos antes da seção do Claude e não acompanharam a página. O passo 1 não diz que a página abre com o o200k_base carregado nem que cada tokenizador carregado entra na tabela. O passo 2 não diz que cada campo aceita até 10.000 caracteres (RF-02). O passo 3 diz que palavra comum vira um token só, e o exemplo logo abaixo parte "trabalhando", palavra comum em português, em três. O passo 4 não diz por que o imposto importa a quem usa um modelo. Nas garantias, a página fala em "API da Anthropic" sem dizer que o texto do visitante não vai para ela, e o título "Os números são os dos modelos" vale para os seis tokenizadores, não para a estimativa do Claude. "O que ele não garante" não diz que o imposto depende da tradução nem que um modelo novo pode trocar o tokenizador.
+
+**Objetivo.** Rever os textos das duas seções para que digam o que a página faz hoje, sem mudar o leiaute.
+
+**Não-objetivos.**
+
+- O leiaute, as classes e o CSS das duas seções ficam como estão: os quatro passos, as quatro garantias e o quadro "O que ele não garante".
+- Os títulos dos passos, a palavra partida do passo 3 e os links do passo 4 e da garantia do código ficam como estão.
+- O menu e o rodapé ficam como estão.
+
+#### RF-28 — Dizer em "Como funciona" o que a página faz hoje
+
+Substitui, no passo 4, o texto do RF-25 da parte 2: o link continua o mesmo.
+
+- **Given** o passo 1 de "Como funciona"
+  **When** o visitante o lê
+  **Then** fica sabendo que a página abre com o o200k_base, que escolher outro tokenizador baixa o vocabulário dele deste site, uma vez por visita, que daí em diante o corte acontece no navegador e que cada tokenizador carregado entra na tabela.
+- **Given** o passo 2
+  **When** o visitante o lê
+  **Then** fica sabendo que cada campo aceita até 10.000 caracteres e que o que passar disso fica de fora, com um aviso, além do que o passo já diz sobre a tradução e os seis exemplos.
+- **Given** o passo 3, com "trabalhando" partido em três tokens e "working" em um
+  **When** o visitante o lê
+  **Then** a regra diz que a palavra que o tokenizador viu muito vira um token só e a que ele viu pouco é partida em vários, mesmo sendo comum em português.
+- **Given** o passo 4
+  **When** o visitante o lê
+  **Then** fica sabendo que mais tokens custam mais e ocupam mais do limite que o modelo lê de uma vez, e a última frase diz que o Claude não publica o tokenizador e, por isso, tem uma seção à parte, com "uma seção à parte" num link para a seção do Claude.
+
+#### RF-29 — Dizer em "O que ele garante" o que vale também para o Claude
+
+- **Given** a garantia "Seu texto não sai do navegador"
+  **When** o visitante a lê
+  **Then** fica sabendo que o texto também não vai para o Claude: a API foi usada antes, só nos seis exemplos, e a estimativa do texto dele é calculada no navegador.
+- **Given** a segunda garantia
+  **When** o visitante a lê
+  **Then** o título é "Os vocabulários são os publicados", e o texto diz que o Claude é a exceção, com um link para a seção dele.
+- **Given** a garantia do código aberto
+  **When** o visitante a lê
+  **Then** fica sabendo que vocabulários e bibliotecas seguem a licença de cada autor e que o texto completo de todas está na página de licenças.
+- **Given** "O que ele não garante"
+  **When** o visitante o lê
+  **Then** encontra quatro itens: a estimativa do Claude, com a margem e a data da medição, como hoje; que a comparação depende da tradução, porque uma versão em inglês mais curta ou mais longa muda o imposto; que os números valem para a versão de cada vocabulário, porque um modelo novo pode trocar o tokenizador, como o Claude fez na 4.7; e que token não é preço, como hoje.
+
+#### Decisões resolvidas da parte 3
+
+Travadas no desenho de referência da parte 3 (2026-12-11):
+
+1. O passo 3 troca "palavra comum" e "palavra rara" pelo que o tokenizador viu muito ou pouco. Foi descartado manter a regra: o exemplo logo abaixo a contradiz.
+2. O passo 4 diz por que o imposto importa (custo e limite). Foram descartadas a frase sobre a tabela, que o passo 1 já diz, e "em porcentagem", que o mostrador já mostra. Também foi descartado juntar o motivo à leitura do mostrador numa frase só: ganhava uma linha no celular e deixava vago o que custa mais.
+3. A segunda garantia muda de título, porque a estimativa do Claude não é um número do modelo. O texto continua falando dos seis tokenizadores.
+4. Os dois itens novos de "O que ele não garante" são limites da comparação, não promessas: nenhum diz que algo vai mudar.
+
+#### RF-30 — Testes da parte 3
+
+- **Given** a suíte rodando sem acesso à rede
+  **When** os testes da parte 3 rodam
+  **Then** cobrem: os textos dos quatro passos, com o link do passo 4 para a seção do Claude, que precisa existir na página (RF-28); os títulos das quatro garantias, os links da segunda (para a seção do Claude) e da quarta (para o código e para as licenças), e os quatro itens de "O que ele não garante", com a margem e a data da medição gravada (RF-29).
