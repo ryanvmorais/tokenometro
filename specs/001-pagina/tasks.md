@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: em andamento
+status: concluído
 date: 2026-12-07
 related:
   - 001-pagina/requirements.md
@@ -216,7 +216,7 @@ Entrega: a faixa inteira do desenho do adendo, com os dois botões levando à fe
 
 ## Adendo (2026-12-11): ajustes de leiaute das seções
 
-> Status do adendo: em andamento. O texto acima fica como está.
+> Status do adendo: concluído (2026-12-11). O texto acima fica como está.
 
 O portão de qualidade é o mesmo do começo deste arquivo. Cada parte do adendo tem as suas etapas. "Igual ao desenho de referência" vale para o desenho da parte, na seção dela no `design.md`: os mesmos dados, a 390 e 1280 px, nos dois temas, até zero diferença.
 

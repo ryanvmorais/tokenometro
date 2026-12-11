@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: em andamento
+status: concluído
 date: 2026-12-07
 related: []
 origin: concepção
@@ -345,7 +345,7 @@ Travadas na revisão dos requisitos do adendo (2026-12-11):
 
 ## Adendo (2026-12-11): ajustes de leiaute das seções
 
-> Status do adendo: em andamento. O texto acima fica como está.
+> Status do adendo: concluído (2026-12-11). O texto acima fica como está.
 
 Este adendo reúne os ajustes de leiaute das seções da página abaixo da faixa. Cada ajuste entra como uma parte, com contexto, requisitos, decisões e testes próprios, e a numeração dos RF continua a da spec. As personas são as da spec.
 
