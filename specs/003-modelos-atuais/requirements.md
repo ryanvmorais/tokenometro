@@ -153,6 +153,8 @@ Se a margem passar de 10%, a página não estima:
 
 ### RF-10 — Mostrar o rodapé completo
 
+**Frase da marca, ferramentas, aviso de marcas e linha da licença atualizados por** 001-pagina, adendo "ajustes de leiaute das seções", parte 4 (RF-31).
+
 - **Given** qualquer ponto da página principal
   **When** o visitante chega ao rodapé
   **Then** vê a marca com uma frase sobre o projeto, a coluna "O projeto" (Como funciona, O que ele garante, Licenças, Código no GitHub), a coluna "Outras ferramentas", o aviso de que os nomes dos modelos e das empresas são marcas dos donos, sem vínculo com a OpenAI, a Meta, a Alibaba, a Mistral AI, o Google nem a Anthropic, e a linha "Tokenômetro · Apache-2.0".

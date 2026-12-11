@@ -1381,7 +1381,9 @@ details[open] > .menu-botao::before {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px 24px;
+  /* 16 px entre o aviso e a licença quando a linha quebra (no celular), para não parecerem um
+     parágrafo só; 24 px entre os dois na mesma linha. */
+  gap: 16px 24px;
   border-top: 1px solid var(--linha-forte);
   color: var(--apoio);
 }

@@ -507,3 +507,54 @@ Travadas no desenho de referência da parte 3 (2026-12-11):
 - **Given** a suíte rodando sem acesso à rede
   **When** os testes da parte 3 rodam
   **Then** cobrem: os textos dos quatro passos, com o link do passo 4 para a seção do Claude, que precisa existir na página (RF-28); os títulos das quatro garantias, os links da segunda (para a seção do Claude) e da quarta (para o código e para as licenças), e os quatro itens de "O que ele não garante", com a margem e a data da medição gravada (RF-29).
+
+### Parte 4 — O rodapé
+
+**Contexto.** O rodapé (RF-10 da spec 003) lista cinco ferramentas em "Outras ferramentas", uma a mais que os quatro links de "O projeto", e as duas colunas terminam em alturas diferentes. A frase da marca ocupa três linhas, com "a mais." sozinho na última. O aviso de marcas nomeia as seis empresas, e a lista precisa mudar a cada tokenizador novo. A linha de base repete "Tokenômetro", que está em destaque na marca logo acima. No celular, o aviso e a licença ficam um embaixo do outro com 8 px entre eles e parecem um parágrafo só.
+
+**Objetivo.** Enxugar o rodapé nas três páginas, sem mudar o leiaute.
+
+**Não-objetivos.**
+
+- A marca, os títulos das colunas, os links de "O projeto" e o leiaute das colunas ficam como estão.
+- No desktop, o aviso e a licença continuam na mesma linha, com a mesma distância.
+- O menu e as seções acima do rodapé ficam como estão.
+
+#### RF-31 — Enxugar os textos e as ferramentas do rodapé
+
+Substitui, no rodapé, o texto do RF-10 da spec 003: a frase da marca, as ferramentas, o aviso de marcas e a linha da licença.
+
+- **Given** a coluna "Outras ferramentas", na página principal e na de licenças
+  **When** o visitante a lê
+  **Then** encontra quatro links, FalhaViva, WebVigil, MailVigil e TLSVigil, nessa ordem, e as duas colunas de links têm o mesmo número de itens.
+- **Given** a frase da marca, na página principal e na de licenças
+  **When** o visitante a lê
+  **Then** lê "Mostra como a IA parte um texto em tokens e quanto o português custa a mais que o inglês."
+- **Given** a linha de base, nas três páginas
+  **When** o visitante a lê
+  **Then** o aviso diz "Os nomes dos modelos e das empresas são marcas dos seus proprietários. O Tokenômetro não tem vínculo com nenhuma delas.", e a licença diz "Código aberto · Apache-2.0".
+
+#### RF-32 — Separar o aviso da licença no celular
+
+- **Given** uma tela em que o aviso e a licença não cabem na mesma linha
+  **When** a linha de base quebra
+  **Then** a licença fica 16 px abaixo do aviso (eram 8), nas três páginas.
+- **Given** uma tela em que os dois cabem na mesma linha
+  **When** a página aparece
+  **Then** a distância entre eles continua a de hoje.
+
+#### Decisões resolvidas da parte 4
+
+Travadas no desenho de referência da parte 4 (2026-12-11):
+
+1. Sai o DMARC Fácil, decisão do mantenedor: com quatro ferramentas, as duas colunas terminam juntas.
+2. A frase da marca troca "os modelos de IA partem" por "a IA parte" e "em português e em inglês" por "a mais que o inglês": cabe em duas linhas a 390 e a 1280 px, sem palavra sozinha.
+3. O aviso de marcas troca a lista das empresas por "nenhuma delas". Foi descartado manter a lista: ela muda a cada tokenizador novo e não protege mais que a forma geral. "Donos" vira "proprietários", o termo usual nesse tipo de aviso.
+4. A licença troca "Tokenômetro" por "Código aberto", que diz o que a licença cobre.
+5. A distância vem do `gap` da linha de base, que só vale quando ela quebra: no desktop nada muda.
+
+#### RF-33 — Testes da parte 4
+
+- **Given** a suíte rodando sem acesso à rede
+  **When** os testes da parte 4 rodam
+  **Then** cobrem: os quatro links de "Outras ferramentas" na página principal e na de licenças, com o endereço de cada um; a frase da marca nas duas; o texto inteiro do aviso e da licença nas três páginas (RF-31); e o `gap` de 16 px por 24 px do `.rodape-base` no `css/pagina.css` (RF-32).

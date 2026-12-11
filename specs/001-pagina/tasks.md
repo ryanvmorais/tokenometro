@@ -257,3 +257,16 @@ Entrega: as duas seções com os textos do desenho da parte 3, no mesmo leiaute,
 - [x] As duas seções iguais ao desenho de referência da parte 3, a 390 e 1280 px, nos dois temas, elemento por elemento; a 360 e 430 px, sem rolagem lateral; os dois links para `#claude` levam à seção; o axe nas duas seções sem falha. — RF-28, RF-29 — Zero diferença nos 4 pares (49 elementos a 390 px, 48 a 1280 px), sem aceitas; o controle com o vão das garantias e a margem de um passo mudados reprova os 4. A 360, 390, 430 e 1280 px, nos dois temas, sem rolagem lateral; o passo 4 com 8 linhas a 390 px e 5 a 1280 px; os dois links levam a `#claude`, com o topo da seção em 0; o axe nas duas seções não acusa nada.
 - [x] `specs/003-modelos-atuais/requirements.md`: o RF-08 e o RF-09 apontam para esta parte; `README.md` e `README.en.md`: a segunda garantia com o título novo. — RF-29
 - [x] Portão de qualidade: Prettier, ESLint e `tsc` limpos; 757 testes passando.
+
+## Etapa 11 — O rodapé (parte 4)
+
+Bloqueada por: nenhuma.
+
+Entrega: o rodapé das três páginas com quatro ferramentas, a frase da marca, o aviso de marcas e a licença do desenho da parte 4, e, no celular, a licença afastada do aviso.
+
+- [x] `test/paginas.test.js`: os quatro links de "Outras ferramentas", com os endereços, no `index.html` e no `licencas.html`; a frase da marca nos dois; o texto inteiro do aviso e da licença nas três páginas; o `.rodape-base` com `gap: 16px 24px` no `css/pagina.css`. No lugar do teste que monta a lista de empresas pelo `CATALOGO` e da contagem de cinco ferramentas. Visto falhando com a página e a folha de hoje. — RF-31, RF-32, RF-33, ADR-24 — Os 6 testes falharam com a página e a folha de hoje. O do `gap` falhou também com os 16 px no lugar e um `gap` de volta aos 8 px só no bloco do desktop.
+- [x] `public/index.html` e `public/licencas.html`: sem o item do DMARC Fácil; a frase da marca, o aviso e a licença novos. `public/404.html`: o aviso e a licença novos. — RF-31, ADR-24
+- [x] `public/css/pagina.css`: o `.rodape-base` com `gap: 16px 24px` e o comentário da regra em dia. — RF-32
+- [x] O rodapé igual ao desenho de referência da parte 4, a 390 e 1280 px, nos dois temas, elemento por elemento; a 360 e 430 px, sem rolagem lateral; o rodapé da página de licenças e a linha de base da 404 com os mesmos textos e a mesma distância; o axe no rodapé sem falha. — RF-31, RF-32 — Zero diferença nos 8 pares (o rodapé da página principal e o da página de licenças, 17 elementos cada), sem aceitas; o controle com a distância de volta aos 8 px e o vão de "O projeto" mudado reprova os 8. Nas três páginas, a 360, 390, 430 e 1280 px, nos dois temas, sem rolagem lateral; a frase da marca com 2 linhas; o aviso com 3 linhas até 430 px e 2 a 1280; a licença 16 px abaixo do aviso até 430 px e na mesma linha a 1280; o axe no rodapé não acusa nada.
+- [x] `specs/003-modelos-atuais/requirements.md`: o RF-10 aponta para esta parte. — RF-31
+- [x] Portão de qualidade: Prettier, ESLint e `tsc` limpos; 760 testes passando.
