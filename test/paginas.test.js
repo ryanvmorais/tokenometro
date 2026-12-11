@@ -1085,6 +1085,18 @@ describe("css/pagina.css", async () => {
     assert.deepEqual(usadas, declaradas);
   });
 
+  // Adendo da spec 001, parte 1: o selo na coluna dos textos. O rádio ocupa as quatro linhas
+  // (família, nome, apoio e selo), e o selo cai na quarta, sem abrir uma quinta.
+  it("o selo do cartão fica na coluna dos textos, ao lado do rádio (RF-21, ADR-19)", () => {
+    /** @type {(seletor: string, propriedade: string) => string | undefined} */
+    const declaracao = (seletor, propriedade) =>
+      foraDeBloco.find((regra) => regra.seletores.includes(seletor))?.declaracoes.get(propriedade);
+
+    assert.equal(declaracao(".opcao", "grid-template-columns"), "auto 1fr");
+    assert.equal(declaracao(".opcao input", "grid-row"), "span 4");
+    assert.equal(declaracao(".selo", "grid-column"), "2");
+  });
+
   it("a página atual tem a mesma marca na navegação em linha e no menu do celular (RF-11)", () => {
     const marcados = regras
       .filter((regra) => regra.declaracoes.has("text-decoration-thickness"))
