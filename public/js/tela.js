@@ -504,7 +504,34 @@ export const desenharComparacao = (comparacao, tokens) => {
  * @property {string} tamanho O tamanho do download, já escrito ("1,0 MB").
  * @property {{ pt: number, en: number } | null} tokens As duas contagens, só em `pronto`.
  * @property {Imposto | null} imposto O imposto, só em `pronto`.
+ * @property {string | null} exemplo O nome do exemplo que está nos dois campos ("E-mail"), ou
+ *   `null` quando o texto é do visitante. Só é lido em `pronto`.
  */
+
+/**
+ * Escreve a legenda das barras: de que exemplo e de que tokenizador vêm os números (RF-18). Sem
+ * leitura, ela fica sem filhos; a altura da linha é guardada pelo CSS (ADR-17).
+ *
+ * @param {HTMLElement} elemento A `.legenda-exemplo`.
+ * @param {EstadoDaFaixa} estado O estado da faixa.
+ * @param {boolean} comLeitura Se há imposto para mostrar.
+ * @returns {void}
+ */
+const desenharLegendaDoExemplo = (elemento, estado, comLeitura) => {
+  if (!comLeitura) {
+    elemento.replaceChildren();
+    return;
+  }
+  const documento = elemento.ownerDocument;
+  const nome = documento.createElement("b");
+  nome.textContent = estado.exemplo ?? "Seu texto";
+  const final = documento.createTextNode(` · ${estado.tokenizador}`);
+  if (estado.exemplo === null) {
+    elemento.replaceChildren(nome, final);
+  } else {
+    elemento.replaceChildren(documento.createTextNode("Exemplo: "), nome, final);
+  }
+};
 
 /**
  * Escreve a legenda do mostrador, abaixo da leitura.
@@ -569,6 +596,11 @@ export const desenharFaixa = (faixa, estado) => {
 
   const comparacao = /** @type {HTMLElement | null} */ (faixa.querySelector(".comparacao"));
   if (comparacao !== null) desenharComparacao(comparacao, imposto === null ? null : estado.tokens);
+  const legendaDoExemplo = /** @type {HTMLElement | null} */ (
+    faixa.querySelector(".legenda-exemplo")
+  );
+  if (legendaDoExemplo !== null)
+    desenharLegendaDoExemplo(legendaDoExemplo, estado, imposto !== null);
   const mostrador = /** @type {SVGSVGElement | null} */ (faixa.querySelector(".mostrador"));
   if (mostrador !== null) desenharMostrador(mostrador, imposto);
 

@@ -503,6 +503,20 @@ details[open] > .menu-botao::before {
   border-top: 1px solid var(--instrumento-linha);
 }
 
+/* De que exemplo e de que tokenizador vêm os números, escrita por `desenharFaixa`. Sem leitura,
+   ela fica sem filhos, e o `min-height` guarda a linha: a faixa não muda de altura quando a
+   legenda some ou volta (RNF-08, ADR-17). */
+.legenda-exemplo {
+  min-height: 1.5em;
+  font-size: var(--fs-apoio);
+  color: var(--instrumento-apoio);
+}
+
+.legenda-exemplo b {
+  color: var(--sobre-faixa);
+  font-weight: 700;
+}
+
 .comp-linha {
   display: grid;
   grid-template-columns: 6.5em minmax(0, 1fr) 3ch;

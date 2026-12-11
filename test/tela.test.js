@@ -617,8 +617,12 @@ describe("desenharComparacao", () => {
   });
 });
 
-// A faixa como o `index.html` a traz, só com o que `desenharFaixa` toca.
-const FAIXA = `<section class="faixa">${COMPARACAO}
+// A faixa como o `index.html` a traz, só com o que `desenharFaixa` toca: a comparação começa pela
+// legenda das barras, vazia.
+const FAIXA = `<section class="faixa">${COMPARACAO.replace(
+  '<div class="comparacao">',
+  '<div class="comparacao"><p class="legenda-exemplo"></p>',
+)}
   <svg class="mostrador"></svg>
   <p class="leitura-grande"></p><p class="leitura-legenda"></p><p class="frase-imposto"></p>
   <button class="botao-tentar" hidden>Tentar de novo</button>
@@ -631,7 +635,102 @@ describe("desenharFaixa", () => {
       (seletor) => achar(faixa, seletor).textContent,
     );
 
-  const BASE = { tokenizador: "o200k_base", tamanho: "1,0 MB", tokens: null, imposto: null };
+  const BASE = {
+    tokenizador: "o200k_base",
+    tamanho: "1,0 MB",
+    tokens: null,
+    imposto: null,
+    exemplo: null,
+  };
+
+  /**
+   * @param {string | null} exemplo O nome do exemplo, ou `null` para o texto do visitante.
+   * @param {string} [tokenizador] O nome do tokenizador.
+   * @returns {import("../public/js/tela.js").EstadoDaFaixa} A faixa pronta com o e-mail.
+   */
+  const pronta = (exemplo, tokenizador = "o200k_base") => ({
+    ...BASE,
+    tokenizador,
+    situacao: "pronto",
+    tokens: { pt: 69, en: 61 },
+    imposto: calcularImposto(69, 61),
+    exemplo,
+  });
+
+  /** @param {HTMLElement} faixa */
+  const legendaDoExemplo = (faixa) => {
+    const legenda = achar(faixa, ".legenda-exemplo");
+    return {
+      texto: legenda.textContent,
+      nomes: [...legenda.querySelectorAll("b")].map((b) => b.textContent),
+      filhos: legenda.childNodes.length,
+    };
+  };
+
+  it("pronto com um exemplo: a legenda diz o exemplo, com o nome em negrito, e o tokenizador (RF-18)", () => {
+    const faixa = achar(documento(FAIXA), ".faixa");
+
+    desenharFaixa(faixa, pronta("E-mail"));
+
+    assert.deepEqual(legendaDoExemplo(faixa), {
+      texto: "Exemplo: E-mail · o200k_base",
+      nomes: ["E-mail"],
+      filhos: 3,
+    });
+  });
+
+  it("pronto com o texto do visitante: a legenda diz seu texto, sem o texto dele (RF-18)", () => {
+    const faixa = achar(documento(FAIXA), ".faixa");
+
+    desenharFaixa(faixa, pronta(null));
+
+    assert.deepEqual(legendaDoExemplo(faixa), {
+      texto: "Seu texto · o200k_base",
+      nomes: ["Seu texto"],
+      filhos: 2,
+    });
+  });
+
+  it("pronto com outro tokenizador: a legenda leva o nome dele (RF-18)", () => {
+    const faixa = achar(documento(FAIXA), ".faixa");
+
+    desenharFaixa(faixa, pronta("Contrato", "Mistral Large 4"));
+
+    assert.equal(legendaDoExemplo(faixa).texto, "Exemplo: Contrato · Mistral Large 4");
+  });
+
+  it("a legenda é refeita a cada estado, sem sobra do anterior (RF-18)", () => {
+    const faixa = achar(documento(FAIXA), ".faixa");
+
+    desenharFaixa(faixa, pronta("E-mail"));
+    desenharFaixa(faixa, pronta(null));
+    assert.deepEqual(legendaDoExemplo(faixa).nomes, ["Seu texto"]);
+    assert.equal(legendaDoExemplo(faixa).texto, "Seu texto · o200k_base");
+
+    desenharFaixa(faixa, pronta("E-mail", "Gemma 4"));
+    assert.equal(legendaDoExemplo(faixa).texto, "Exemplo: E-mail · Gemma 4");
+  });
+
+  // O controle positivo de cada caso é a mesma faixa, pronta, com a legenda escrita: sem ele, a
+  // legenda vazia poderia ser só a que o HTML traz.
+  for (const [caso, estado] of /** @type {const} */ ([
+    [
+      "um campo vazio",
+      { ...pronta("E-mail"), tokens: { pt: 0, en: 61 }, imposto: calcularImposto(0, 61) },
+    ],
+    ["carregando", { ...BASE, situacao: "carregando", exemplo: "E-mail" }],
+    ["erro", { ...BASE, situacao: "erro", exemplo: "E-mail" }],
+  ])) {
+    it(`sem leitura (${caso}): a legenda fica sem filhos (RF-18)`, () => {
+      const faixa = achar(documento(FAIXA), ".faixa");
+      desenharFaixa(faixa, pronta("E-mail"));
+      assert.equal(legendaDoExemplo(faixa).filhos, 3);
+
+      desenharFaixa(faixa, /** @type {import("../public/js/tela.js").EstadoDaFaixa} */ (estado));
+
+      assert.deepEqual(legendaDoExemplo(faixa), { texto: "", nomes: [], filhos: 0 });
+    });
+  }
 
   it("pronto: a leitura, a legenda e a frase do desenho de referência", () => {
     const faixa = achar(documento(FAIXA), ".faixa");

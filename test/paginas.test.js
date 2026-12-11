@@ -385,6 +385,23 @@ describe("index.html", async () => {
     }
   });
 
+  // O nome do grupo é fixo em todos os estados; quem diz de onde vem o texto é a legenda, que o
+  // script escreve quando há leitura (RF-18).
+  it("as barras da faixa: o grupo com nome fixo e a legenda vazia como primeira linha (RF-18)", () => {
+    const { document } = parseHTML(html);
+    const comparacao = document.querySelector(".faixa .comparacao");
+
+    assert.deepEqual(
+      [comparacao?.getAttribute("role"), comparacao?.getAttribute("aria-label")],
+      ["group", "Tokens nos dois idiomas"],
+    );
+    const legenda = comparacao?.firstElementChild;
+    assert.deepEqual(
+      [legenda?.tagName, legenda?.className, legenda?.childNodes.length],
+      ["P", "legenda-exemplo", 0],
+    );
+  });
+
   it("a situação do Claude chega ao leitor de tela separada da primeira geração", () => {
     const { document } = parseHTML(html);
     const separador = document.querySelector(".claude-situacao")?.nextElementSibling;
@@ -1041,6 +1058,25 @@ describe("css/pagina.css", async () => {
       barras.filter((classe) => !mantidas.includes(classe)),
       [],
     );
+  });
+
+  // Sem leitura, a legenda das barras fica sem filhos: é esta regra que guarda a linha e impede a
+  // faixa de mudar de altura quando a legenda some ou volta (RNF-08, ADR-17).
+  it("a legenda das barras guarda a altura de uma linha, com ou sem texto (RNF-08)", () => {
+    /** @param {Regra[]} lidas */
+    const guardaALinha = (lidas) =>
+      lidas.some(
+        (regra) =>
+          regra.blocos.length === 0 &&
+          regra.seletores.includes(".legenda-exemplo") &&
+          regra.declaracoes.get("min-height") === "1.5em",
+      );
+    // Controle: a mesma folha sem a regra reprova.
+    const semARegra = css.replace(/(\.legenda-exemplo \{[^}]*?)min-height: 1\.5em;/, "$1");
+    assert.notEqual(semARegra, css);
+    assert.equal(guardaALinha(lerRegras(semARegra)), false);
+
+    assert.equal(guardaALinha(regras), true);
   });
 
   it("não busca nada de fora do site", () => {
