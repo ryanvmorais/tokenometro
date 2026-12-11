@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: em andamento
+status: concluído
 date: 2026-12-07
 related:
   - 001-pagina/requirements.md
@@ -692,7 +692,7 @@ O caminho do `pagina.js` (o nome do exemplo que chega ao `desenharFaixa`) não t
 
 ## Adendo (2026-12-11): ajustes de leiaute das seções
 
-> Status do adendo: em andamento. O texto acima fica como está.
+> Status do adendo: concluído (2026-12-11). O texto acima fica como está.
 
 Cada parte dos requisitos do adendo tem aqui o desenho, as decisões e a estratégia de testes dela. A numeração dos ADR continua a da spec. O desenho de referência de cada parte é feito sobre o CSS e a marcação da página no ar, a 390 e 1280 px, nos dois temas; cada parte registra aqui as decisões e os valores dele.
 
