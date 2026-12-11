@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: concluído
+status: em andamento
 date: 2026-12-07
 related: []
 origin: concepção
@@ -342,3 +342,42 @@ Travadas na revisão dos requisitos do adendo (2026-12-11):
 - **Given** a suíte rodando sem acesso à rede
   **When** os testes do adendo rodam
   **Then** cobrem: os textos da faixa e a ordem deles (RF-16); os dois links e o destino de cada um, que precisa existir na página (RF-17); a legenda com o exemplo, com o texto editado, com a troca de tokenizador e vazia sem leitura, e o nome fixo do grupo das barras (RF-18); a descrição para buscadores e redes (RF-19); e a legenda vazia com a mesma altura da preenchida (RNF-08).
+
+## Adendo (2026-12-11): ajustes de leiaute das seções
+
+> Status do adendo: em andamento. O texto acima fica como está.
+
+Este adendo reúne os ajustes de leiaute das seções da página abaixo da faixa. Cada ajuste entra como uma parte, com contexto, requisitos, decisões e testes próprios, e a numeração dos RF continua a da spec. As personas são as da spec.
+
+### Parte 1 — O selo do Llama alinhado aos textos do cartão
+
+**Contexto.** Cada cartão do seletor é uma grade de duas colunas: o rádio na primeira, e a família, o nome e a linha de apoio na segunda, um embaixo do outro. No cartão do Llama 4, o selo "Built with Llama" (RF-03 da spec 003) ocupa a largura toda da linha de baixo. Ele começa embaixo do rádio, à esquerda dos textos, e quebra a linha vertical que a família, o nome e o apoio formam.
+
+**Objetivo.** Pôr o selo na coluna dos textos do cartão, começando na mesma linha vertical da família, do nome e do apoio.
+
+**Não-objetivos.**
+
+- O texto do selo, a borda e o lugar dele no cartão (a linha de baixo) ficam como estão (RF-03 da spec 003).
+- O selo da página de licenças, os outros cartões e o resto do seletor ficam como estão.
+- O que o leitor de tela lê no cartão não muda: a ordem das partes é a mesma.
+
+#### RF-21 — Alinhar o selo aos textos do cartão
+
+- **Given** a página em qualquer largura de 390 a 1280 px, nos temas claro e escuro
+  **When** a opção Llama 4 aparece no seletor
+  **Then** o selo "Built with Llama" fica na linha de baixo do cartão e começa na mesma linha vertical da família, do nome e da linha de apoio, à direita do rádio.
+- **Given** o selo na coluna dos textos
+  **When** o cartão do Llama 4 aparece
+  **Then** o cartão tem a mesma altura que tinha com o selo na largura toda, e o selo não quebra de linha.
+
+#### Decisões resolvidas da parte 1
+
+Travadas no desenho de referência da parte 1 (2026-12-11):
+
+1. O selo vai para a coluna dos textos, na mesma linha de baixo. Foi descartado o selo na largura toda, como estava: começando embaixo do rádio, ele fica fora da linha dos textos do cartão.
+
+#### RF-22 — Testes da parte 1
+
+- **Given** a suíte rodando sem acesso à rede
+  **When** os testes da parte 1 rodam
+  **Then** cobrem o selo na coluna dos textos do cartão (RF-21).

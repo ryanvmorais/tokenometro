@@ -795,9 +795,11 @@ details[open] > .menu-botao::before {
   line-height: 1.25;
 }
 
-/* O selo que a licença do Llama 4 exige junto do nome (RF-03), na linha de baixo do cartão. */
+/* O selo que a licença do Llama 4 exige junto do nome (RF-03), na linha de baixo do cartão e na
+   coluna dos textos, alinhado à família, ao nome e ao apoio: o rádio já ocupa as quatro linhas,
+   e o selo cai na quarta sem abrir uma quinta. */
 .selo {
-  grid-column: 1 / -1;
+  grid-column: 2;
   justify-self: start;
   white-space: nowrap;
   width: fit-content;
