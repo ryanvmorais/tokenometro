@@ -228,22 +228,6 @@
               Tutorial
             </button>
           </div>
-          <!-- O quadro do Claude: `desenharClaude`, em js/tela.js, preenche a situação, as
-               gerações e a nota, e o esconde com um campo vazio. O espaço sem quebra depois da
-               situação a separa, para o leitor de tela, do nome da primeira geração. -->
-          <div
-            class="claude-bloco claude-quadro"
-            role="group"
-            aria-labelledby="t-claude-quadro"
-            hidden
-          >
-            <div class="claude-cabeca">
-              <h3 id="t-claude-quadro" class="claude-nome">Claude</h3>
-              <span class="claude-situacao"></span><span class="so-leitor">&nbsp;</span>
-            </div>
-            <div class="claude-geracoes"></div>
-            <p class="claude-nota" hidden></p>
-          </div>
         </section>
         <!-- fim: EXEMPLOS -->
 
@@ -295,8 +279,8 @@
           <div class="resumo-topo">
             <h2 id="t-resumo" class="titulo-bloco">Tokenizadores carregados</h2>
             <p class="resumo-apoio">
-              Só os carregados nesta visita, cada um contando o mesmo par de textos. A barra vai de
-              0 a +50%.
+              Os tokenizadores que você escolheu nesta visita, contando o mesmo par de textos.
+              A&nbsp;barra mostra o imposto do português, de 0 a +50%.
             </p>
           </div>
           <p class="contagem">
@@ -304,6 +288,50 @@
           </p>
         </section>
         <!-- fim: TABELA -->
+
+        <!-- SEÇÃO: CLAUDE (sempre à vista; `desenharClaude`, em js/tela.js, mostra o quadro com os
+             dois campos preenchidos e, com um vazio, a frase no lugar dele. O quadro não tem nome
+             próprio: o título é o da seção. O espaço sem quebra depois da situação a separa,
+             para o leitor de tela, do nome da primeira geração.) -->
+        <section class="claude" id="claude" aria-labelledby="t-claude">
+          <div class="claude-topo">
+            <h2 id="t-claude" class="titulo-bloco">Claude</h2>
+          </div>
+          <ul class="claude-itens">
+            <li>
+              <b>Por que à parte</b
+              ><span
+                >A Anthropic não publica o tokenizador do Claude, por isso a página não consegue
+                contar os tokens dele no seu navegador, como faz com os carregados.</span
+              >
+            </li>
+            <li>
+              <b>Medido ou estimado</b
+              ><span
+                >Nos seis exemplos, os números foram medidos pela API. No seu texto, são estimados a
+                partir do o200k_base e marcados com ≈ (aproximadamente).</span
+              >
+            </li>
+            <li>
+              <b>Como ler</b
+              ><span
+                >São duas contagens porque o tokenizador mudou no Claude 4.7. A parte hachurada da
+                barra é o que o português gasta a mais.</span
+              >
+            </li>
+          </ul>
+          <p class="contagem">
+            Escolha um exemplo ou escreva nos dois campos para ver a contagem do Claude.
+          </p>
+          <div class="claude-bloco claude-quadro" hidden>
+            <div class="claude-cabeca">
+              <span class="claude-situacao"></span><span class="so-leitor">&nbsp;</span>
+            </div>
+            <div class="claude-geracoes"></div>
+            <p class="claude-nota" hidden></p>
+          </div>
+        </section>
+        <!-- fim: CLAUDE -->
 
         <!-- SEÇÃO: COMO FUNCIONA (a palavra partida é a do o200k_base, conferida em
              test/adaptadores.test.js) -->
@@ -355,8 +383,8 @@
               <p>
                 O mostrador diz quantos tokens o português gasta a mais que o inglês no mesmo texto.
                 Os tokenizadores aprenderam com muito mais texto em inglês, por isso partem o
-                português em mais pedaços. O Claude não publica o tokenizador: nos exemplos, a
-                contagem é medida; no seu texto, estimada.
+                português em mais pedaços. O Claude, que não publica o tokenizador, tem
+                <a href="#claude">uma seção à parte</a>.
               </p>
             </div>
           </div>

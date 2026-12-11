@@ -17,9 +17,11 @@
  * âncora leva a um elemento que existe na página de destino (spec 003, RF-11). Todo link para fora
  * do site abre em nova aba, com `noopener` e o aviso para o leitor de tela (RF-12). Na principal,
  * os quatro passos de "Como funciona", as garantias e o rodapé seguem o design (RF-08 a RF-10), e
- * o aviso de marcas cita as empresas do catálogo e a Anthropic. O quadro do Claude fica abaixo dos
- * exemplos, e o que a página diz dele (passo 4 e "O que ele não garante") acompanha a medição
- * gravada: a data e a margem (RF-05, RF-08, RF-09).
+ * o aviso de marcas cita as empresas do catálogo e a Anthropic. O Claude tem uma seção própria,
+ * logo abaixo da tabela dos carregados, com a explicação em três itens e o quadro, para onde o
+ * passo 4 leva (adendo da 001, parte 2); "O que ele não garante" acompanha a medição gravada: a
+ * data e a margem (RF-05, RF-08, RF-09). A folha põe a seção nas duas grades e o apoio da tabela
+ * embaixo do título.
  *
  * A 404 aparece em qualquer endereço, então tudo o que ela carrega e cada link do site partem da
  * raiz. Os ícones e a imagem social que as páginas citam precisam existir, com as medidas do
@@ -620,19 +622,6 @@ describe("index.html: Como funciona e O que ele garante (RF-08, RF-09)", () => {
     );
   });
 
-  it("o passo 4 diz como o Claude é contado", () => {
-    const passo = doc.querySelectorAll("#como-funciona .como-item")[3];
-    const texto = (passo?.querySelector("p")?.textContent ?? "").replace(/\s+/g, " ").trim();
-
-    assert.ok(
-      texto.endsWith(
-        "O Claude não publica o tokenizador: nos exemplos, a contagem é medida; no seu texto, " +
-          "estimada.",
-      ),
-      texto,
-    );
-  });
-
   it("O que ele não garante: o Claude, com a data e a margem da medição, e o preço", () => {
     const limites = doc.querySelector("#garantias .limites");
     const data = formatarData(MEDICAO_CLAUDE.data);
@@ -650,18 +639,101 @@ describe("index.html: Como funciona e O que ele garante (RF-08, RF-09)", () => {
       ],
     );
   });
+});
 
-  it("o quadro do Claude fica abaixo dos exemplos, escondido até o script o preencher", () => {
-    const quadro = doc.querySelector(".exemplos .botoes-exemplo + .claude-quadro");
+describe("index.html: a seção do Claude abaixo da tabela (adendo da 001, parte 2)", () => {
+  const doc = documento("index.html");
+  const secao = doc.querySelector("section.claude#claude");
+  /** @param {Element | null | undefined} elemento */
+  const texto = (elemento) => (elemento?.textContent ?? "").replace(/\s+/g, " ").trim();
 
-    assert.notEqual(quadro, null);
-    assert.equal(quadro?.getAttribute("role"), "group");
+  it("fica logo depois de Tokenizadores carregados e antes de Como funciona (RF-23)", () => {
+    assert.notEqual(secao, null);
+    assert.equal(secao?.previousElementSibling?.className, "resumo");
+    assert.equal(secao?.nextElementSibling?.className, "como");
+    const titulo = doc.getElementById(secao?.getAttribute("aria-labelledby") ?? "");
+    assert.equal(titulo?.tagName, "H2");
+    assert.equal(texto(titulo), "Claude");
+  });
+
+  it("explica em três itens com rótulo: por que à parte, medido ou estimado e como ler (RF-23)", () => {
+    assert.deepEqual(
+      [...(secao?.querySelectorAll("ul.claude-itens > li") ?? [])].map((item) => [
+        texto(item.querySelector("b")),
+        texto(item.querySelector("span")),
+      ]),
+      [
+        [
+          "Por que à parte",
+          "A Anthropic não publica o tokenizador do Claude, por isso a página não consegue " +
+            "contar os tokens dele no seu navegador, como faz com os carregados.",
+        ],
+        [
+          "Medido ou estimado",
+          "Nos seis exemplos, os números foram medidos pela API. No seu texto, são estimados a " +
+            "partir do o200k_base e marcados com ≈ (aproximadamente).",
+        ],
+        [
+          "Como ler",
+          "São duas contagens porque o tokenizador mudou no Claude 4.7. A parte hachurada da " +
+            "barra é o que o português gasta a mais.",
+        ],
+      ],
+    );
+  });
+
+  // Os campos nascem vazios: o HTML sai como `desenharClaude` o deixa no estado oculto (ADR-21).
+  it("nasce com a frase à vista e o quadro escondido, sem nome próprio (RF-23, RF-24)", () => {
+    const filhos = [...(secao?.children ?? [])];
+    const frase = filhos.find((filho) => filho.matches("p.contagem"));
+    const quadro = filhos.find((filho) => filho.matches(".claude-quadro"));
+
+    assert.equal(
+      texto(frase),
+      "Escolha um exemplo ou escreva nos dois campos para ver a contagem do Claude.",
+    );
+    assert.equal(frase?.hasAttribute("hidden"), false);
     assert.equal(quadro?.hasAttribute("hidden"), true);
-    const titulo = doc.getElementById(quadro?.getAttribute("aria-labelledby") ?? "");
-    assert.equal(titulo?.textContent, "Claude");
+    assert.equal(quadro?.querySelector("h3"), null);
+    assert.equal(quadro?.hasAttribute("role"), false);
+    assert.equal(quadro?.hasAttribute("aria-labelledby"), false);
     for (const parte of [".claude-situacao", ".claude-geracoes", ".claude-nota"]) {
       assert.notEqual(quadro?.querySelector(parte), null, parte);
     }
+  });
+
+  it('"Exemplos" tem só o título e os botões (RF-23)', () => {
+    const exemplos = doc.querySelector("section.exemplos");
+
+    assert.deepEqual(
+      [...(exemplos?.children ?? [])].map((filho) => filho.className),
+      ["titulo-bloco", "botoes-exemplo"],
+    );
+    assert.equal(doc.querySelectorAll(".claude-quadro").length, 1);
+  });
+
+  it("o passo 4 de Como funciona leva à seção, que existe na página (RF-25)", () => {
+    const passo = doc.querySelectorAll("#como-funciona .como-item")[3]?.querySelector("p");
+    const link = passo?.querySelector("a");
+
+    assert.ok(
+      texto(passo).endsWith("O Claude, que não publica o tokenizador, tem uma seção à parte."),
+      texto(passo),
+    );
+    assert.equal(texto(link), "uma seção à parte");
+    assert.equal(link?.getAttribute("href"), "#claude");
+    assert.equal(doc.getElementById("claude"), secao);
+  });
+
+  // Só espaço comum e quebra de linha viram um espaço: o `\s` engoliria o espaço sem quebra.
+  it("o apoio da tabela diz o que ela traz e o que a barra mede (RF-26)", () => {
+    assert.equal(
+      (doc.querySelector(".resumo-topo .resumo-apoio")?.textContent ?? "")
+        .replace(/[ \n]+/g, " ")
+        .trim(),
+      "Os tokenizadores que você escolheu nesta visita, contando o mesmo par de textos. " +
+        "A\xa0barra mostra o imposto do português, de 0 a +50%.",
+    );
   });
 });
 
@@ -690,7 +762,7 @@ describe("rodapé (RF-10)", () => {
         (p.textContent ?? "").replace(/\s+/g, " ").trim(),
       );
       // Com o artigo de cada uma: "a OpenAI", mas "o Google". A Anthropic vem por último: o
-      // Claude está no quadro, e não no catálogo.
+      // Claude tem a seção dele, e não está no catálogo.
       const empresas = [...new Set(CATALOGO.map((entrada) => entrada.familia)), "Anthropic"].map(
         (empresa) => `${empresa === "Google" ? "o" : "a"} ${empresa}`,
       );
@@ -1095,6 +1167,56 @@ describe("css/pagina.css", async () => {
     assert.equal(declaracao(".opcao", "grid-template-columns"), "auto 1fr");
     assert.equal(declaracao(".opcao input", "grid-row"), "span 4");
     assert.equal(declaracao(".selo", "grid-column"), "2");
+  });
+
+  // Adendo da spec 001, parte 2: a seção do Claude logo abaixo da tabela, nas duas grades, e o
+  // apoio da tabela embaixo do título também no desktop.
+  describe("a seção do Claude e o topo da tabela (RF-23, RF-26, ADR-20, ADR-22)", () => {
+    const DESKTOP = "@container (min-width: 900px)";
+    /** @type {(seletor: string, propriedade: string, bloco?: string) => string | undefined} */
+    const declaracao = (seletor, propriedade, bloco) =>
+      regras
+        .find(
+          (regra) =>
+            regra.seletores.includes(seletor) &&
+            (bloco === undefined ? regra.blocos.length === 0 : regra.blocos.includes(bloco)) &&
+            regra.declaracoes.has(propriedade),
+        )
+        ?.declaracoes.get(propriedade)
+        ?.replace(/\s+/g, " ");
+
+    it("a área claude fica entre resumo e como, no celular e no desktop", () => {
+      assert.equal(
+        declaracao(".principal", "grid-template-areas"),
+        '"seletor" "exemplos" "pt" "en" "resumo" "claude" "como" "garantias"',
+      );
+      assert.equal(
+        declaracao(".principal", "grid-template-areas", DESKTOP),
+        '"seletor seletor" "exemplos exemplos" "pt en" "resumo resumo" "claude claude" ' +
+          '"como como" "garantias garantias"',
+      );
+      assert.equal(declaracao(".principal > .claude", "grid-area"), "claude");
+    });
+
+    it("os três itens ficam lado a lado no desktop", () => {
+      assert.equal(declaracao(".claude-itens", "list-style"), "none");
+      assert.equal(
+        declaracao(".claude-itens", "grid-template-columns", DESKTOP),
+        "repeat(3, minmax(0, 1fr))",
+      );
+    });
+
+    it("o quadro perde o nome próprio: a regra .claude-nome sai", () => {
+      assert.equal(
+        regras.some((regra) => regra.seletores.includes(".claude-nome")),
+        false,
+      );
+    });
+
+    it("o apoio da tabela fica embaixo do título no desktop, com até 70 caracteres por linha", () => {
+      assert.equal(declaracao(".resumo-topo", "display", DESKTOP), undefined);
+      assert.equal(declaracao(".resumo-apoio", "max-width"), "70ch");
+    });
   });
 
   it("a página atual tem a mesma marca na navegação em linha e no menu do celular (RF-11)", () => {

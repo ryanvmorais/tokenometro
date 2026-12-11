@@ -887,7 +887,7 @@ const APROXIMADO = "≈";
 export const formatarData = (data) => data.split("-").reverse().join("/");
 
 /**
- * Escreve a situação do quadro, ao lado do nome "Claude".
+ * Escreve a situação do quadro, a primeira linha dele.
  *
  * @param {EstadoDoClaude} estado O estado do quadro.
  * @returns {string} De onde vêm os números, ou por que não há números.
@@ -900,24 +900,14 @@ const situacaoDoClaude = ({ estado, data, margem }) => {
 };
 
 /**
- * Escreve a nota abaixo das gerações, ou nada.
+ * Escreve a nota abaixo das gerações, ou nada. Só a espera tem nota: o que é medido e o que é
+ * estimado, a seção explica nos itens dela (RF-24 da spec 001).
  *
  * @param {EstadoDoClaude} estado O estado do quadro.
  * @returns {string | null} A nota, ou `null` quando o quadro não a tem.
  */
-const notaDoClaude = ({ estado }) => {
-  switch (estado) {
-    case "estimado":
-      return (
-        "O Claude não publica o tokenizador. No seu texto, a contagem é estimada a partir do " +
-        "o200k_base; nos seis exemplos, é a medida pela API."
-      );
-    case "espera":
-      return "A estimativa aparece quando o o200k_base terminar de carregar.";
-    default:
-      return null;
-  }
-};
+const notaDoClaude = ({ estado }) =>
+  estado === "espera" ? "A estimativa aparece quando o o200k_base terminar de carregar." : null;
 
 /**
  * Cria a linha de uma geração: o nome, o imposto e as barras PT × EN.
@@ -961,17 +951,24 @@ const criarGeracao = (documento, geracao, estimado) => {
 };
 
 /**
- * Desenha o quadro do Claude (RF-05, RF-06): a situação, as gerações com as barras e a nota.
- * Escondido quando um dos campos está vazio. Todo texto entra por `textContent`.
+ * Desenha a seção do Claude (RF-05 e RF-06 da spec 003, RF-24 da 001): o quadro, com a situação,
+ * as gerações com as barras e a nota, ou, com um campo vazio, a frase no lugar dele. A seção
+ * fica sempre à vista: um título que some e volta atrapalha quem navega por títulos (ADR-21 da
+ * 001). Todo texto entra por `textContent`.
  *
- * @param {HTMLElement} quadro O `.claude-quadro`, com `.claude-situacao`, `.claude-geracoes` e
- *   `.claude-nota`.
+ * @param {HTMLElement} secao O `.claude`, com a frase (`.contagem`, filha direta) e o
+ *   `.claude-quadro`, que tem `.claude-situacao`, `.claude-geracoes` e `.claude-nota`.
  * @param {EstadoDoClaude} estado O que mostrar, de `estadoDoClaude`.
  * @returns {void}
  */
-export const desenharClaude = (quadro, estado) => {
-  quadro.hidden = estado.estado === "oculto";
-  if (quadro.hidden) return;
+export const desenharClaude = (secao, estado) => {
+  const quadro = /** @type {HTMLElement | null} */ (secao.querySelector(".claude-quadro"));
+  const frase = /** @type {HTMLElement | null} */ (secao.querySelector(".claude > .contagem"));
+  const oculto = estado.estado === "oculto";
+  if (frase !== null) frase.hidden = !oculto;
+  if (quadro === null) return;
+  quadro.hidden = oculto;
+  if (oculto) return;
 
   const documento = quadro.ownerDocument;
   const situacao = quadro.querySelector(".claude-situacao");

@@ -142,7 +142,7 @@ const opcoes = exigir(".seletor .opcoes");
 /** @type {HTMLElement} */
 const resumo = exigir(".resumo");
 /** @type {HTMLElement} */
-const quadroDoClaude = exigir(".claude-quadro");
+const secaoDoClaude = exigir("section.claude");
 /** @type {HTMLButtonElement[]} */
 const botoesDeExemplo = [...document.querySelectorAll(".botoes-exemplo .botao")].map(
   (botao) => /** @type {HTMLButtonElement} */ (botao),
@@ -307,7 +307,7 @@ const desenharQuadroDoClaude = () => {
       ? { pt: pt.tokens, en: en.tokens }
       : null;
   const textos = { pt: campos.pt.texto.value, en: campos.en.texto.value };
-  desenharClaude(quadroDoClaude, estadoDoClaude(textos, contagens, MEDICAO_CLAUDE, EXEMPLOS));
+  desenharClaude(secaoDoClaude, estadoDoClaude(textos, contagens, MEDICAO_CLAUDE, EXEMPLOS));
 };
 
 /**

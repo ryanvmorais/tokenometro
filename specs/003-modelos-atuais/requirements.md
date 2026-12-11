@@ -84,6 +84,8 @@ Esta spec troca os tokenizadores pelas versões mais novas publicadas oficialmen
 
 ### RF-05 — Mostrar a contagem do Claude medida nos exemplos
 
+**Superseded by** 001-pagina, RF-23 e RF-24 (na parte do lugar do quadro, que passou para a seção "Claude" abaixo da tabela, e do campo vazio, que mostra uma frase no lugar do quadro).
+
 - **Given** os dois campos com os textos de um mesmo exemplo
   **When** a página mostra os tokens
   **Then** um quadro do Claude, abaixo dos botões de exemplo, mostra as duas gerações de tokenizador ("Claude 4.7 em diante" e "Claude até 4.6"), cada uma com os tokens em português, os tokens em inglês, o imposto do português e as barras da comparação.
@@ -96,7 +98,7 @@ Esta spec troca os tokenizadores pelas versões mais novas publicadas oficialmen
 
 ### RF-06 — Estimar a contagem do Claude no texto editado, se a margem for pequena
 
-**Superseded by** desvio 4 do design (na parte do limite de 10%).
+**Superseded by** desvio 4 do design (na parte do limite de 10%) e por 001-pagina, RF-24 (na parte da explicação no quadro, que passou para os itens da seção "Claude").
 
 Este requisito vale se a margem medida pelo método do RF-07 for de até 10%.
 
