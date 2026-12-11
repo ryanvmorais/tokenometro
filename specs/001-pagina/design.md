@@ -867,3 +867,51 @@ Os textos, na ordem da página, no `p` ou no `li` que já existe. Depois de cada
 | a página servida, no navegador | a comparação com o desenho de referência a 390 e 1280 px, nos dois temas; 360 e 430 px sem rolagem lateral; os dois links para `#claude` levando à seção                                                           | —            |
 
 **Dados da comparação.** As duas seções não dependem do estado da página: ela abre com o exemplo E-mail e o `o200k_base` carregado, como na parte 2.
+
+### Parte 4 — O rodapé
+
+#### Visão geral da abordagem
+
+O rodapé muda nas três páginas que o têm: o rodapé inteiro do `index.html` e do `licencas.html` e a linha de base da `404.html`. Saem o item do DMARC Fácil e três textos; no `css/pagina.css`, o `gap` do `.rodape-base`. A marcação, as classes, as outras regras e o JavaScript ficam como estão.
+
+#### Desenho
+
+- **Outras ferramentas:** sai o `li` do DMARC Fácil. Ficam FalhaViva, WebVigil, MailVigil e TLSVigil, com os endereços, o `target="_blank"`, o `rel="noopener"` e o aviso "(abre em nova aba)" só para o leitor de tela, como hoje.
+- **Frase da marca:** "Mostra como a IA parte um texto em tokens e quanto o português custa a mais que o inglês."
+- **Aviso de marcas:** "Os nomes dos modelos e das empresas são marcas dos seus proprietários. O Tokenômetro não tem vínculo com nenhuma delas."
+- **Licença:** "Código aberto · Apache-2.0".
+- **`.rodape-base`:** `gap: 16px 24px` (era `8px 24px`). O primeiro valor é a distância entre o aviso e a licença quando a linha quebra; o segundo, a distância entre eles na mesma linha, não muda.
+
+**Medidas no desenho.** A frase da marca fica com 2 linhas a 390 e 1280 px (eram 3). O aviso fica com 3 linhas a 390 px (eram 4) e 2 a 1280 px, onde o `max-width: 72ch` o quebra. A licença fica 16 px abaixo do aviso a 390 px; a 1280 px, os dois seguem na mesma linha. O rodapé da página principal mede 653 px a 390 px (eram 719) e 336 px a 1280 px (eram 368). **Modos:** nenhum token de cor, regra de tema ou movimento novo.
+
+#### ADR-24 — O aviso de marcas não nomeia as empresas
+
+**Decisão.** O aviso diz que o Tokenômetro não tem vínculo com "nenhuma delas", sem a lista. O teste confere o texto inteiro do aviso nas três páginas, escrito no próprio teste, e deixa de montar a lista a partir do `CATALOGO`.
+**Alternativas.** (a) Manter a lista, montada no teste a partir do catálogo, como hoje. (b) Gerar a lista na página a partir do catálogo.
+**Porquê.** Com (a), cada tokenizador de uma empresa nova muda o aviso em três páginas, e a frase fica longa: quatro linhas no celular. (b) poria script numa linha que hoje é texto, e a página de licenças e a 404 não têm script (RNF-02). A forma geral cobre as empresas de hoje e as que vierem.
+**Trade-off.** O aviso não diz quais são as empresas; quem quiser saber as vê na página, no seletor e na seção do Claude.
+
+#### Impacto no código existente
+
+- `public/index.html` e `public/licencas.html`: sem o item do DMARC Fácil; a frase da marca, o aviso e a licença novos.
+- `public/404.html`: o aviso e a licença novos.
+- `public/css/pagina.css`: o `gap` do `.rodape-base`.
+- `test/paginas.test.js`: os testes do RF-33, no lugar do teste que monta a lista de empresas e do que conta cinco ferramentas.
+- `specs/003-modelos-atuais/requirements.md`: o RF-10 aponta para esta parte.
+- O JavaScript, os workers e as outras seções não mudam.
+
+#### Riscos
+
+- **Diferença de traçado das fontes** (ADR-14), como nas partes anteriores.
+
+#### Estratégia de testes
+
+**Pontos de encaixe:**
+
+| Ponto                          | Pega                                                                                                                                                                                                      | Deixa passar |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| a leitura dos HTMLs            | os quatro links de "Outras ferramentas", com os endereços, na página principal e na de licenças; a frase da marca nas duas; o texto inteiro do aviso e da licença nas três páginas (RF-31, RF-33, ADR-24) | o leiaute    |
+| a leitura do `css/pagina.css`  | o `gap: 16px 24px` do `.rodape-base` (RF-32)                                                                                                                                                              | o leiaute    |
+| a página servida, no navegador | a comparação do rodapé com o desenho de referência a 390 e 1280 px, nos dois temas; 360 e 430 px sem rolagem lateral; a linha de base da 404 e o rodapé da página de licenças com os mesmos textos        | —            |
+
+**Dados da comparação.** O rodapé não depende do estado da página.
