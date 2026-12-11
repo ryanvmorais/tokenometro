@@ -810,3 +810,60 @@ O quadro do Claude sai de dentro de "Exemplos" e entra numa seção nova do `ind
 | a página servida, no navegador       | a comparação com o desenho de referência a 390 e 1280 px, nos dois temas, nos estados medido, estimado e vazio; 360 e 430 px sem rolagem lateral; o link do passo 4 rolando até a seção                                                     | —                                 |
 
 **Dados da comparação.** A página abre com o exemplo E-mail e o `o200k_base` carregado (medido: 121 e 92 no Claude 4.7 em diante, 90 e 65 no Claude até 4.6). O estimado é o e-mail com " Obrigado." no fim do português (≈120 e ≈89, ≈95 e ≈67; 72 e 61 na tabela). O vazio é o campo em português apagado. O medido é comparado nos dois temas; o estimado e o vazio, no tema claro.
+
+### Parte 3 — Os textos de "Como funciona" e "O que ele garante"
+
+#### Visão geral da abordagem
+
+Só o texto das duas seções do `index.html` muda: o parágrafo de cada passo, o primeiro, o segundo e o quarto parágrafo das garantias, o título da segunda garantia e a lista de "O que ele não garante". A marcação, as classes, o CSS e o JavaScript ficam como estão. A segunda garantia ganha um link para a seção do Claude, igual ao do passo 4.
+
+#### Desenho
+
+Os textos, na ordem da página, no `p` ou no `li` que já existe. Depois de cada texto com link, o trecho que vira link e para onde ele leva.
+
+- **Passo 1:** "A página abre com o o200k_base, o do GPT-5. Ao escolher outro, ela baixa deste site o vocabulário dele, uma vez por visita; daí em diante, o corte acontece no seu navegador. Cada um que você carrega entra na tabela, para comparar."
+- **Passo 2:** "Português no primeiro campo e o mesmo texto em inglês no segundo: a comparação só vale se os dois disserem a mesma coisa. Cada campo aceita até 10.000 caracteres; o que passar disso fica de fora, com um aviso. Sem um texto à mão? Os seis exemplos já vêm nas duas línguas."
+- **Passo 3:** "Os modelos não leem letras nem palavras: leem pedaços chamados tokens, e cada bloco colorido é um deles. Palavra que o tokenizador viu muito vira um token só; a que ele viu pouco é partida em vários, mesmo sendo comum em português. No o200k_base:", seguido da palavra partida, que não muda.
+- **Passo 4:** "O mostrador diz quantos tokens o português gasta a mais que o inglês no mesmo texto. Os tokenizadores aprenderam com muito mais texto em inglês, por isso partem o português em mais pedaços. Mais tokens custam mais e ocupam mais do limite que o modelo lê de uma vez. O Claude não publica o tokenizador, por isso tem uma seção à parte.", com "uma seção à parte" num `<a href="#claude">`.
+- **Seu texto não sai do navegador:** "A contagem acontece no seu aparelho. Nada do que você escreve é enviado, gravado ou guardado: a página não usa cookies nem armazenamento. Nem para o Claude: a API foi usada antes, só nos seis exemplos; a estimativa do seu texto é calculada aqui."
+- **Os vocabulários são os publicados** (título novo): "Cada tokenizador usa o vocabulário publicado para o modelo, na versão exata, a mesma para todo visitante. Uma troca de versão fica registrada no código, à vista de todos. O Claude é a exceção, explicada na seção dele.", com "na seção dele" num `<a href="#claude">`.
+- **Nada vem de outro site:** "Vocabulários, bibliotecas e fontes saem deste site. Nenhum script de terceiros, nenhum rastreamento, nenhum anúncio."
+- **O código é aberto:** "Licença Apache-2.0: qualquer pessoa pode ler o código no GitHub, conferir e reaproveitar. Vocabulários e bibliotecas seguem a licença de cada autor; o texto completo de todas está em Licenças.", com "ler o código no GitHub" no link do repositório e "Licenças" num `<a href="licencas.html">`, como hoje. O link do GitHub continua com `target="_blank"`, `rel="noopener"` e o aviso "(abre em nova aba)" só para o leitor de tela.
+- **O que ele não garante**, quatro itens:
+  1. "A contagem do Claude no seu texto é uma estimativa, com margem de ±15%. Nos exemplos, é a medida pela API da Anthropic em 08/12/2026." (como hoje: a margem e a data são as da medição gravada)
+  2. "A comparação vale o quanto vale a tradução: uma versão em inglês mais curta ou mais longa muda o imposto."
+  3. "Os números valem para a versão de cada vocabulário: um modelo novo pode trocar o tokenizador, como o Claude fez na 4.7."
+  4. "Token não é preço: cada modelo cobra um valor diferente por token." (como hoje)
+
+**Medidas no desenho.** As duas seções juntas medem 2386 px a 390 px (eram 1942) e 1222 px a 1280 px (eram 1090). O passo 4 tem 8 linhas a 390 px e 5 a 1280 px; a 1280 px, a linha dos passos 3 e 4 fica com a altura do passo 3 e da palavra partida. **Modos:** nenhum token de cor, regra ou movimento novo.
+
+#### ADR-23 — Os testes fixam o texto inteiro de cada parágrafo
+
+**Decisão.** Os testes do `index.html` comparam o texto inteiro de cada passo, de cada garantia e de cada item de "O que ele não garante", com o espaço em branco normalizado. Os números que vêm de outro lugar entram no texto esperado pela fonte deles: o limite pelo `LIMITE` de `js/limite.js`, e a margem e a data pela `MEDICAO_CLAUDE`, como o teste de hoje já faz.
+**Alternativas.** (a) Conferir só as frases-chave (o limite, o link, o título novo). (b) Conferir o texto inteiro, com os números escritos no próprio teste.
+**Porquê.** O texto é a entrega desta parte, e cada mudança de texto passa antes pelo desenho de referência. Com (a), uma frase reescrita no código passaria sem o desenho. Com (b), mudar o limite ou medir o Claude de novo deixaria a página dizendo um número velho sem nenhum teste falhar.
+**Trade-off.** Qualquer ajuste de redação muda também o teste.
+
+#### Impacto no código existente
+
+- `public/index.html`: os textos das duas seções e o link da segunda garantia.
+- `test/paginas.test.js`: os testes do RF-30, no lugar do teste dos títulos das garantias e do teste do passo 4 da parte 2 (RF-25), que fixava a frase antiga; o teste de "O que ele não garante" passa a ter quatro itens.
+- `specs/003-modelos-atuais/requirements.md`: o RF-08 e o RF-09 apontam para esta parte, onde ela muda os textos.
+- `README.md` e `README.en.md`: a garantia "Os números são os dos modelos" ("The numbers are the models' own") passa a se chamar "Os vocabulários são os publicados" ("The vocabularies are the published ones"), como na página.
+- O CSS, o JavaScript, a página de licenças, a 404 e os workers não mudam.
+
+#### Riscos
+
+- **Diferença de traçado das fontes** (ADR-14), como nas partes 1 e 2.
+- **Data e margem do Claude:** o primeiro item de "O que ele não garante" continua escrito no HTML. Uma medição nova muda a `MEDICAO_CLAUDE`, e o teste reprova a página até o texto acompanhar.
+
+#### Estratégia de testes
+
+**Pontos de encaixe:**
+
+| Ponto                          | Pega                                                                                                                                                                                                               | Deixa passar |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| a leitura do `index.html`      | o texto inteiro dos quatro passos, com o limite e o link do passo 4 para uma seção que existe; os títulos e textos das garantias, com os links; os quatro itens de "O que ele não garante" (RF-28 a RF-30, ADR-23) | o leiaute    |
+| a página servida, no navegador | a comparação com o desenho de referência a 390 e 1280 px, nos dois temas; 360 e 430 px sem rolagem lateral; os dois links para `#claude` levando à seção                                                           | —            |
+
+**Dados da comparação.** As duas seções não dependem do estado da página: ela abre com o exemplo E-mail e o `o200k_base` carregado, como na parte 2.
