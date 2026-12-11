@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: concluído
+status: em andamento
 date: 2026-12-07
 related: []
 origin: concepção
@@ -254,3 +254,91 @@ Travadas na revisão dos requisitos (2026-12-07):
 9. Licenças numa página própria, com link no rodapé, e o selo do Llama 3 junto da opção dele (RF-12, RF-13).
 10. Fora desta spec: link de compartilhar, PWA, histórico e envio de arquivo.
 11. A página tem uma seção "Como funciona" com a explicação do token e um exemplo de palavra partida (RF-15), acrescentada na revisão do desenho (2026-12-07).
+
+## Adendo (2026-12-11): faixa que apresenta o produto
+
+> Status do adendo: aprovado (2026-12-11). O texto acima fica como está.
+
+**Contexto do adendo.** A faixa grafite é a primeira coisa que o visitante vê. Hoje ela tem o sobretítulo "Tokens · português × inglês", o título "Quanto o português pesa no medidor da IA" e uma abertura que pede para escrever o mesmo texto nos dois idiomas. O mostrador e as barras mostram a contagem do exemplo carregado. A faixa, porém, não diz o que a ferramenta é, não diz por que o número importa a quem usa IA e não diz de que texto vem o número na tela. Também não oferece um caminho até a ferramenta, que começa abaixo dela. A descrição da página para buscadores e redes repete a abertura antiga.
+
+**Objetivos do adendo.**
+
+- Dizer, na primeira tela, o que a ferramenta é (um contador de tokens) e o que ela mostra a quem a usa.
+- Levar o visitante à ferramenta por um botão, e à explicação por outro.
+- Dizer de que texto e de que tokenizador vêm os números da faixa.
+- Pôr na primeira tela a garantia de que o texto não sai do navegador (RNF-01).
+
+**Não-objetivos do adendo.**
+
+- O mostrador, as barras, a frase do imposto, os estados da faixa e o cálculo (RF-09) ficam como estão.
+- O `<title>` da página fica como está: ele já diz que a página é um contador de tokens que roda no navegador.
+- As outras seções da página, a página de licenças e a imagem social ficam como estão.
+
+**Personas do adendo.** As da spec, mais uma: **quem chega por uma busca ou por um link compartilhado sem saber o que é token.** Como visitante de primeira vez, quero entender em poucos segundos o que a página faz e por que me interessa, para decidir se desço até a ferramenta.
+
+### RF-16 — Apresentar a ferramenta na faixa
+
+- **Given** a página aberta
+  **When** a faixa aparece
+  **Then** a coluna do texto mostra, nesta ordem: o sobretítulo "Contador de tokens"; o título "Descubra quanto seu texto em português gasta a mais na IA."; a abertura "Compara o mesmo texto em português e em inglês nos tokenizadores do GPT-5, do Llama 4, do Qwen4, do Mistral e do Gemma 4, com estimativa para o Claude, e mostra token por token onde o português gasta mais."; os botões do RF-17; a linha "Roda no seu navegador: nada do que você cola sai daqui · Sem cadastro · Código aberto, Apache-2.0"; e a comparação, com a legenda do RF-18.
+- **Given** a faixa em qualquer largura de 390 a 1280 px
+  **When** o título quebra em mais de uma linha
+  **Then** "a mais na IA." fica inteiro na última linha.
+
+### RF-17 — Levar à ferramenta e à explicação
+
+- **Given** a faixa
+  **When** o visitante aciona "Testar com meu texto"
+  **Then** a página desce até o bloco do campo em português, com o rótulo e o campo à vista, sem pôr o cursor no campo e sem mudar o texto dele.
+- **Given** a faixa
+  **When** o visitante aciona "Como funciona"
+  **Then** a página desce até a seção "Como funciona".
+- **Given** o JavaScript desligado
+  **When** o visitante aciona qualquer um dos dois
+  **Then** a página desce do mesmo jeito: os dois são links para um ponto da própria página.
+
+### RF-18 — Dizer de onde vêm os números da faixa
+
+- **Given** os dois campos com o texto de um exemplo, caractere por caractere, e o tokenizador escolhido com a leitura pronta
+  **When** a faixa mostra a comparação
+  **Then** a legenda acima das barras diz "Exemplo: ‹nome do exemplo› · ‹nome do tokenizador›", como "Exemplo: E-mail · o200k_base".
+- **Given** os dois campos com texto, ao menos um deles diferente do texto de qualquer exemplo, e a leitura pronta
+  **When** a faixa mostra a comparação
+  **Then** a legenda diz "Seu texto · ‹nome do tokenizador›".
+- **Given** a legenda à vista
+  **When** o visitante troca de exemplo, de tokenizador ou edita um dos campos
+  **Then** a legenda passa a dizer o exemplo e o tokenizador da leitura nova.
+- **Given** um campo vazio, o vocabulário carregando ou a falha de carregamento
+  **When** a faixa aparece sem leitura
+  **Then** a legenda fica vazia.
+- **Given** um leitor de tela
+  **When** chega às barras da comparação
+  **Then** o grupo se chama "Tokens nos dois idiomas" em todos os estados, e a legenda diz de onde vem o texto.
+
+### RF-19 — Descrever a página para buscadores e redes
+
+- **Given** a página publicada
+  **When** um buscador ou uma rede lê a descrição dela
+  **Then** a `description` e o `og:description` dizem "Contador de tokens: compare o mesmo texto em português e em inglês e veja quanto o português gasta a mais no GPT, no Llama e no Gemma. Roda no seu navegador."
+
+### RNF-08 — A legenda não muda a altura da faixa
+
+Na mesma largura, a linha da legenda ocupa a mesma altura com e sem texto. Assim, a faixa não muda de altura quando a legenda aparece (o vocabulário terminou de carregar) ou some (o visitante esvaziou um campo), e o conteúdo abaixo dela não pula.
+
+### Decisões resolvidas do adendo
+
+Travadas na revisão dos requisitos do adendo (2026-12-11):
+
+1. Sobretítulo, título e abertura do RF-16, escolhidos no desenho de referência da faixa. Foram descartados dois títulos: "Seu texto em português gasta mais tokens que em inglês?", porque a pergunta deixa a resposta para o mostrador e pede mais leitura; e "Veja quantos tokens seu texto gasta no GPT, no Claude e no Llama.", porque perde o português, que é o que distingue a ferramenta, e ocupa quatro linhas no desktop.
+2. A legenda leva só o nome do tokenizador, como a legenda do mostrador ("a mais em português · o200k_base"). Os modelos de cada tokenizador ficam nos cartões do seletor, e a legenda cabe numa linha no celular com qualquer um deles.
+3. O texto conta como exemplo quando os dois campos são iguais, caractere por caractere, aos de um exemplo: o mesmo critério do quadro do Claude (spec 003). Editar e voltar ao texto exato do exemplo traz de volta "Exemplo: …".
+4. Sem leitura, a legenda fica vazia em vez de dizer o estado, que o mostrador já diz ("Livre", "Aguarde", "Falha").
+5. "Testar com meu texto" é um link para o bloco do campo em português, sem foco no campo: o campo começa com o texto do exemplo, e o foco convidaria a digitar no meio dele.
+6. O grupo das barras tem nome fixo para o leitor de tela, e quem diz a origem do texto é a legenda.
+7. A descrição para buscadores e redes muda junto com a faixa; o `<title>` fica.
+
+### RF-20 — Testes do adendo
+
+- **Given** a suíte rodando sem acesso à rede
+  **When** os testes do adendo rodam
+  **Then** cobrem: os textos da faixa e a ordem deles (RF-16); os dois links e o destino de cada um, que precisa existir na página (RF-17); a legenda com o exemplo, com o texto editado, com a troca de tokenizador e vazia sem leitura, e o nome fixo do grupo das barras (RF-18); a descrição para buscadores e redes (RF-19); e a legenda vazia com a mesma altura da preenchida (RNF-08).

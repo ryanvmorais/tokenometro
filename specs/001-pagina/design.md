@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: concluído
+status: em andamento
 date: 2026-12-07
 related:
   - 001-pagina/requirements.md
@@ -591,3 +591,101 @@ Nenhum teste chama a referência nem a rede. O script de vocabulários é testad
 - **Etapa 5, o que não estava escrito.** Cada resposta de worker chama `desenharTudo`, e ele refazia os blocos dos dois campos mesmo sem mudança: ao pedir a contagem, a cada resposta de um tokenizador que só alimenta a tabela e na resposta do escolhido. Com 10.000 caracteres, isso somava mais de 100 ms por resposta e crescia com o número de tokenizadores carregados. `desenharTokens` agora guarda o último conteúdo de cada caixa e não refaz a mesma lista nem a mesma mensagem. E os blocos não entram mais no quadro da contagem: `agendarTokens` os desenha logo depois do quadro pintado, juntando os pedidos que chegam antes dele, então o número novo, a faixa e a tabela aparecem primeiro, e os blocos, uns 100 ms depois. O leitor de tela anuncia a contagem e o imposto ao digitar, ao escolher um exemplo e ao trocar o tokenizador (NVDA 2026.3.2 com o Chrome). A 404 tem a seção dela no `pagina.css` antes da do desktop, e não no fim, como no desenho de referência: a comparação deu zero diferença nas duas ordens, e assim as cores forçadas continuam valendo sobre o botão dela.
 - **Etapa 5, comparação e navegadores.** A 404 deu zero diferença com o desenho de referência nos 4 pares (390 e 1280 px; claro e escuro; 17 elementos cada); o traçado do arco mudado e o botão com 6 px de `padding` a mais, como controles positivos, reprovaram. O axe (WCAG 2.2 A e AA e boas práticas) não acusou violação nas três páginas, a 390 e 1280 px, nos dois temas; o contraste que ele deixa incompleto é o dos rótulos do mostrador, que é alto, e o dos sinais de espaço dentro dos blocos, com 4,0:1 e 3,98:1 no tema claro, escondidos do leitor de tela, ao lado do caractere real. O mantenedor aceitou esse contraste (2026-12-08): os sinais vêm do desenho de referência, e o leitor de tela lê o caractere real. Pelo teclado, as três páginas têm ordem lógica e foco visível em toda parada, e as setas trocam o tokenizador. No Chrome 158, no Edge 158 e no Firefox 161, a página abre com +13% e 69 tokens, conta o que é digitado, carrega o Llama 3 e não acusa erro no console; as três páginas não rolam na horizontal a 360, 390, 430 e 1280 px.
 - **Etapa 5, testes vistos falhando.** Na 404, um script, a CSP com `'unsafe-inline'`, a folha com caminho relativo, um link relativo, um link para página que não existe e um link de nova aba sem `noopener` derrubaram 1 teste cada. Os ícones fora da página de licenças, o favicon declarado como PNG, a imagem social com as medidas do ícone de app, o `og:image` de um arquivo que não existe, o `twitter:card` "summary" e o `og:title` diferente do título derrubaram 1 cada. Na tela, `desenharTokens` sem a guarda do conteúdo desenhado derrubou o teste dos blocos mantidos; o controle, com uma lista nova de mesmo texto, passa nas duas versões. O `agendarTokens` desenhando na hora derrubou 3 testes; sem juntar os pedidos, 2; sem pular o conteúdo que já está na caixa, 2. O teste do conteúdo novo depois de um pedido sem mudança pegou um defeito da primeira versão, que gravava o pedido e não o agendava.
+
+## Adendo (2026-12-11): faixa que apresenta o produto
+
+> Status do adendo: aprovado (2026-12-11). O texto acima fica como está.
+
+### Visão geral da abordagem do adendo
+
+A faixa troca o texto da coluna da esquerda e ganha três peças: os dois botões, a linha de garantias e a legenda das barras. O mostrador, as barras, a frase do imposto e os estados ficam como estão. Os textos fixos e os botões são HTML no `index.html`. A legenda é a única peça que muda com o uso: o `pagina.js` diz ao `desenharFaixa` de que exemplo vem o texto, e o `tela.js` escreve a legenda com o resto da faixa. Nada novo vai à rede, e o texto do visitante não entra na legenda.
+
+### Componentes do adendo
+
+- **`index.html`:** a coluna do texto da faixa com o sobretítulo, o título, a abertura, os botões (`.chamadas`), a linha de garantias (`.linha-fina`) e a comparação, que ganha a legenda vazia (`<p class="legenda-exemplo"></p>`) como primeira linha e o nome fixo "Tokens nos dois idiomas". A `section` do campo em português ganha o `id="texto-pt"`, destino do primeiro botão. A `description` e o `og:description` passam ao texto do RF-19.
+- **`tela.js`:** o `EstadoDaFaixa` ganha o campo `exemplo`, e o `desenharFaixa` escreve a legenda (ADR-16).
+- **`pagina.js`:** o `desenharAbertura` passa o nome do exemplo que está nos campos, achado pela `exemploDosCampos` do `claude.js`, ou `null` (ADR-16).
+- **`pagina.css`:** as regras novas no bloco 5 (faixa), com os valores do desenho abaixo.
+
+### Desenho do adendo
+
+O desenho de referência da faixa foi feito a 390 e 1280 px, nos estados exemplo, texto editado e campo vazio no tema claro, e no estado exemplo no tema escuro, sobre o CSS e os números da página no ar. Ele fica fora do repositório; esta seção registra as decisões e os valores. As cores, as fontes, a escala e o resto da faixa são os do desenho da spec.
+
+- **Coluna do texto,** de cima para baixo, com 16 px entre os blocos:
+  - sobretítulo "Contador de tokens", com o estilo de sempre (a caixa alta vem do CSS; o HTML guarda a caixa normal, que o leitor de tela lê como palavras);
+  - título, com "a mais na IA." num `<span class="junto">` (`white-space: nowrap`);
+  - abertura;
+  - botões (`.chamadas`): flex com quebra, 12 px entre eles e 4 px de respiro em cima. O primeiro, "Testar com meu texto", é o `.botao.botao-principal` com fundo e borda `--sinal`, texto `#17181a` e, sob o ponteiro, fundo e borda `#ff8a3d`. O segundo, "Como funciona", é o `.botao.botao-secundario`, com fundo transparente, borda e texto `--sobre-faixa` e, sob o ponteiro, fundo `--instrumento-linha`. Os dois são `<a>` sem sublinhado, com a altura de 44 px, a fonte e o raio do `.botao`. Abaixo de 900 px de contêiner, cada um cresce até a largura toda (`flex: 1 1 auto`), um por linha; a partir de 900 px, ficam do tamanho do texto, lado a lado (`flex: 0 0 auto`);
+  - linha de garantias (`.linha-fina`) em `--fs-apoio`, `--instrumento-apoio`;
+  - comparação, com a legenda (`.legenda-exemplo`) como primeira linha, em `--fs-apoio`, `--instrumento-apoio` e `min-height: 1.5em`; o nome do exemplo, ou "Seu texto", vai num `<b>` em `--sobre-faixa`, peso 700.
+- **Alturas medidas no desenho:** a faixa tem 1.059 px a 390 px e 712 px a 1280 px, iguais nos três estados (RNF-08). Antes, eram 763 e 576 px.
+- **Modos.** O tema escuro só troca o grafite (`--instrumento`), como no resto da faixa. Em `forced-colors: active`, os dois botões ganham a borda `CanvasText` do `.botao`. Não há movimento novo.
+
+### Interfaces do adendo
+
+```js
+/**
+ * @typedef {object} EstadoDaFaixa
+ * ...os campos de hoje...
+ * @property {string | null} exemplo O nome do exemplo que está nos dois campos ("E-mail"), ou
+ *   `null` quando o texto é do visitante. Só é lido em `pronto`.
+ */
+```
+
+O `desenharFaixa(faixa, estado)` continua com a mesma assinatura. Com leitura, a `.legenda-exemplo` recebe o texto "Exemplo: ", um `<b>` com o nome do exemplo e o texto " · ‹tokenizador›"; com o texto do visitante, um `<b>` com "Seu texto" e o mesmo final. Sem leitura, fica sem filhos. Os nós nascem por `createElement` e `textContent`, como o resto da página.
+
+### ADR-16 — O controlador diz de que exemplo vem o texto
+
+**Decisão.** O `pagina.js` chama a `exemploDosCampos` (do `claude.js`) com o texto dos dois campos e põe o nome do exemplo achado, ou `null`, no `exemplo` do `EstadoDaFaixa`. O `tela.js` só escreve a legenda.
+**Alternativas.** (a) O `tela.js` recebe os exemplos e compara os textos. (b) A legenda segue o botão de exemplo pressionado, que se desmarca na primeira tecla. (c) Mudar a `exemploDosCampos` para o `exemplos.js`.
+**Porquê.** O critério é o do quadro do Claude (decisão resolvida 3 do adendo), e a função que o aplica já existe e é testada. Com (a), a tela passaria a conhecer os exemplos e a regra de comparação. Com (b), a faixa e o quadro do Claude poderiam dizer coisas diferentes sobre o mesmo texto. (c) mexeria no código e nos testes da spec 003 sem ganho para a faixa.
+**Trade-off.** O `pagina.js` importa do `claude.js` uma função que não é só do Claude. A comparação percorre os seis exemplos a cada desenho da faixa, com até 10.000 caracteres por campo: custo pequeno perto da contagem.
+
+### ADR-17 — A linha da legenda guardada pelo CSS
+
+**Decisão.** A `.legenda-exemplo` tem `min-height: 1.5em`, a altura de uma linha. Sem leitura, ela fica sem filhos e guarda a linha.
+**Alternativas.** (a) Tirar o elemento sem leitura. (b) Manter um texto escondido com `visibility: hidden`.
+**Porquê.** Com (a), a faixa encolhe 31 px quando a legenda some e cresce quando ela volta: na carga, quando o vocabulário termina, e quando o visitante esvazia um campo, o conteúdo abaixo pula (RNF-08). (b) guarda a altura, mas deixa um texto que não vale para o estado na árvore do documento.
+**Trade-off.** Sem leitura, sobra uma linha em branco entre o fio de cima da comparação e as barras.
+
+### ADR-18 — Os botões da faixa são links para pontos da página
+
+**Decisão.** "Testar com meu texto" é um `<a class="botao botao-principal" href="#texto-pt">`, e "Como funciona", um `<a class="botao botao-secundario" href="#como-funciona">`. O destino do primeiro é a `section` do campo em português.
+**Alternativas.** (a) `<button>` com script que rola a página e põe o foco no campo. (b) O link para o `#campo-pt`, o próprio `textarea`.
+**Porquê.** O RF-17 pede que funcionem sem JavaScript, e um link para um ponto da página faz isso. (a) poria o cursor no meio do texto do exemplo (decisão resolvida 5 do adendo). Com (b), a página pararia no campo e esconderia o rótulo acima dele.
+**Trade-off.** Quem usa o teclado chega ao bloco, mas o foco não vai ao campo: o Tab seguinte parte do ponto de chegada, como em qualquer link para um ponto da página.
+
+### Impacto no código existente do adendo
+
+- `public/index.html`: a coluna do texto da faixa, a legenda, o nome do grupo das barras, o `id` do bloco do português e as duas descrições.
+- `public/css/pagina.css`: as regras do desenho do adendo, no bloco 5.
+- `public/js/tela.js` e `public/js/pagina.js`: o campo `exemplo` e a legenda.
+- `test/tela.test.js` e `test/paginas.test.js`: os testes do RF-20.
+- A `404.html`, a `licencas.html`, o mostrador e os workers não mudam. O peso da abertura cresce só pelos poucos bytes de HTML e CSS.
+
+### Riscos do adendo
+
+- **Legenda longa no celular:** a mais longa, "Exemplo: Contrato · Mistral Large 4", tem 35 caracteres em 14 px, abaixo da largura da coluna a 360 px. Mitigação: a comparação com o desenho de referência e a conferência a 360 px.
+- **Diferença de traçado das fontes** (ADR-14): o desenho de referência carregou as fontes variáveis do Google Fonts, e a página serve as suas. A comparação pode acusar diferença de traçado, aceita com esse motivo ou resolvida antes da faixa ficar pronta.
+
+### Estratégia de testes do adendo
+
+**Pontos de encaixe:**
+
+| Ponto                                   | Pega                                                                                                                                                                                                                            | Deixa passar                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `desenharFaixa` com o linkedom          | a legenda com o exemplo, com o texto do visitante e com outro tokenizador; a legenda vazia em vazio, carregando e erro; o nome no `<b>`; o texto refeito ao trocar de estado (RF-18)                                            | a escolha do exemplo pelo controlador |
+| `exemploDosCampos` (testes da spec 003) | o texto igual a um exemplo, caractere por caractere, e o texto editado (ADR-16)                                                                                                                                                 | —                                     |
+| a leitura do `index.html`               | os textos da faixa e a ordem deles, o `span.junto`, os dois links e o destino de cada um, a legenda vazia na carga, o nome fixo do grupo das barras e as duas descrições (RF-16, RF-17, RF-18, RF-19)                           | o comportamento no navegador          |
+| a leitura do `pagina.css`               | a regra `min-height` da `.legenda-exemplo` (RNF-08, ADR-17)                                                                                                                                                                     | a regra que existe e não funciona     |
+| a página servida, no navegador          | a comparação com o desenho de referência a 390 e 1280 px, nos três estados no tema claro e no estado exemplo no escuro, com a mesma altura da faixa nos três; o Tab e o Enter nos dois links; o axe; 360 px sem rolagem lateral | —                                     |
+
+O caminho do `pagina.js` (o nome do exemplo que chega ao `desenharFaixa`) não tem teste de unidade, como o resto do controlador: a comparação no estado de texto editado o confere no navegador.
+
+**Negativos com controle positivo:**
+
+- **Legenda vazia sem leitura:** em vazio, carregando e erro, a legenda não tem filhos. O controle positivo é a mesma faixa, depois de pronta, com a legenda escrita.
+- **Regra da altura:** o teste do `pagina.css` reprova a mesma folha sem a regra.
+- **Destino dos links:** o teste de âncoras que já existe reprova o `id` que não existe; o controle é o dele.
+
+**Dados da comparação.** A página abre com o e-mail no `o200k_base` (69 × 61, +13%). O texto editado é o e-mail com " Obrigado." no fim do campo em português (72 × 61, +18%). O vazio é o campo em português apagado.
