@@ -381,3 +381,70 @@ Travadas no desenho de referência da parte 1 (2026-12-11):
 - **Given** a suíte rodando sem acesso à rede
   **When** os testes da parte 1 rodam
   **Then** cobrem o selo na coluna dos textos do cartão (RF-21).
+
+### Parte 2 — A seção do Claude abaixo da tabela
+
+**Contexto.** O quadro do Claude (RF-05 e RF-06 da spec 003) fica dentro de "Exemplos", entre os botões e os dois campos. Quem escolhe um exemplo encontra um bloco sobre outro modelo antes de ver os campos e os tokens, e o quadro parece um detalhe dos exemplos, não um resultado. Ele também some quando um campo está vazio. Ao lado, o topo de "Tokenizadores carregados" é o único da página com título e apoio na mesma linha no desktop, e o apoio diz até onde vai a barra sem dizer o que ela mede.
+
+**Objetivo.** Dar ao Claude uma seção própria, logo abaixo da tabela dos carregados, que explica por que ele está à parte, o que é medido e o que é estimado, e como ler as barras; e alinhar o topo da tabela ao resto da página.
+
+**Não-objetivos.**
+
+- Os números, as gerações, a situação ("medido pela API da Anthropic em …" ou "estimativa no seu navegador · margem ±…") e as barras do quadro ficam como estão (RF-05 a RF-07 da spec 003).
+- A tabela em si (colunas, linhas, barra do imposto) fica como está.
+- O menu e o rodapé não ganham link para a seção.
+- "O que ele não garante" fica como está.
+
+#### RF-23 — Mostrar o Claude numa seção própria abaixo da tabela
+
+- **Given** a página em qualquer largura de 390 a 1280 px, nos temas claro e escuro
+  **When** ela abre
+  **Then** uma seção com o título "Claude" fica logo abaixo de "Tokenizadores carregados" e antes de "Como funciona", e "Exemplos" tem só o título e os botões.
+- **Given** a seção do Claude
+  **When** o visitante a lê
+  **Then** ela explica, em três itens com rótulo, por que o Claude está à parte ("Por que à parte"), o que é medido e o que é estimado ("Medido ou estimado") e como ler as barras ("Como ler"), um embaixo do outro no celular e lado a lado no desktop.
+- **Given** os dois campos com texto
+  **When** a página mostra o quadro do Claude dentro da seção
+  **Then** o quadro começa pela situação, sem repetir o nome "Claude", e o leitor de tela o lê dentro da seção "Claude".
+
+#### RF-24 — Manter a seção à vista com um campo vazio
+
+Substitui, no quadro do Claude, o terceiro cenário do RF-05 da spec 003 (o quadro some com um campo vazio) e a explicação do texto editado no RF-06 de lá.
+
+- **Given** um dos campos vazio
+  **When** a página mostra os tokens
+  **Then** a seção do Claude continua à vista, com o título e os três itens, e no lugar do quadro diz "Escolha um exemplo ou escreva nos dois campos para ver a contagem do Claude."
+- **Given** os dois campos com um texto editado e o o200k_base carregado
+  **When** a página mostra a estimativa
+  **Then** o quadro não tem nota abaixo das gerações: a explicação está nos itens da seção.
+- **Given** um texto editado com o o200k_base sem carregar
+  **When** a página mostra o quadro
+  **Then** a nota de espera continua como está.
+
+#### RF-25 — Apontar o passo 4 de "Como funciona" para a seção
+
+- **Given** o passo 4 de "Como funciona"
+  **When** o visitante o lê
+  **Then** a última frase diz que o Claude, que não publica o tokenizador, tem uma seção à parte, e "uma seção à parte" é um link para a seção do Claude.
+
+#### RF-26 — Pôr o apoio da tabela embaixo do título
+
+- **Given** a página em qualquer largura de 390 a 1280 px
+  **When** a seção "Tokenizadores carregados" aparece
+  **Then** o texto de apoio fica embaixo do título, com no máximo 70 caracteres por linha, e diz que a tabela traz os tokenizadores escolhidos nesta visita, contando o mesmo par de textos, e que a barra mostra o imposto do português, de 0 a +50%.
+
+#### Decisões resolvidas da parte 2
+
+Travadas no desenho de referência da parte 2 (2026-12-11):
+
+1. A seção fica abaixo da tabela dos carregados. Foi descartado manter o quadro abaixo dos botões de exemplo: perto do que o mede, mas no meio do caminho entre o exemplo e os tokens.
+2. A explicação são três itens com rótulo. Foi descartado um parágrafo de apoio só: no celular, eram 8 linhas seguidas.
+3. A seção fica à vista com um campo vazio, com uma frase no lugar do quadro, como a tabela já faz. Foi descartado esconder a seção: um título que aparece e some atrapalha quem navega por títulos.
+4. A nota do texto editado sai, porque o item "Medido ou estimado" diz o mesmo. A margem não entra no texto dos itens: ela já está na situação do quadro e muda a cada medição.
+5. O apoio da tabela fica embaixo do título também no desktop. Foi descartado o apoio numa linha só, com uns 130 caracteres.
+
+#### RF-27 — Testes da parte 2
+
+- **Given** a suíte rodando sem acesso à rede
+  **When** os testes da parte 2 rodam
+  **Then** cobrem: a seção do Claude depois da tabela, com o título, os três itens e o quadro sem nome próprio, e "Exemplos" sem o quadro (RF-23); a frase no lugar do quadro com um campo vazio, o quadro sem nota no texto editado e com a nota de espera (RF-24); o passo 4 com o link para a seção, que precisa existir na página (RF-25); e o apoio da tabela embaixo do título, com o texto novo (RF-26).

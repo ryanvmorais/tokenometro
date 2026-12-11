@@ -736,3 +736,77 @@ Uma regra do `pagina.css` muda: o `.selo` do cartão passa da largura toda da gr
 | a página servida, no navegador | a comparação com o desenho de referência a 390 e 1280 px, nos dois temas, com a mesma altura do cartão; 360 e 430 px sem rolagem lateral nem selo quebrado | —                                 |
 
 **Dados da comparação.** A página abre com o `o200k_base` escolhido e carregado, e os outros cinco cartões com o tamanho para baixar, como no ar.
+
+### Parte 2 — A seção do Claude abaixo da tabela
+
+#### Visão geral da abordagem
+
+O quadro do Claude sai de dentro de "Exemplos" e entra numa seção nova do `index.html`, `section.claude#claude`, logo depois de `.resumo`, na área de grade `claude`. A seção tem o título, os três itens da explicação, a frase do campo vazio e o quadro, que perde o nome próprio. `desenharClaude` passa a receber a seção: com um campo vazio, mostra a frase e esconde o quadro, em vez de esconder tudo. A nota do texto editado sai de `notaDoClaude`. O topo da tabela perde a regra do desktop que punha o apoio ao lado do título, e o apoio ganha texto novo. `claude.js`, `medicao-claude.js` e o script de medição não mudam.
+
+#### Desenho
+
+- **Lugar:** a grade do `.principal` ganha a área `claude` entre `resumo` e `como`: `"seletor" "exemplos" "pt" "en" "resumo" "claude" "como" "garantias"` no celular e `"claude claude"` depois de `"resumo resumo"` no desktop.
+- **Seção:** `section.claude#claude`, com `aria-labelledby` no título, em grade de uma coluna com 16 px de vão. No topo, `div.claude-topo` (grade, 4 px de vão) com o `h2.titulo-bloco` "Claude", o mesmo estilo de "Tokenizadores carregados".
+- **Explicação:** `ul.claude-itens`, sem margem, respiro nem marcador, em grade com 12 px de vão; no desktop (contêiner a partir de 900 px), três colunas iguais com 32 px de vão. Cada `li` é uma grade com 2 px de vão e `align-content: start` (sem ele, o item mais curto estica as linhas e desce o texto), em `--fs-apoio` e `--apoio`; o rótulo é um `b` em `--texto`, seguido do texto num `span`. Os textos:
+  1. **Por que à parte:** "A Anthropic não publica o tokenizador do Claude, por isso a página não consegue contar os tokens dele no seu navegador, como faz com os carregados."
+  2. **Medido ou estimado:** "Nos seis exemplos, os números foram medidos pela API. No seu texto, são estimados a partir do o200k_base e marcados com ≈ (aproximadamente)."
+  3. **Como ler:** "São duas contagens porque o tokenizador mudou no Claude 4.7. A parte hachurada da barra é o que o português gasta a mais."
+
+  No desenho, cada item tem 3 linhas a 1280 e a 390 px.
+
+- **Campo vazio:** um `p.contagem`, filho direto da seção, depois da lista: "Escolha um exemplo ou escreva nos dois campos para ver a contagem do Claude." Ele fica escondido quando o quadro aparece. O HTML sai com a frase à vista e o quadro escondido, como a tabela sai com a frase dela, porque os campos nascem vazios.
+- **Quadro:** o mesmo `.claude-bloco.claude-quadro`, com o fundo, a borda, o raio, o respiro, a situação, as gerações e as barras de hoje, sem o `h3.claude-nome`, sem o `role="group"` e sem o `aria-labelledby`: o título é o da seção. O espaço sem quebra só para o leitor depois da situação continua. A regra `.claude-nome` sai do CSS.
+- **Nota:** só no estado de espera ("A estimativa aparece quando o o200k_base terminar de carregar."). No estado estimado, `notaDoClaude` devolve `null`.
+- **Passo 4:** "O mostrador diz quantos tokens o português gasta a mais que o inglês no mesmo texto. Os tokenizadores aprenderam com muito mais texto em inglês, por isso partem o português em mais pedaços. O Claude, que não publica o tokenizador, tem uma seção à parte.", com "uma seção à parte" num `<a href="#claude">`.
+- **Topo da tabela:** sai do bloco de 900 px a regra `.resumo-topo { display: flex; … }`, e o topo fica em grade, como no celular. O `.resumo-apoio` ganha `max-width: 70ch`. O texto: "Os tokenizadores que você escolheu nesta visita, contando o mesmo par de textos. A barra mostra o imposto do português, de 0 a +50%.", com um espaço sem quebra entre "A" e "barra" para o artigo não ficar sozinho no fim da linha. No desenho, a 1280 px, cada frase ocupa uma linha.
+- **Modos:** só tokens de cor que o tema escuro já redefine (`--texto`, `--apoio`); no alto contraste, os itens são texto comum. Não há movimento novo.
+
+#### ADR-20 — O Claude numa seção abaixo da tabela
+
+**Decisão.** O quadro sai de "Exemplos" e vira a seção "Claude", logo abaixo de "Tokenizadores carregados".
+**Alternativas.** (a) Manter o quadro abaixo dos botões de exemplo, como na spec 003. (b) Uma linha a mais na tabela dos carregados. (c) A seção entre os campos e a tabela.
+**Porquê.** (a) ficava perto do que o mede, mas entre o exemplo escolhido e os tokens dele, e o item "Medido ou estimado" agora faz a ligação com os exemplos. (b) foi descartada na spec 003: o Claude não é carregado nem escolhido como os outros. Abaixo da tabela, os dois blocos que comparam português e inglês ficam juntos, e a leitura segue em ordem: escolher, escrever, ver os tokens, comparar os carregados e, por fim, o caso que não dá para carregar.
+**Trade-off.** No celular, quem toca num exemplo não vê o quadro mudar sem rolar até a seção.
+
+#### ADR-21 — A seção fica à vista, com uma frase no lugar do quadro
+
+**Decisão.** Com um campo vazio, a seção mostra o título, os itens e uma frase, e só o quadro se esconde. `desenharClaude(secao, estado)` recebe a seção e alterna o quadro e a frase.
+**Alternativas.** (a) Esconder a seção inteira, como o quadro some hoje. (b) Manter `desenharClaude(quadro, estado)` e alternar a frase em `pagina.js`.
+**Porquê.** Com (a), um `h2` some e volta conforme o visitante apaga um campo, e quem navega por títulos perde a seção. A tabela já faz o mesmo com a frase dela. Com (b), a regra "quadro ou frase" ficaria em dois arquivos, e o teste de `tela.js` não a pegaria.
+**Trade-off.** A seção ocupa espaço mesmo sem números.
+
+#### ADR-22 — A explicação em três itens com rótulo
+
+**Decisão.** Uma lista de três itens, cada um com um rótulo em negrito: "Por que à parte", "Medido ou estimado" e "Como ler".
+**Alternativas.** (a) Um parágrafo de apoio abaixo do título, como na tabela. (b) Os três textos dentro do quadro.
+**Porquê.** (a) dava 8 linhas seguidas em cinza no celular, e cada pergunta do visitante ficava no meio do texto. Os itens respondem uma pergunta cada e seguem o desenho de "Como funciona". (b) misturaria a explicação, que não muda, com os números, que mudam a cada tecla.
+**Trade-off.** A seção fica 105 px mais alta no celular que com o parágrafo.
+
+#### Impacto no código existente
+
+- `public/index.html`: o quadro sai de "Exemplos"; a seção nova depois de `.resumo`, com o comentário de cabeçalho das outras seções; o passo 4 com o link; o texto do apoio da tabela.
+- `public/css/pagina.css`: as áreas da grade (celular e desktop), a regra `.principal > .claude`, as regras da seção e dos itens, a coluna tripla no bloco de 900 px, sem a `.claude-nome`; o `max-width` do `.resumo-apoio` e sem a `.resumo-topo` do bloco de 900 px.
+- `public/js/tela.js`: `desenharClaude` recebe a seção e alterna o quadro e a frase; `notaDoClaude` sem a nota do estimado.
+- `public/js/pagina.js`: o elemento passado a `desenharClaude` passa a ser a seção.
+- `test/paginas.test.js` e `test/tela.test.js`: os testes do RF-27, no lugar dos que fixam o quadro dentro de "Exemplos", o `role="group"`, a nota do estimado e o texto antigo do passo 4.
+- `specs/003-modelos-atuais/requirements.md`: o RF-05 e o RF-06 apontam para esta parte, onde ela os substitui.
+- `CLAUDE.md`: o "Estado atual" diz que o quadro fica numa seção abaixo da tabela.
+- `claude.js`, `medicao-claude.js`, `scripts/medir-claude.mjs`, a página de licenças e os workers não mudam.
+
+#### Riscos
+
+- **Diferença de traçado das fontes** (ADR-14), como na parte 1.
+- **A imagem social e o GIF do README** mostram o quadro abaixo dos exemplos; esta parte não os muda.
+
+#### Estratégia de testes
+
+**Pontos de encaixe:**
+
+| Ponto                                | Pega                                                                                                                                                                                                                                        | Deixa passar                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| a leitura do `index.html`            | a seção depois de `.resumo` e antes de `.como`, o título, os três itens, a frase à vista e o quadro escondido sem nome nem `role`; "Exemplos" sem quadro; o passo 4 com o link para uma seção que existe; o apoio da tabela (RF-23 a RF-26) | o leiaute                         |
+| a leitura do `pagina.css`            | a área `claude` nas duas grades, os itens em três colunas no desktop, a `.resumo-topo` sem `flex` no desktop e o `max-width` do apoio (RF-23, RF-26)                                                                                        | a regra que existe e não funciona |
+| `desenharClaude` com um DOM de teste | a frase à vista e o quadro escondido no estado oculto, e o contrário nos outros; o estimado sem nota; a nota de espera (RF-24, ADR-21)                                                                                                      | o que `pagina.js` passa à função  |
+| a página servida, no navegador       | a comparação com o desenho de referência a 390 e 1280 px, nos dois temas, nos estados medido, estimado e vazio; 360 e 430 px sem rolagem lateral; o link do passo 4 rolando até a seção                                                     | —                                 |
+
+**Dados da comparação.** A página abre com o exemplo E-mail e o `o200k_base` carregado (medido: 121 e 92 no Claude 4.7 em diante, 90 e 65 no Claude até 4.6). O estimado é o e-mail com " Obrigado." no fim do português (≈120 e ≈89, ≈95 e ≈67; 72 e 61 na tabela). O vazio é o campo em português apagado. O medido é comparado nos dois temas; o estimado e o vazio, no tema claro.
