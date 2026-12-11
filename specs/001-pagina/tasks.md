@@ -230,3 +230,18 @@ Entrega: o cartão do Llama 4 com o selo alinhado à família, ao nome e ao apoi
 - [x] `public/css/pagina.css`: o `.selo` com `grid-column: 2` e o comentário da regra em dia. — RF-21, ADR-19
 - [x] O seletor igual ao desenho de referência da parte 1, a 390 e 1280 px, nos dois temas, elemento por elemento, com o cartão do Llama 4 na mesma altura de antes; a 360 e 430 px, sem rolagem lateral nem selo quebrado. — RF-21 — Zero diferença nos 4 pares (27 elementos cada); o controle com o selo na largura toda reprova os 4. O cartão do Llama 4 mede 358 × 139 e 368 × 118 px, como antes; a 360 e 430 px, 328 × 139 e 398 × 118, sem rolagem lateral, com o selo numa linha. O axe no seletor não acusa nada.
 - [x] Portão: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`.
+
+## Etapa 9 — A seção do Claude abaixo da tabela (parte 2)
+
+Bloqueada por: nenhuma.
+
+Entrega: o Claude numa seção própria, logo abaixo de "Tokenizadores carregados", sempre à vista, com a explicação em três itens; o passo 4 apontando para ela; e o apoio da tabela embaixo do título.
+
+- [ ] `test/tela.test.js`, no bloco de `desenharClaude`: a função recebe a seção; no estado oculto, a frase à vista e o quadro escondido; nos outros, o contrário; o estimado sem nota; a espera com a nota. Visto falhando com a função de hoje. — RF-24, RF-27, ADR-21
+- [ ] `test/paginas.test.js`: a seção `.claude#claude` depois de `.resumo` e antes de `.como`, com o `h2` "Claude", os três itens com os textos, a frase à vista e o quadro escondido, sem `h3`, sem `role` e sem `aria-labelledby`; "Exemplos" sem `.claude-quadro`; o passo 4 terminando em "tem uma seção à parte." com o link para `#claude`, que existe; o apoio da tabela com o texto novo; no `css/pagina.css`, a área `claude` nas duas grades, os itens em três colunas no bloco de 900 px, a `.resumo-topo` sem `flex` nesse bloco e o `max-width: 70ch` do `.resumo-apoio`. No lugar dos testes do quadro abaixo dos exemplos e do passo 4 antigo. Visto falhando com a página de hoje. — RF-23, RF-25, RF-26, RF-27, ADR-20, ADR-22
+- [ ] `public/js/tela.js` e `public/js/pagina.js`: `desenharClaude(secao, estado)` alterna o quadro e a frase, `notaDoClaude` sem o estimado, e `pagina.js` passa a seção. — RF-24, ADR-21
+- [ ] `public/index.html`: o quadro sai de "Exemplos"; a seção nova depois da tabela, com o comentário de cabeçalho; o passo 4 com o link; o apoio da tabela. — RF-23, RF-25, RF-26
+- [ ] `public/css/pagina.css`: as áreas da grade, as regras da seção e dos itens, sem a `.claude-nome`; o topo da tabela em grade no desktop e o apoio com `max-width: 70ch`. — RF-23, RF-26, ADR-20, ADR-22
+- [ ] A página igual ao desenho de referência da parte 2, a 390 e 1280 px: medido nos dois temas, estimado e vazio no tema claro, elemento por elemento, da seção "Exemplos" à seção do Claude; a 360 e 430 px, sem rolagem lateral; o link do passo 4 rola até a seção; o axe na seção e na tabela sem falha. — RF-23 a RF-26
+- [ ] `specs/003-modelos-atuais/requirements.md`: o RF-05 e o RF-06 apontam para esta parte; `CLAUDE.md`: o "Estado atual" com a seção abaixo da tabela. — RF-23, RF-24
+- [ ] Portão: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`.
