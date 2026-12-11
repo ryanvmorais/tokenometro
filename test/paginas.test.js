@@ -799,7 +799,7 @@ describe("index.html: a seção do Claude abaixo da tabela (adendo da 001, parte
   });
 });
 
-describe("rodapé (RF-10)", () => {
+describe("rodapé (RF-10 da spec 003; adendo da 001, parte 4)", () => {
   const doc = documento("index.html");
 
   it("a marca, O projeto e Outras ferramentas, sem a ficha de dados", () => {
@@ -814,26 +814,48 @@ describe("rodapé (RF-10)", () => {
       "Licenças",
       "Código no GitHub",
     ]);
-    assert.equal(doc.querySelectorAll('.rodape nav[aria-label="Outras ferramentas"] a').length, 5);
     assert.equal(doc.querySelector(".ficha-dados"), null);
   });
 
+  // Parte 4: quatro ferramentas, como os quatro links de "O projeto", e a frase da marca em duas
+  // linhas. O texto do link sai sem o aviso "(abre em nova aba)", que é só para o leitor de tela.
+  for (const nome of ["index.html", "licencas.html"]) {
+    it(`${nome}: quatro ferramentas e a frase da marca (RF-31)`, () => {
+      const pagina = documento(nome);
+      const ferramentas = [
+        ...pagina.querySelectorAll('.rodape nav[aria-label="Outras ferramentas"] a'),
+      ].map((a) => [
+        (a.firstChild?.textContent ?? "").trim(),
+        a.getAttribute("href"),
+        a.querySelector(".so-leitor")?.textContent,
+      ]);
+
+      assert.deepEqual(ferramentas, [
+        ["FalhaViva", "https://falhaviva.ryanmorais.com.br/", "\xa0(abre em nova aba)"],
+        ["WebVigil", "https://webvigil.ryanmorais.com.br/", "\xa0(abre em nova aba)"],
+        ["MailVigil", "https://mailvigil.ryanmorais.com.br/", "\xa0(abre em nova aba)"],
+        ["TLSVigil", "https://tlsvigil.ryanmorais.com.br/", "\xa0(abre em nova aba)"],
+      ]);
+      assert.equal(
+        (pagina.querySelector(".rodape .ficha-marca p:not(.ficha-nome)")?.textContent ?? "")
+          .replace(/\s+/g, " ")
+          .trim(),
+        "Mostra como a IA parte um texto em tokens e quanto o português custa a mais que o inglês.",
+      );
+    });
+  }
+
+  // Parte 4 (ADR-24): o aviso não nomeia as empresas, para não mudar a cada tokenizador novo.
   for (const nome of PAGINAS) {
-    it(`${nome}: a linha de base cita as empresas do catálogo e a licença do código`, () => {
+    it(`${nome}: a linha de base traz o aviso de marcas e a licença do código (RF-31)`, () => {
       const base = [...documento(nome).querySelectorAll(".rodape-legal p")].map((p) =>
         (p.textContent ?? "").replace(/\s+/g, " ").trim(),
       );
-      // Com o artigo de cada uma: "a OpenAI", mas "o Google". A Anthropic vem por último: o
-      // Claude tem a seção dele, e não está no catálogo.
-      const empresas = [...new Set(CATALOGO.map((entrada) => entrada.familia)), "Anthropic"].map(
-        (empresa) => `${empresa === "Google" ? "o" : "a"} ${empresa}`,
-      );
-      const lista = `${empresas.slice(0, -1).join(", ")} nem ${empresas.at(-1)}`;
 
       assert.deepEqual(base, [
-        "Os nomes dos modelos e das empresas são marcas dos seus donos. O Tokenômetro não " +
-          `tem vínculo com ${lista}.`,
-        "Tokenômetro · Apache-2.0",
+        "Os nomes dos modelos e das empresas são marcas dos seus proprietários. O Tokenômetro " +
+          "não tem vínculo com nenhuma delas.",
+        "Código aberto · Apache-2.0",
       ]);
     });
   }
@@ -1229,6 +1251,20 @@ describe("css/pagina.css", async () => {
     assert.equal(declaracao(".opcao", "grid-template-columns"), "auto 1fr");
     assert.equal(declaracao(".opcao input", "grid-row"), "span 4");
     assert.equal(declaracao(".selo", "grid-column"), "2");
+  });
+
+  // Adendo da spec 001, parte 4: quando a linha de base quebra (no celular), a licença fica 16 px
+  // abaixo do aviso; na mesma linha, os 24 px entre os dois não mudam, e nenhum bloco os troca.
+  it("a linha de base afasta a licença do aviso quando quebra (RF-32)", () => {
+    const daBase = regras.filter((regra) => regra.seletores.includes(".rodape-base"));
+
+    assert.deepEqual(
+      daBase.map((regra) => [regra.blocos.length, regra.declaracoes.get("gap")]),
+      [
+        [0, "16px 24px"],
+        [1, undefined],
+      ],
+    );
   });
 
   // Adendo da spec 001, parte 2: a seção do Claude logo abaixo da tabela, nas duas grades, e o
