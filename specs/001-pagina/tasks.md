@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: concluído
+status: em andamento
 date: 2026-12-07
 related:
   - 001-pagina/requirements.md
@@ -176,3 +176,40 @@ Entrega: os requisitos não funcionais medidos na página servida e a documenta�
 - [x] A 404 igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — desvio 8 do `design.md`
 - [x] `README.md` e `README.en.md`: a seção "O que ele faz". `docs/stack.md`: linkedom, Web Workers e as fontes. `CLAUDE.md`: o estado atual. — RF-11, ADR-6, ADR-14
 - [x] Portão de qualidade: Prettier, ESLint e `tsc` limpos; 443 testes passando.
+
+## Adendo (2026-12-11): faixa que apresenta o produto
+
+> Status do adendo: aprovado (2026-12-11). O texto acima fica como está.
+
+O portão de qualidade é o mesmo do começo deste arquivo. "Igual ao desenho de referência" vale aqui para o desenho do adendo, na seção "Desenho do adendo" do `design.md`: os mesmos dados (o e-mail; o e-mail com " Obrigado." no fim do português; o português apagado), a 390 e 1280 px, até zero diferença.
+
+## Etapa 6 — A legenda das barras
+
+Bloqueada por: nenhuma.
+
+Entrega: na faixa de hoje, a legenda que diz de que exemplo e de que tokenizador vêm os números, vazia sem leitura, sem mudar a altura da faixa.
+
+- [ ] `public/index.html`: `<p class="legenda-exemplo"></p>` como primeira linha da `.comparacao`, e o grupo das barras chamado "Tokens nos dois idiomas". — RF-18
+- [ ] `public/css/pagina.css`, bloco 5: a `.legenda-exemplo` (`--fs-apoio`, `--instrumento-apoio`, `min-height: 1.5em`) e o `<b>` dela (`--sobre-faixa`, 700). — RNF-08, ADR-17
+- [ ] `public/js/tela.js`: o campo `exemplo` no `EstadoDaFaixa`; o `desenharFaixa` escreve a legenda com `createElement` e `textContent` e a deixa sem filhos sem leitura. — RF-18, ADR-16
+- [ ] `public/js/pagina.js`: o `desenharAbertura` passa o nome do exemplo achado pela `exemploDosCampos`, ou `null`. — RF-18, ADR-16
+- [ ] `test/tela.test.js`: a legenda com o exemplo, com o texto do visitante e com outro tokenizador; o nome no `<b>`; a legenda refeita ao trocar de estado; sem filhos em vazio, carregando e erro, com o controle positivo da mesma faixa pronta. — RF-18, RF-20
+- [ ] `test/paginas.test.js`: a legenda vazia na carga e o nome fixo do grupo; a regra `min-height` da `.legenda-exemplo` lida do `pagina.css`, com o controle da mesma folha sem a regra, que reprova. — RF-18, RNF-08, RF-20
+- [ ] No navegador: com o exemplo, editado, de volta ao texto exato do exemplo, com outro tokenizador e com um campo vazio, a legenda acompanha e a faixa mantém a altura. — RF-18, RNF-08, ADR-16
+- [ ] Portão de qualidade.
+
+## Etapa 7 — O texto e os botões da faixa
+
+Bloqueada por: Etapa 6.
+
+Entrega: a faixa inteira do desenho do adendo, com os dois botões levando à ferramenta e à explicação, a descrição nova para buscadores e redes, e a documentação em dia.
+
+- [ ] `public/index.html`: na coluna do texto da faixa, o sobretítulo, o título com o `span.junto`, a abertura, as `.chamadas` com os dois links e a `.linha-fina`, na ordem do RF-16; o `id="texto-pt"` na `section` do campo em português. — RF-16, RF-17, ADR-18
+- [ ] `public/index.html`: a `description` e o `og:description` com o texto do RF-19. — RF-19
+- [ ] `public/css/pagina.css`, bloco 5: o `.junto`, as `.chamadas`, os dois botões (com o fundo sob o ponteiro e a largura abaixo e a partir de 900 px) e a `.linha-fina`, com os valores do desenho do adendo. — RF-16, RF-17
+- [ ] `test/paginas.test.js`: os textos da faixa e a ordem deles, o `span.junto`, os dois links e o destino de cada um, e as duas descrições. O teste de âncoras que já existe confere que os destinos existem. — RF-16, RF-17, RF-19, RF-20
+- [ ] A faixa igual ao desenho de referência do adendo, a 390 e 1280 px, nos três estados no tema claro e no estado exemplo no escuro, elemento por elemento, com a mesma altura nos três estados. — RF-16, RF-18, RNF-08
+- [ ] No navegador: Tab e Enter nos dois links, também com o JavaScript desligado; o axe sem violação a 390 e 1280 px, nos dois temas; a 360 e 430 px, sem rolagem lateral nem texto cortado. — RF-17, RNF-06
+- [ ] `README.md` e `README.en.md`, `CLAUDE.md` e `docs/stack.md`: acompanhar a faixa nova onde a descrevem.
+- [ ] Fechar o adendo: o status do adendo como concluído nos três arquivos, e a spec de volta a `concluído` no frontmatter e no roadmap do `specs/README.md`.
+- [ ] Portão de qualidade.
