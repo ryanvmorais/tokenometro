@@ -11,8 +11,8 @@
 **Use it now:** [tokenometro.ryanmorais.com.br](https://tokenometro.ryanmorais.com.br)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/imagens/tokenometro-contador-de-tokens-parada.png">
-  <img alt="Five steps in Tokenômetro with the e-mail example (the interface is in Portuguese): the gauge showing how many more tokens Portuguese uses than English, both texts split into colored blocks, one per token, the Claude panel with the count measured by the Anthropic API, picking Gemma 4, and the table comparing o200k_base and Gemma 4" src="docs/imagens/tokenometro-contador-de-tokens-demo.gif">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/imagens/tokenometro-contador-de-tokens-parada-2.png">
+  <img alt="Four steps in Tokenômetro with the e-mail example (the interface is in Portuguese): the banner with the gauge showing how many more tokens Portuguese uses than English, both texts split into colored blocks, one per token, picking Gemma 4, and the table comparing o200k_base and Gemma 4, with the Claude panel measured by the Anthropic API right below" src="docs/imagens/tokenometro-contador-de-tokens-demo-2.gif">
 </picture>
 
 _Real screenshots of the live site (in Portuguese), with the e-mail example._
@@ -20,7 +20,7 @@ _Real screenshots of the live site (in Portuguese), with the e-mail example._
 <details>
 <summary>See the whole page</summary>
 
-![The whole Tokenômetro page with the e-mail example (in Portuguese): the gauge with the Portuguese tax, the picker for the six tokenizers, the examples, the Claude panel, both texts split into tokens, the table of loaded tokenizers, how it works and what it guarantees](docs/imagens/tokenometro-contador-de-tokens-pagina-inteira.png)
+![The whole Tokenômetro page with the e-mail example (in Portuguese): the banner with the title, the gauge and the Portuguese tax, the picker for the six tokenizers, the examples, both texts split into tokens, the table of loaded tokenizers, the Claude section, how it works, what it guarantees and the footer](docs/imagens/tokenometro-contador-de-tokens-pagina-inteira-2.png)
 
 </details>
 
