@@ -45,7 +45,7 @@ The interface is in Brazilian Portuguese.
 ### What you can rely on
 
 - **Your text never leaves the browser.** Counting runs on your device, in one worker per tokenizer. Nothing you type is sent, recorded or stored: the page uses no cookies and no storage.
-- **The numbers are the models' own.** Each tokenizer uses the vocabulary published for the model, in a fixed version, the same for every visitor. The tests check the hash of each served vocabulary against the source table, and a version change is recorded in the code.
+- **The vocabularies are the published ones.** Each tokenizer uses the vocabulary published for the model, in a fixed version, the same for every visitor. The tests check the hash of each served vocabulary against the source table, and a version change is recorded in the code.
 - **Nothing comes from another site.** Vocabularies, libraries and fonts are served by the site itself. No third-party scripts, no tracking and no ads.
 - **The Claude count says where it comes from.** On the examples, the number is the one measured through Anthropic's API, with the measurement date; on your own text, it is an estimate marked with "≈" and with the measured error margin.
 

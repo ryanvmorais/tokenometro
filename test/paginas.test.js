@@ -18,10 +18,11 @@
  * do site abre em nova aba, com `noopener` e o aviso para o leitor de tela (RF-12). Na principal,
  * os quatro passos de "Como funciona", as garantias e o rodapé seguem o design (RF-08 a RF-10), e
  * o aviso de marcas cita as empresas do catálogo e a Anthropic. O Claude tem uma seção própria,
- * logo abaixo da tabela dos carregados, com a explicação em três itens e o quadro, para onde o
- * passo 4 leva (adendo da 001, parte 2); "O que ele não garante" acompanha a medição gravada: a
- * data e a margem (RF-05, RF-08, RF-09). A folha põe a seção nas duas grades e o apoio da tabela
- * embaixo do título.
+ * logo abaixo da tabela dos carregados, com a explicação em três itens e o quadro (adendo da 001,
+ * parte 2). O texto de cada passo e de cada garantia é conferido inteiro (adendo da 001, parte 3):
+ * o limite vem do `LIMITE`, o passo 4 e a segunda garantia levam à seção do Claude, e "O que ele
+ * não garante" acompanha a medição gravada, a data e a margem (RF-05, RF-28, RF-29). A folha põe a
+ * seção do Claude nas duas grades e o apoio da tabela embaixo do título.
  *
  * A 404 aparece em qualquer endereço, então tudo o que ela carrega e cada link do site partem da
  * raiz. Os ícones e a imagem social que as páginas citam precisam existir, com as medidas do
@@ -38,6 +39,8 @@ import { parseHTML } from "linkedom";
 
 import { CATALOGO } from "../public/js/catalogo.js";
 import { EXEMPLOS } from "../public/js/exemplos.js";
+import { formatarNumero } from "../public/js/imposto.js";
+import { LIMITE } from "../public/js/limite.js";
 import { MEDICAO_CLAUDE } from "../public/js/medicao-claude.js";
 import { formatarData } from "../public/js/tela.js";
 import { VOCABULARIOS } from "../scripts/baixar-vocabularios.mjs";
@@ -580,8 +583,11 @@ describe("cabeçalho e menu (RF-11)", () => {
   });
 });
 
-describe("index.html: Como funciona e O que ele garante (RF-08, RF-09)", () => {
+describe("index.html: Como funciona e O que ele garante (RF-08, RF-09, RF-28 a RF-30)", () => {
   const doc = documento("index.html");
+  // O `\s` também troca o espaço sem quebra do aviso "(abre em nova aba)" por um espaço comum.
+  /** @param {Element | null | undefined} elemento */
+  const texto = (elemento) => (elemento?.textContent ?? "").replace(/\s+/g, " ").trim();
 
   it("quatro passos numerados, com a palavra partida no terceiro", () => {
     const passos = [...doc.querySelectorAll("#como-funciona .como-item")];
@@ -604,40 +610,109 @@ describe("index.html: Como funciona e O que ele garante (RF-08, RF-09)", () => {
     );
   });
 
-  it("quatro garantias, com os links para o código e para as licenças", () => {
+  // O texto inteiro de cada parágrafo, com o limite vindo do `LIMITE` (ADR-23 da 001).
+  it("o texto de cada passo diz o que a página faz hoje (RF-28)", () => {
+    assert.deepEqual([...doc.querySelectorAll("#como-funciona .como-item > p")].map(texto), [
+      "A página abre com o o200k_base, o do GPT-5. Ao escolher outro, ela baixa deste site o " +
+        "vocabulário dele, uma vez por visita; daí em diante, o corte acontece no seu " +
+        "navegador. Cada um que você carrega entra na tabela, para comparar.",
+      "Português no primeiro campo e o mesmo texto em inglês no segundo: a comparação só vale " +
+        "se os dois disserem a mesma coisa. Cada campo aceita até " +
+        `${formatarNumero(LIMITE)} caracteres; o que passar disso fica de fora, com um aviso. ` +
+        "Sem um texto à mão? Os seis exemplos já vêm nas duas línguas.",
+      "Os modelos não leem letras nem palavras: leem pedaços chamados tokens, e cada bloco " +
+        "colorido é um deles. Palavra que o tokenizador viu muito vira um token só; a que ele " +
+        "viu pouco é partida em vários, mesmo sendo comum em português. No o200k_base:",
+      "O mostrador diz quantos tokens o português gasta a mais que o inglês no mesmo texto. Os " +
+        "tokenizadores aprenderam com muito mais texto em inglês, por isso partem o português " +
+        "em mais pedaços. Mais tokens custam mais e ocupam mais do limite que o modelo lê de " +
+        "uma vez. O Claude não publica o tokenizador, por isso tem uma seção à parte.",
+    ]);
+  });
+
+  it("o passo 4 termina no link para a seção do Claude, que existe (RF-28)", () => {
+    const passo = doc.querySelectorAll("#como-funciona .como-item")[3]?.querySelector("p");
+    const links = [...(passo?.querySelectorAll("a") ?? [])];
+
+    assert.deepEqual(
+      links.map((a) => [texto(a), a.getAttribute("href")]),
+      [["uma seção à parte", "#claude"]],
+    );
+    // Comparar os nós no `assert.equal` trava a falha: a mensagem inspeciona o documento inteiro.
+    assert.ok(passo?.lastElementChild === links[0], "o link não é o último elemento do passo");
+    assert.equal(doc.getElementById("claude")?.tagName, "SECTION");
+  });
+
+  it("quatro garantias, com o título e o texto de cada uma (RF-29)", () => {
     const itens = [...doc.querySelectorAll("#garantias .garantias-lista > li")];
 
     assert.deepEqual(
-      itens.map((item) => item.querySelector("h3")?.textContent),
+      itens.map((item) => [texto(item.querySelector("h3")), texto(item.querySelector("p"))]),
       [
-        "Seu texto não sai do navegador",
-        "Os números são os dos modelos",
-        "Nada vem de outro site",
-        "O código é aberto",
+        [
+          "Seu texto não sai do navegador",
+          "A contagem acontece no seu aparelho. Nada do que você escreve é enviado, gravado ou " +
+            "guardado: a página não usa cookies nem armazenamento. Nem para o Claude: a API foi " +
+            "usada antes, só nos seis exemplos; a estimativa do seu texto é calculada aqui.",
+        ],
+        [
+          "Os vocabulários são os publicados",
+          "Cada tokenizador usa o vocabulário publicado para o modelo, na versão exata, a mesma " +
+            "para todo visitante. Uma troca de versão fica registrada no código, à vista de " +
+            "todos. O Claude é a exceção, explicada na seção dele.",
+        ],
+        [
+          "Nada vem de outro site",
+          "Vocabulários, bibliotecas e fontes saem deste site. Nenhum script de terceiros, " +
+            "nenhum rastreamento, nenhum anúncio.",
+        ],
+        [
+          "O código é aberto",
+          "Licença Apache-2.0: qualquer pessoa pode ler o código no GitHub (abre em nova aba), " +
+            "conferir e reaproveitar. Vocabulários e bibliotecas seguem a licença de cada autor; " +
+            "o texto completo de todas está em Licenças.",
+        ],
       ],
-    );
-    assert.deepEqual(
-      [...(itens[3]?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href")),
-      ["https://github.com/ryanvmorais/tokenometro", "licencas.html"],
     );
   });
 
-  it("O que ele não garante: o Claude, com a data e a margem da medição, e o preço", () => {
+  it("os links das garantias: a segunda leva ao Claude, a quarta ao código e às licenças (RF-29)", () => {
+    const itens = [...doc.querySelectorAll("#garantias .garantias-lista > li")];
+
+    assert.deepEqual(
+      itens.map((item) =>
+        [...item.querySelectorAll("a")].map((a) => [texto(a), a.getAttribute("href")]),
+      ),
+      [
+        [],
+        [["na seção dele", "#claude"]],
+        [],
+        [
+          [
+            "ler o código no GitHub (abre em nova aba)",
+            "https://github.com/ryanvmorais/tokenometro",
+          ],
+          ["Licenças", "licencas.html"],
+        ],
+      ],
+    );
+  });
+
+  it("O que ele não garante: o Claude, com a margem e a data da medição, e três limites (RF-29)", () => {
     const limites = doc.querySelector("#garantias .limites");
     const data = formatarData(MEDICAO_CLAUDE.data);
     const { margem } = MEDICAO_CLAUDE;
 
     assert.equal(limites?.querySelector("h3")?.textContent, "O que ele não garante");
-    assert.deepEqual(
-      [...(limites?.querySelectorAll("li") ?? [])].map((li) =>
-        (li.textContent ?? "").replace(/\s+/g, " ").trim(),
-      ),
-      [
-        `A contagem do Claude no seu texto é uma estimativa, com margem de ±${margem}%. ` +
-          `Nos exemplos, é a medida pela API da Anthropic em ${data}.`,
-        "Token não é preço: cada modelo cobra um valor diferente por token.",
-      ],
-    );
+    assert.deepEqual([...(limites?.querySelectorAll("li") ?? [])].map(texto), [
+      `A contagem do Claude no seu texto é uma estimativa, com margem de ±${margem}%. ` +
+        `Nos exemplos, é a medida pela API da Anthropic em ${data}.`,
+      "A comparação vale o quanto vale a tradução: uma versão em inglês mais curta ou mais " +
+        "longa muda o imposto.",
+      "Os números valem para a versão de cada vocabulário: um modelo novo pode trocar o " +
+        "tokenizador, como o Claude fez na 4.7.",
+      "Token não é preço: cada modelo cobra um valor diferente por token.",
+    ]);
   });
 });
 
@@ -710,19 +785,6 @@ describe("index.html: a seção do Claude abaixo da tabela (adendo da 001, parte
       ["titulo-bloco", "botoes-exemplo"],
     );
     assert.equal(doc.querySelectorAll(".claude-quadro").length, 1);
-  });
-
-  it("o passo 4 de Como funciona leva à seção, que existe na página (RF-25)", () => {
-    const passo = doc.querySelectorAll("#como-funciona .como-item")[3]?.querySelector("p");
-    const link = passo?.querySelector("a");
-
-    assert.ok(
-      texto(passo).endsWith("O Claude, que não publica o tokenizador, tem uma seção à parte."),
-      texto(passo),
-    );
-    assert.equal(texto(link), "uma seção à parte");
-    assert.equal(link?.getAttribute("href"), "#claude");
-    assert.equal(doc.getElementById("claude"), secao);
   });
 
   // Só espaço comum e quebra de linha viram um espaço: o `\s` engoliria o espaço sem quebra.

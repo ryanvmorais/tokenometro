@@ -131,7 +131,7 @@ Se a margem passar de 10%, a página não estima:
 
 ### RF-08 — Explicar a página em quatro passos
 
-**Substitui** o RF-15 da spec 001.
+**Substitui** o RF-15 da spec 001. **Texto dos passos atualizado por** 001-pagina, adendo "ajustes de leiaute das seções", parte 3 (RF-28).
 
 - **Given** a página principal
   **When** o visitante chega à seção "Como funciona", pelo cabeçalho ou rolando a página
@@ -141,6 +141,8 @@ Se a margem passar de 10%, a página não estima:
   **Then** os quatro passos ficam em duas linhas de dois.
 
 ### RF-09 — Dizer o que a página garante e o que não garante
+
+**Textos, título da segunda garantia e itens de "O que ele não garante" atualizados por** 001-pagina, adendo "ajustes de leiaute das seções", parte 3 (RF-29).
 
 - **Given** a página principal
   **When** o visitante chega à seção "O que ele garante"
