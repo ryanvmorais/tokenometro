@@ -23,7 +23,7 @@
     <title>Tokenômetro: contador de tokens de IA que roda no navegador</title>
     <meta
       name="description"
-      content="Escreva o mesmo texto em português e em inglês e veja, token por token, quanto o português gasta a mais. Tudo roda no seu navegador."
+      content="Contador de tokens: compare o mesmo texto em português e em inglês e veja quanto o português gasta a mais no GPT, no Llama e no Gemma. Roda no seu navegador."
     />
     <!--
       O endereço público, a rota do `wrangler.json` (ADR-2 e ADR-10 da spec 002): o `canonical`
@@ -43,7 +43,7 @@
     />
     <meta
       property="og:description"
-      content="O mesmo texto em português e em inglês, quebrado em tokens no seu navegador."
+      content="Contador de tokens: compare o mesmo texto em português e em inglês e veja quanto o português gasta a mais no GPT, no Llama e no Gemma. Roda no seu navegador."
     />
     <meta property="og:image" content="https://tokenometro.ryanmorais.com.br/social.png" />
     <meta property="og:image:width" content="1280" />
@@ -143,11 +143,26 @@
       <section class="faixa" aria-labelledby="titulo">
         <div class="faixa-interna">
           <div class="faixa-texto">
-            <p class="sobretitulo">Tokens · português × inglês</p>
-            <h1 id="titulo">Quanto o português pesa no medidor da IA</h1>
+            <p class="sobretitulo">Contador de tokens</p>
+            <!-- O fim do título não quebra: "a mais na IA." fica inteiro na última linha (RF-16). -->
+            <h1 id="titulo">
+              Descubra quanto seu texto em português gasta <span class="junto">a mais na IA.</span>
+            </h1>
             <p class="abertura">
-              Escreva o mesmo texto em português e em inglês e veja, token por token, quanto o
-              português gasta a mais. Tudo roda no seu navegador.
+              Compara o mesmo texto em português e em inglês nos tokenizadores do GPT-5, do Llama 4,
+              do Qwen4, do Mistral e do Gemma 4, com estimativa para o Claude, e mostra token por
+              token onde o português gasta mais.
+            </p>
+            <!-- Links para pontos da página, e não botões com script: funcionam sem JavaScript, e o
+                 primeiro para no bloco do campo, com o rótulo à vista, sem pôr o cursor no texto
+                 do exemplo (RF-17, ADR-18). -->
+            <div class="chamadas">
+              <a class="botao botao-principal" href="#texto-pt">Testar com meu texto</a>
+              <a class="botao botao-secundario" href="#como-funciona">Como funciona</a>
+            </div>
+            <p class="linha-fina">
+              Roda no seu navegador: nada do que você cola sai daqui · Sem cadastro · Código aberto,
+              Apache-2.0
             </p>
             <div class="comparacao" role="group" aria-label="Tokens nos dois idiomas">
               <p class="legenda-exemplo"></p>
@@ -239,7 +254,7 @@
              só para o leitor (`anunciarContagem`), que recebe a contagem em dia: a linha visível
              muda os caracteres na hora e os tokens depois, e como região viva falava o número
              velho. -->
-        <section class="campo texto-pt">
+        <section class="campo texto-pt" id="texto-pt">
           <label for="campo-pt">Português</label>
           <textarea
             id="campo-pt"

@@ -402,6 +402,92 @@ describe("index.html", async () => {
     );
   });
 
+  it("a coluna do texto da faixa: os textos do RF-16, nesta ordem, e a comparação no fim", () => {
+    const { document } = parseHTML(html);
+    const blocos = [...(document.querySelector(".faixa-texto")?.children ?? [])].map((bloco) => [
+      bloco.tagName,
+      bloco.className,
+      bloco.textContent?.replace(/\s+/g, " ").trim(),
+    ]);
+
+    // A comparação entra pela classe: o texto dela é o das barras, que o script escreve.
+    assert.deepEqual(
+      blocos.map(([tag, classe, texto]) =>
+        classe === "comparacao" ? [tag, classe] : [tag, classe, texto],
+      ),
+      [
+        ["P", "sobretitulo", "Contador de tokens"],
+        ["H1", "", "Descubra quanto seu texto em português gasta a mais na IA."],
+        [
+          "P",
+          "abertura",
+          "Compara o mesmo texto em português e em inglês nos tokenizadores do GPT-5, do Llama 4, do Qwen4, do Mistral e do Gemma 4, com estimativa para o Claude, e mostra token por token onde o português gasta mais.",
+        ],
+        ["DIV", "chamadas", "Testar com meu texto Como funciona"],
+        [
+          "P",
+          "linha-fina",
+          "Roda no seu navegador: nada do que você cola sai daqui · Sem cadastro · Código aberto, Apache-2.0",
+        ],
+        ["DIV", "comparacao"],
+      ],
+    );
+  });
+
+  it('o fim do título, "a mais na IA.", fica num span.junto, que não quebra (RF-16)', () => {
+    const { document } = parseHTML(html);
+    const titulo = document.getElementById("titulo");
+    const junto = titulo?.querySelector(".junto");
+
+    assert.equal(junto?.tagName, "SPAN");
+    assert.equal(junto?.textContent, "a mais na IA.");
+    // O span é o fim do título: nada de texto depois dele.
+    assert.equal(titulo?.textContent?.trimEnd().endsWith(junto?.textContent ?? "\0"), true);
+    assert.equal(titulo?.lastElementChild, junto);
+  });
+
+  // Links para pontos da página, e não botões com script: funcionam sem JavaScript (ADR-18). O
+  // teste das âncoras, abaixo, confere que cada destino existe.
+  it("os dois links da faixa levam ao bloco do campo em português e a Como funciona (RF-17)", () => {
+    const { document } = parseHTML(html);
+    const links = [...document.querySelectorAll(".faixa .chamadas > *")].map((link) => [
+      link.tagName,
+      link.className,
+      link.getAttribute("href"),
+      link.textContent?.trim(),
+    ]);
+
+    assert.deepEqual(links, [
+      ["A", "botao botao-principal", "#texto-pt", "Testar com meu texto"],
+      ["A", "botao botao-secundario", "#como-funciona", "Como funciona"],
+    ]);
+    // O destino do primeiro é a seção, com o rótulo acima do campo, e não o próprio campo.
+    const destino = document.getElementById("texto-pt");
+    assert.deepEqual(
+      [
+        destino?.tagName,
+        destino?.firstElementChild?.tagName,
+        destino?.querySelector("textarea")?.id,
+      ],
+      ["SECTION", "LABEL", "campo-pt"],
+    );
+    assert.equal(document.getElementById("como-funciona")?.tagName, "SECTION");
+  });
+
+  it("a description e o og:description dizem o texto do RF-19", () => {
+    const { document } = parseHTML(html);
+    const descricao =
+      "Contador de tokens: compare o mesmo texto em português e em inglês e veja quanto o português gasta a mais no GPT, no Llama e no Gemma. Roda no seu navegador.";
+
+    assert.deepEqual(
+      [
+        document.querySelector('meta[name="description"]')?.getAttribute("content"),
+        document.querySelector('meta[property="og:description"]')?.getAttribute("content"),
+      ],
+      [descricao, descricao],
+    );
+  });
+
   it("a situação do Claude chega ao leitor de tela separada da primeira geração", () => {
     const { document } = parseHTML(html);
     const separador = document.querySelector(".claude-situacao")?.nextElementSibling;

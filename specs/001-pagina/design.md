@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: em andamento
+status: concluído
 date: 2026-12-07
 related:
   - 001-pagina/requirements.md
@@ -594,7 +594,7 @@ Nenhum teste chama a referência nem a rede. O script de vocabulários é testad
 
 ## Adendo (2026-12-11): faixa que apresenta o produto
 
-> Status do adendo: aprovado (2026-12-11). O texto acima fica como está.
+> Status do adendo: concluído (2026-12-11). O texto acima fica como está.
 
 ### Visão geral da abordagem do adendo
 
