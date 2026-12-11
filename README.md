@@ -11,8 +11,8 @@
 **Use agora:** [tokenometro.ryanmorais.com.br](https://tokenometro.ryanmorais.com.br)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/imagens/tokenometro-contador-de-tokens-parada.png">
-  <img alt="Cinco passos no Tokenômetro com o exemplo de e-mail: o mostrador com quanto o português usa a mais que o inglês, os dois textos quebrados em blocos coloridos, um por token, o quadro do Claude com a contagem medida pela API da Anthropic, a escolha do Gemma 4 e a tabela que compara o o200k_base e o Gemma 4" src="docs/imagens/tokenometro-contador-de-tokens-demo.gif">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/imagens/tokenometro-contador-de-tokens-parada-2.png">
+  <img alt="Quatro passos no Tokenômetro com o exemplo de e-mail: a faixa com o mostrador de quanto o português usa a mais que o inglês, os dois textos quebrados em blocos coloridos, um por token, a escolha do Gemma 4 e a tabela que compara o o200k_base e o Gemma 4, com o quadro do Claude medido pela API da Anthropic logo abaixo" src="docs/imagens/tokenometro-contador-de-tokens-demo-2.gif">
 </picture>
 
 _Prints reais do site no ar, com o exemplo de e-mail._
@@ -20,7 +20,7 @@ _Prints reais do site no ar, com o exemplo de e-mail._
 <details>
 <summary>Ver a página inteira</summary>
 
-![A página inteira do Tokenômetro com o exemplo de e-mail: o mostrador com o imposto do português, o seletor dos seis tokenizadores, os exemplos, o quadro do Claude, os dois textos quebrados em tokens, a tabela dos tokenizadores carregados, como funciona e o que ele garante](docs/imagens/tokenometro-contador-de-tokens-pagina-inteira.png)
+![A página inteira do Tokenômetro com o exemplo de e-mail: a faixa com o título, o mostrador e o imposto do português, o seletor dos seis tokenizadores, os exemplos, os dois textos quebrados em tokens, a tabela dos tokenizadores carregados, a seção do Claude, como funciona, o que ele garante e o rodapé](docs/imagens/tokenometro-contador-de-tokens-pagina-inteira-2.png)
 
 </details>
 
