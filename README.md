@@ -43,7 +43,7 @@ Ele é feito para quem usa a API de um modelo de IA e quer entender a conta, e p
 ### O que ele garante
 
 - **Seu texto não sai do navegador.** A contagem roda no seu aparelho, num worker por tokenizador. Nada do que você escreve é enviado, gravado ou guardado: a página não usa cookies nem armazenamento.
-- **Os números são os dos modelos.** Cada tokenizador usa o vocabulário publicado para o modelo, numa versão fixa, a mesma para todo visitante. Os testes conferem o hash de cada vocabulário servido contra a tabela da origem, e uma troca de versão fica registrada no código.
+- **Os vocabulários são os publicados.** Cada tokenizador usa o vocabulário publicado para o modelo, numa versão fixa, a mesma para todo visitante. Os testes conferem o hash de cada vocabulário servido contra a tabela da origem, e uma troca de versão fica registrada no código.
 - **Nada vem de outro site.** Vocabulários, bibliotecas e fontes são servidos pelo próprio site. Nenhum script de terceiros, sem rastreamento e sem anúncio.
 - **A conta do Claude diz de onde vem.** Nos exemplos, o número é o medido pela API da Anthropic, com a data da medição; no seu texto, é uma estimativa marcada com "≈" e com a margem de erro medida.
 

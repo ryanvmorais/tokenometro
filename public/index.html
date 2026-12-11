@@ -342,9 +342,9 @@
               <span class="como-numero" aria-hidden="true">01</span>
               <h3>Escolha um tokenizador</h3>
               <p>
-                Cada modelo de IA corta o texto do seu jeito. Ao escolher um, a página baixa deste
-                site o vocabulário dele, uma vez por visita; daí em diante, o corte acontece no seu
-                navegador.
+                A página abre com o o200k_base, o do GPT-5. Ao escolher outro, ela baixa deste site
+                o vocabulário dele, uma vez por visita; daí em diante, o corte acontece no seu
+                navegador. Cada um que você carrega entra na tabela, para comparar.
               </p>
             </div>
             <div class="como-item">
@@ -352,8 +352,9 @@
               <h3>Escreva o texto e a tradução</h3>
               <p>
                 Português no primeiro campo e o mesmo texto em inglês no segundo: a comparação só
-                vale se os dois disserem a mesma coisa. Sem um texto à mão? Use um exemplo pronto,
-                que já vem nas duas línguas.
+                vale se os dois disserem a mesma coisa. Cada campo aceita até 10.000 caracteres; o
+                que passar disso fica de fora, com um aviso. Sem um texto à mão? Os seis exemplos já
+                vêm nas duas línguas.
               </p>
             </div>
             <div class="como-item">
@@ -361,8 +362,8 @@
               <h3>Veja onde o texto é cortado</h3>
               <p>
                 Os modelos não leem letras nem palavras: leem pedaços chamados tokens, e cada bloco
-                colorido é um deles. Palavra comum vira um token só; palavra rara é partida em
-                vários. No o200k_base:
+                colorido é um deles. Palavra que o tokenizador viu muito vira um token só; a que ele
+                viu pouco é partida em vários, mesmo sendo comum em português. No o200k_base:
               </p>
               <div class="palavra">
                 <span>Português</span
@@ -383,7 +384,8 @@
               <p>
                 O mostrador diz quantos tokens o português gasta a mais que o inglês no mesmo texto.
                 Os tokenizadores aprenderam com muito mais texto em inglês, por isso partem o
-                português em mais pedaços. O Claude, que não publica o tokenizador, tem
+                português em mais pedaços. Mais tokens custam mais e ocupam mais do limite que o
+                modelo lê de uma vez. O Claude não publica o tokenizador, por isso tem
                 <a href="#claude">uma seção à parte</a>.
               </p>
             </div>
@@ -399,22 +401,23 @@
               <h3>Seu texto não sai do navegador</h3>
               <p>
                 A contagem acontece no seu aparelho. Nada do que você escreve é enviado, gravado ou
-                guardado: a página não usa cookies nem armazenamento.
+                guardado: a página não usa cookies nem armazenamento. Nem para o Claude: a API foi
+                usada antes, só nos seis exemplos; a estimativa do seu texto é calculada aqui.
               </p>
             </li>
             <li>
-              <h3>Os números são os dos modelos</h3>
+              <h3>Os vocabulários são os publicados</h3>
               <p>
                 Cada tokenizador usa o vocabulário publicado para o modelo, na versão exata, a mesma
                 para todo visitante. Uma troca de versão fica registrada no código, à vista de
-                todos.
+                todos. O Claude é a exceção, explicada <a href="#claude">na seção dele</a>.
               </p>
             </li>
             <li>
               <h3>Nada vem de outro site</h3>
               <p>
-                Vocabulários, bibliotecas e fontes saem deste site. Nenhum script de terceiros, sem
-                rastreamento e sem anúncio.
+                Vocabulários, bibliotecas e fontes saem deste site. Nenhum script de terceiros,
+                nenhum rastreamento, nenhum anúncio.
               </p>
             </li>
             <li>
@@ -423,8 +426,8 @@
                 Licença Apache-2.0: qualquer pessoa pode
                 <a href="https://github.com/ryanvmorais/tokenometro" target="_blank" rel="noopener"
                   >ler o código no GitHub<span class="so-leitor">&nbsp;(abre em nova aba)</span></a
-                >, conferir e reaproveitar. Cada vocabulário segue a licença do seu autor, reunidas
-                em <a href="licencas.html">Licenças</a>.
+                >, conferir e reaproveitar. Vocabulários e bibliotecas seguem a licença de cada
+                autor; o texto completo de todas está em <a href="licencas.html">Licenças</a>.
               </p>
             </li>
           </ul>
@@ -434,6 +437,14 @@
               <li>
                 A contagem do Claude no seu texto é uma estimativa, com margem de ±15%. Nos
                 exemplos, é a medida pela API da Anthropic em 08/12/2026.
+              </li>
+              <li>
+                A comparação vale o quanto vale a tradução: uma versão em inglês mais curta ou mais
+                longa muda o imposto.
+              </li>
+              <li>
+                Os números valem para a versão de cada vocabulário: um modelo novo pode trocar o
+                tokenizador, como o Claude fez na 4.7.
               </li>
               <li>Token não é preço: cada modelo cobra um valor diferente por token.</li>
             </ul>
