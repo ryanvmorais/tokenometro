@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: em andamento
+status: concluído
 date: 2026-12-07
 related:
   - 001-pagina/requirements.md
@@ -179,7 +179,7 @@ Entrega: os requisitos não funcionais medidos na página servida e a documenta�
 
 ## Adendo (2026-12-11): faixa que apresenta o produto
 
-> Status do adendo: aprovado (2026-12-11). O texto acima fica como está.
+> Status do adendo: concluído (2026-12-11). O texto acima fica como está.
 
 O portão de qualidade é o mesmo do começo deste arquivo. "Igual ao desenho de referência" vale aqui para o desenho do adendo, na seção "Desenho do adendo" do `design.md`: os mesmos dados (o e-mail; o e-mail com " Obrigado." no fim do português; o português apagado), a 390 e 1280 px, até zero diferença.
 
@@ -204,12 +204,12 @@ Bloqueada por: Etapa 6.
 
 Entrega: a faixa inteira do desenho do adendo, com os dois botões levando à ferramenta e à explicação, a descrição nova para buscadores e redes, e a documentação em dia.
 
-- [ ] `public/index.html`: na coluna do texto da faixa, o sobretítulo, o título com o `span.junto`, a abertura, as `.chamadas` com os dois links e a `.linha-fina`, na ordem do RF-16; o `id="texto-pt"` na `section` do campo em português. — RF-16, RF-17, ADR-18
-- [ ] `public/index.html`: a `description` e o `og:description` com o texto do RF-19. — RF-19
-- [ ] `public/css/pagina.css`, bloco 5: o `.junto`, as `.chamadas`, os dois botões (com o fundo sob o ponteiro e a largura abaixo e a partir de 900 px) e a `.linha-fina`, com os valores do desenho do adendo. — RF-16, RF-17
-- [ ] `test/paginas.test.js`: os textos da faixa e a ordem deles, o `span.junto`, os dois links e o destino de cada um, e as duas descrições. O teste de âncoras que já existe confere que os destinos existem. — RF-16, RF-17, RF-19, RF-20
-- [ ] A faixa igual ao desenho de referência do adendo, a 390 e 1280 px, nos três estados no tema claro e no estado exemplo no escuro, elemento por elemento, com a mesma altura nos três estados. — RF-16, RF-18, RNF-08
-- [ ] No navegador: Tab e Enter nos dois links, também com o JavaScript desligado; o axe sem violação a 390 e 1280 px, nos dois temas; a 360 e 430 px, sem rolagem lateral nem texto cortado. — RF-17, RNF-06
-- [ ] `README.md` e `README.en.md`, `CLAUDE.md` e `docs/stack.md`: acompanhar a faixa nova onde a descrevem.
-- [ ] Fechar o adendo: o status do adendo como concluído nos três arquivos, e a spec de volta a `concluído` no frontmatter e no roadmap do `specs/README.md`.
-- [ ] Portão de qualidade.
+- [x] `public/index.html`: na coluna do texto da faixa, o sobretítulo, o título com o `span.junto`, a abertura, as `.chamadas` com os dois links e a `.linha-fina`, na ordem do RF-16; o `id="texto-pt"` na `section` do campo em português. — RF-16, RF-17, ADR-18
+- [x] `public/index.html`: a `description` e o `og:description` com o texto do RF-19. — RF-19
+- [x] `public/css/pagina.css`, bloco 5: o `.junto`, as `.chamadas`, os dois botões (com o fundo sob o ponteiro e a largura abaixo e a partir de 900 px) e a `.linha-fina`, com os valores do desenho do adendo. A largura a partir de 900 px fica no bloco 11, com o resto do desktop. — RF-16, RF-17
+- [x] `test/paginas.test.js`: os textos da faixa e a ordem deles, o `span.junto`, os dois links e o destino de cada um, e as duas descrições. O teste de âncoras que já existe confere que os destinos existem. — RF-16, RF-17, RF-19, RF-20
+- [x] A faixa igual ao desenho de referência do adendo, a 390 e 1280 px, nos três estados no tema claro e no estado exemplo no escuro, elemento por elemento, com a mesma altura nos três estados: zero diferença nos 8 pares; a faixa com 1.059 e 712 px. — RF-16, RF-18, RNF-08
+- [x] No navegador: Tab e Enter nos dois links, também com o JavaScript desligado; o axe sem violação a 390 e 1280 px, nos dois temas; a 360 e 430 px, sem rolagem lateral nem texto cortado. — RF-17, RNF-06
+- [x] `README.md` e `README.en.md`, `CLAUDE.md` e `docs/stack.md`: acompanhar a faixa nova onde a descrevem. O `docs/stack.md` não descreve a faixa e fica como está.
+- [x] Fechar o adendo: o status do adendo como concluído nos três arquivos, e a spec de volta a `concluído` no frontmatter e no roadmap do `specs/README.md`.
+- [x] Portão de qualidade: Prettier, ESLint e `tsc` limpos; 745 testes passando.

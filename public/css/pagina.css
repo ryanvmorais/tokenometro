@@ -494,6 +494,53 @@ details[open] > .menu-botao::before {
   color: var(--instrumento-apoio);
 }
 
+/* O fim do título não quebra: "a mais na IA." fica inteiro na última linha (RF-16). */
+.junto {
+  white-space: nowrap;
+}
+
+/* Os dois links para a ferramenta e para a explicação (RF-17, ADR-18), com cara de botão. No
+   celular, cada um cresce até a largura toda e fica numa linha; a partir de 900 px, no bloco
+   11, ficam do tamanho do texto, lado a lado. */
+.chamadas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.pagina .chamadas a {
+  flex: 1 1 auto;
+  text-decoration: none;
+}
+
+.pagina .chamadas .botao-principal {
+  background: var(--sinal);
+  border-color: var(--sinal);
+  color: #17181a;
+}
+
+.pagina .chamadas .botao-secundario {
+  background: transparent;
+  border-color: var(--sobre-faixa);
+  color: var(--sobre-faixa);
+}
+
+.pagina .chamadas .botao-principal:hover {
+  background: #ff8a3d;
+  border-color: #ff8a3d;
+}
+
+.pagina .chamadas .botao-secundario:hover {
+  background: var(--instrumento-linha);
+}
+
+/* As garantias numa linha pequena: onde roda, cadastro e licença. */
+.linha-fina {
+  font-size: var(--fs-apoio);
+  color: var(--instrumento-apoio);
+}
+
 /* A comparação PT × EN: a barra mais longa ocupa o trilho inteiro, e a parte que só ela tem
    fica hachurada. As larguras vêm de `desenharComparacao`, em js/tela.js (ADR-15). */
 .comparacao {
@@ -1644,6 +1691,11 @@ details[open] > .menu-botao::before {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 64px;
     padding: 64px 40px 72px;
+  }
+
+  /* Os dois links da faixa do tamanho do texto, lado a lado. */
+  .pagina .chamadas a {
+    flex: 0 0 auto;
   }
 
   /* A tabela inteira: título e apoio na mesma linha, a coluna PT ÷ EN, os modelos e a barra na

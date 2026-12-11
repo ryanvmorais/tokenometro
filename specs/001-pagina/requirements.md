@@ -1,6 +1,6 @@
 ---
 feature: A página do Tokenômetro (tokens em português e inglês, imposto do português, exemplos e licenças)
-status: em andamento
+status: concluído
 date: 2026-12-07
 related: []
 origin: concepção
@@ -257,7 +257,7 @@ Travadas na revisão dos requisitos (2026-12-07):
 
 ## Adendo (2026-12-11): faixa que apresenta o produto
 
-> Status do adendo: aprovado (2026-12-11). O texto acima fica como está.
+> Status do adendo: concluído (2026-12-11). O texto acima fica como está.
 
 **Contexto do adendo.** A faixa grafite é a primeira coisa que o visitante vê. Hoje ela tem o sobretítulo "Tokens · português × inglês", o título "Quanto o português pesa no medidor da IA" e uma abertura que pede para escrever o mesmo texto nos dois idiomas. O mostrador e as barras mostram a contagem do exemplo carregado. A faixa, porém, não diz o que a ferramenta é, não diz por que o número importa a quem usa IA e não diz de que texto vem o número na tela. Também não oferece um caminho até a ferramenta, que começa abaixo dela. A descrição da página para buscadores e redes repete a abertura antiga.
 
