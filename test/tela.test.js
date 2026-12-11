@@ -1067,11 +1067,27 @@ describe("desenharTabela", () => {
 });
 
 describe("desenharClaude", () => {
-  // O quadro como o `index.html` o traz.
-  const QUADRO =
-    '<div class="claude-quadro" role="group" aria-labelledby="t" hidden>' +
-    '<div class="claude-cabeca"><h3 id="t">Claude</h3><span class="claude-situacao"></span></div>' +
-    '<div class="claude-geracoes"></div><p class="claude-nota" hidden></p></div>';
+  // A seção como o `index.html` a traz: a frase à vista e o quadro escondido (ADR-21).
+  const SECAO =
+    '<section class="claude" id="claude"><h2>Claude</h2><ul class="claude-itens"><li>x</li></ul>' +
+    '<p class="contagem">Escolha um exemplo.</p><div class="claude-quadro" hidden>' +
+    '<div class="claude-cabeca"><span class="claude-situacao"></span></div>' +
+    '<div class="claude-geracoes"></div><p class="claude-nota" hidden></p></div></section>';
+
+  /**
+   * Acha a seção num documento novo.
+   *
+   * @returns {{ secao: HTMLElement, quadro: HTMLElement, frase: HTMLElement }} A seção, o quadro
+   *   e a frase do campo vazio.
+   */
+  const montar = () => {
+    const secao = achar(documento(SECAO), ".claude");
+    return {
+      secao,
+      quadro: achar(secao, ".claude-quadro"),
+      frase: achar(secao, ".claude > .contagem"),
+    };
+  };
 
   /**
    * Monta um estado do quadro.
@@ -1112,14 +1128,20 @@ describe("desenharClaude", () => {
     nota: achar(quadro, ".claude-nota").hidden ? null : achar(quadro, ".claude-nota").textContent,
   });
 
-  it("some com um campo vazio e aparece com os números medidos, sem o ≈", () => {
-    const quadro = achar(documento(QUADRO), ".claude-quadro");
-    desenharClaude(quadro, estadoDoQuadro("oculto"));
-    assert.equal(quadro.hidden, true);
+  it("com um campo vazio, a seção fica à vista, com a frase no lugar do quadro (RF-24)", () => {
+    const { secao, quadro, frase } = montar();
+    // Antes, um estado com números: o oculto precisa trocar o quadro pela frase de novo.
+    desenharClaude(secao, estadoDoQuadro("medido", [["Nova", 12, 10]]));
 
-    // Controle: com os dois campos, o quadro aparece.
-    desenharClaude(quadro, estadoDoQuadro("medido", [["Claude 4.7 em diante", 121, 92]]));
-    assert.equal(quadro.hidden, false);
+    desenharClaude(secao, estadoDoQuadro("oculto"));
+    assert.deepEqual([secao.hidden, frase.hidden, quadro.hidden], [false, false, true]);
+  });
+
+  it("com os números medidos, o quadro aparece no lugar da frase, sem o ≈", () => {
+    const { secao, quadro, frase } = montar();
+    desenharClaude(secao, estadoDoQuadro("medido", [["Claude 4.7 em diante", 121, 92]]));
+
+    assert.deepEqual([secao.hidden, frase.hidden, quadro.hidden], [false, true, false]);
     assert.deepEqual(ler(quadro), {
       situacao: "medido pela API da Anthropic em 08/12/2026",
       geracoes: [
@@ -1138,8 +1160,8 @@ describe("desenharClaude", () => {
   });
 
   it("desenha as barras de cada geração como a comparação da faixa", () => {
-    const quadro = achar(documento(QUADRO), ".claude-quadro");
-    desenharClaude(quadro, estadoDoQuadro("medido", [["Nova", 120, 90]]));
+    const { secao, quadro } = montar();
+    desenharClaude(secao, estadoDoQuadro("medido", [["Nova", 120, 90]]));
 
     const [pt, en] = quadro.querySelectorAll(".comp-linha");
     assert.equal(
@@ -1151,10 +1173,10 @@ describe("desenharClaude", () => {
     assert.equal(en?.querySelector(".comp-excesso"), null);
   });
 
-  it("põe o ≈ em cada número estimado, com a margem e a nota", () => {
-    const quadro = achar(documento(QUADRO), ".claude-quadro");
+  it("põe o ≈ em cada número estimado, com a margem e sem nota: a seção explica (RF-24)", () => {
+    const { secao, quadro, frase } = montar();
     desenharClaude(
-      quadro,
+      secao,
       estadoDoQuadro("estimado", [
         ["Nova", 1240, 1000],
         ["Antiga", 9, 10],
@@ -1182,18 +1204,18 @@ describe("desenharClaude", () => {
         ],
       ],
       geracoesVisiveis: true,
-      nota:
-        "O Claude não publica o tokenizador. No seu texto, a contagem é estimada a partir do " +
-        "o200k_base; nos seis exemplos, é a medida pela API.",
+      nota: null,
     });
+    assert.deepEqual([frase.hidden, quadro.hidden], [true, false]);
   });
 
   it("na espera do o200k_base, esconde as gerações e diz o motivo na nota", () => {
-    const quadro = achar(documento(QUADRO), ".claude-quadro");
+    const { secao, quadro, frase } = montar();
     // Antes, um estado com números: o seguinte precisa apagá-los.
-    desenharClaude(quadro, estadoDoQuadro("medido", [["Nova", 12, 10]]));
+    desenharClaude(secao, estadoDoQuadro("medido", [["Nova", 12, 10]]));
 
-    desenharClaude(quadro, estadoDoQuadro("espera"));
+    desenharClaude(secao, estadoDoQuadro("espera"));
+    assert.deepEqual([frase.hidden, quadro.hidden], [true, false]);
     assert.deepEqual(ler(quadro), {
       situacao: "estimativa no seu navegador · margem ±15%",
       geracoes: [],
@@ -1203,10 +1225,10 @@ describe("desenharClaude", () => {
   });
 
   it("o nome da geração e o imposto chegam separados ao leitor de tela", () => {
-    const quadro = achar(documento(QUADRO), ".claude-quadro");
+    const { secao, quadro } = montar();
 
     desenharClaude(
-      quadro,
+      secao,
       estadoDoQuadro("medido", [
         ["Nova", 120, 90],
         ["Antiga", 9, 10],
@@ -1221,9 +1243,9 @@ describe("desenharClaude", () => {
   });
 
   it("escreve o nome da geração como texto, nunca como marcação", () => {
-    const quadro = achar(documento(QUADRO), ".claude-quadro");
+    const { secao, quadro } = montar();
     for (const marcacao of MARCACAO) {
-      desenharClaude(quadro, estadoDoQuadro("medido", [[marcacao, 2, 1]]));
+      desenharClaude(secao, estadoDoQuadro("medido", [[marcacao, 2, 1]]));
       assert.equal(achar(quadro, ".claude-geracao-nome").textContent, marcacao);
       assert.equal(quadro.querySelector("script, img"), null);
     }

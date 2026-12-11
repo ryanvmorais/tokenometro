@@ -702,7 +702,7 @@ details[open] > .menu-botao::before {
   display: grid;
   gap: 32px;
   min-width: 0;
-  grid-template-areas: "seletor" "exemplos" "pt" "en" "resumo" "como" "garantias";
+  grid-template-areas: "seletor" "exemplos" "pt" "en" "resumo" "claude" "como" "garantias";
 }
 
 .principal > .seletor {
@@ -715,6 +715,10 @@ details[open] > .menu-botao::before {
 
 .principal > .resumo {
   grid-area: resumo;
+}
+
+.principal > .claude {
+  grid-area: claude;
 }
 
 .principal > .texto-pt {
@@ -823,9 +827,43 @@ details[open] > .menu-botao::before {
   gap: 8px;
 }
 
-/* O quadro do Claude (RF-05, RF-06), abaixo dos exemplos: as duas gerações, cada uma com as
-   barras PT × EN no desenho da comparação da faixa, sobre o fundo claro. As larguras das barras
-   saem de `desenharComparacao`, em js/tela.js. */
+/* A seção do Claude, abaixo da tabela dos carregados (adendo da 001, parte 2): o título, a
+   explicação em três itens e o quadro. */
+.claude {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.claude-topo {
+  display: grid;
+  gap: 4px;
+}
+
+/* A explicação: três itens, um sob o outro no celular e lado a lado no desktop. */
+.claude-itens {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claude-itens li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  font-size: var(--fs-apoio);
+  color: var(--apoio);
+}
+
+.claude-itens b {
+  color: var(--texto);
+}
+
+/* O quadro (RF-05, RF-06 da spec 003): as duas gerações, cada uma com as barras PT × EN no
+   desenho da comparação da faixa, sobre o fundo claro. As larguras das barras saem de
+   `desenharComparacao`, em js/tela.js. */
 .claude-bloco {
   display: grid;
   gap: 16px;
@@ -844,13 +882,6 @@ details[open] > .menu-botao::before {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 16px;
-}
-
-.claude-nome {
-  margin: 0;
-  font-size: var(--fs-bloco);
-  font-weight: 900;
-  line-height: 1.1;
 }
 
 .claude-situacao {
@@ -1062,6 +1093,7 @@ details[open] > .menu-botao::before {
 }
 
 .resumo-apoio {
+  max-width: 70ch;
   font-size: var(--fs-apoio);
   color: var(--apoio);
 }
@@ -1651,7 +1683,7 @@ details[open] > .menu-botao::before {
     gap: 40px 32px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      "seletor seletor" "exemplos exemplos" "pt en" "resumo resumo" "como como"
+      "seletor seletor" "exemplos exemplos" "pt en" "resumo resumo" "claude claude" "como como"
       "garantias garantias";
   }
 
@@ -1663,6 +1695,11 @@ details[open] > .menu-botao::before {
   .botoes-exemplo {
     display: flex;
     flex-wrap: wrap;
+  }
+
+  .claude-itens {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
   }
 
   .claude-geracoes {
@@ -1700,15 +1737,8 @@ details[open] > .menu-botao::before {
     flex: 0 0 auto;
   }
 
-  /* A tabela inteira: título e apoio na mesma linha, a coluna PT ÷ EN, os modelos e a barra na
-     coluna do imposto, com a escala no cabeçalho. */
-  .resumo-topo {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 24px;
-  }
-
+  /* A tabela inteira: a coluna PT ÷ EN, os modelos e a barra na coluna do imposto, com a escala
+     no cabeçalho. */
   .resumo th,
   .resumo td {
     padding: 18px 24px;
