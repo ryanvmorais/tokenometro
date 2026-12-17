@@ -4,7 +4,7 @@ O Tokenômetro é construído com spec-driven development. Cada funcionalidade �
 
 ## Convenções
 
-- **Numeração:** `NNN` sequencial, três dígitos (`001`, `002`, …), na ordem em que as specs são abertas. O nome é curto e em português (`001-pagina`).
+- **Numeração:** `NNN` sequencial, três dígitos (`001`, `002`, …), na ordem em que as specs são abertas. O nome é curto e em português (`001-pagina`). A `000` é a fundação do repositório, registrada por engenharia reversa depois das outras.
 - **Arquivos:** cada spec tem `requirements.md` (o quê e por quê), `design.md` (como) e `tasks.md` (a quebra executável). Os três levam o mesmo frontmatter: `feature`, `status`, `date`, `related`, `origin`.
 - **Fases e portões:** `requirements → design → tasks → implementação`. Cada fase termina com aprovação humana explícita antes de a próxima começar.
 - **Status válidos:** `rascunho` → `aprovado` → `em andamento` → `concluído`. `origin: concepção` para spec escrita antes da implementação; `engenharia reversa` só para documentar algo já terminado.
@@ -40,10 +40,11 @@ Nenhuma fase começa sem a aprovação explícita da anterior.
 
 ## Roadmap
 
-A entrega de cada spec é um marco da construção (`v0.x`): a spec 001 é o `v0.1`, a 002 o `v0.2`, e assim por diante. O site não tem versão numerada. A tabela ganha uma linha quando a spec é aberta.
+A entrega de cada spec é um marco da construção (`v0.x`): a spec 001 é o `v0.1`, a 002 o `v0.2`, e assim por diante. A fundação é anterior ao primeiro marco e não tem entrega. O site não tem versão numerada. A tabela ganha uma linha quando a spec é aberta.
 
 | Spec                       | Escopo                                                                                                                                                   | Entrega | Status    |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------- |
+| [000](000-fundacao/)       | A fundação: portão de qualidade, CI, cadeia de suprimentos, proteção da `main`, hooks, comunidade e documentação                                         | —       | concluído |
 | [001](001-pagina/)         | A página: tokens em português e inglês, imposto do português, exemplos e licenças; adendos: faixa que apresenta o produto; ajustes de leiaute das seções | v0.1    | concluído |
 | [002](002-hospedagem/)     | A página no ar: cabeçalhos, 404, vocabulários comprimidos, deploy e conferência                                                                          | v0.2    | concluído |
 | [003](003-modelos-atuais/) | Tokenizadores mais novos, Gemma 4, contagem do Claude e a página revista                                                                                 | v0.3    | concluído |
