@@ -5,3 +5,9 @@
 # Espera uma semana (em minutos) antes de resolver uma release nova, o mesmo cooldown do
 # Dependabot: uma versão recém-publicada pode estar quebrada ou comprometida no dia em que sai.
 minimumReleaseAge: 10080
+
+# O `htmlparser2` 10 (linkedom, só nos testes) pede `domutils ^3.2.2`, e as correções das
+# vulnerabilidades altas só existem a partir da 4.1.0. Sai quando o `linkedom` usar o
+# `htmlparser2` 11 ou mais novo, que já pede a 4.
+overrides:
+  htmlparser2@10>domutils: ^4.1.0
