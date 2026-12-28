@@ -132,6 +132,6 @@ Na dúvida, o nível de cima.
 
 pnpm 12 (campo `packageManager` do `package.json`); `package.json` e `pnpm-lock.yaml` sempre juntos no commit. As `dependencies` são as bibliotecas que vão ao navegador, em versão exata: subir uma delas muda o que a página carrega, então rode `pnpm dependencias:copiar` e os testes depois. As `devDependencies` são só ferramentas (ESLint, Prettier, TypeScript como verificador de JSDoc, `@types/node`).
 
-> Cuidado: `pnpm-workspace.yaml` guarda a configuração do pnpm 12 (o campo `pnpm` do `package.json` é ignorado): `minimumReleaseAge` de uma semana e, quando houver, as exceções aceitas do `pnpm audit` (`auditConfig.ignoreGhsas`), cada uma com o motivo e a condição de saída comentados ali.
+> Cuidado: `pnpm-workspace.yaml` guarda a configuração do pnpm 12 (o campo `pnpm` do `package.json` é ignorado): `minimumReleaseAge` de uma semana, o `overrides`, que força a versão corrigida de uma dependência indireta quando o pacote que a puxa ainda pede a antiga, e, quando houver, as exceções aceitas do `pnpm audit` (`auditConfig.ignoreGhsas`), cada item com o motivo e a condição de saída comentados ali.
 
 > Cuidado: o Dependabot agrupa minor e patch num PR por ecossistema, com cooldown de 7 dias. Revise cada PR pelo diff e pelo changelog do pacote.
