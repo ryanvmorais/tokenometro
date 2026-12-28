@@ -67,7 +67,7 @@ Use Tokenômetro to see how much more the same content costs in Portuguese and t
 Tokenômetro counts tokens and compares two languages. For each limit, what to use instead.
 
 - **Claude is estimated on your own text.** Anthropic does not publish Claude's tokenizer, and the page sends your text to no one: the estimate is based on `o200k_base`, within ±15%. _Instead:_ for the exact count, use the free token counting endpoint of Anthropic's API (`POST /v1/messages/count_tokens`).
-- **No Gemini.** Google does not publish Gemini's tokenizer, and the Gemma 4 report says its tokenizer is the same as Gemini's without saying which version. _Instead:_ use the token counting of the Gemini API.
+- **No Gemini.** Google's SDK counts Gemini tokens on your own computer, with the Gemma 3 and Gemma 4 vocabularies depending on the model version, but the feature is experimental and covers text only. _Instead:_ use the token counting of the Gemini API or the [SDK's local counting](https://github.com/googleapis/python-genai) (`LocalTokenizer`).
 - **A token is not a price.** Each model charges a different amount per token, and price lists change. _Instead:_ multiply the count by the provider's price list.
 - **Up to 10,000 characters per field.** That is what keeps counting instant on an ordinary computer. _Instead:_ for a longer text, use the tokenizer library in your own code (`gpt-tokenizer`, `@huggingface/tokenizers`) or the provider's API count.
 - **Portuguese and English.** The fields and the gauge compare these two languages. _Instead:_ paste a text in another language into one of the fields: the count works for any text, only the field name and the gauge still say Portuguese and English.
